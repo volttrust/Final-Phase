@@ -15,7 +15,6 @@ import json
 import re
 import sqlite3
 import time
-from collections import deque
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -75,15 +74,48 @@ class Event:
 
     @classmethod
     def from_verdict(cls, rec: dict, meters_on_feeder: int = 50, **kw) -> "Event":
-        """Build from the Goal 1/Goal 2 verdict JSON record."""
-        ev = rec.get("evidence", {})
-        return cls(
+        """Build from the Goal 1/Goal 2 verdict JSON record.
+
+        Every field a hard trigger reads is filled here, from the record's top level or its
+        "evidence". When an input is missing (None / NaN / absent), the field keeps its
+        default; the defaults are the values that do not, on their own, send an alert to a
+        person, so a missing input never blocks automation by accident but never fakes
+        a reason either."""
+        ev = rec.get("evidence") or {}
+
+        def get(key, default=None):
+            for src in (rec, ev):
+                v = src.get(key)
+                if v is not None and v == v:          # skip None and NaN (pandas rows)
+                    return v
+            return default
+
+        correlated = max(len(rec.get("assets") or []),
+                         round(float(get("neighbors_affected", 0)) * meters_on_feeder))
+        # conformal prediction set (A4): more than one plausible verdict -> uncertain
+        pset = get("prediction_set")
+        uncertain = bool(get("uncertain", False)) or (isinstance(pset, (list, tuple)) and len(pset) > 1)
+        # TODO(Detection, day 6): "novelty" = autoencoder novelty score in [0,1]. Until it
+        # exists, 0.0. iforest_score is NOT used: it is another scale and would silently
+        # re-route alerts.
+        novelty = float(get("novelty", 0.0))
+        # TODO(Detection, day 6): "detectors_agree" = rule detector and model agree on the
+        # verdict. Until it exists, True (no disagreement reported).
+        agree = get("detectors_agree", True)
+        agree = agree if isinstance(agree, bool) else str(agree).strip().lower() not in ("false", "0", "no")
+        # each affected home meter is one customer
+        customers = int(get("customers_affected", max(correlated, 1)))
+        # energy-gap alerts carry the unexplained power; other alerts: 0 until Detection adds it
+        kw_affected = abs(float(get("kw_affected", get("gap_kw", 0.0))))
+        # TODO(Detection): the action the detector proposes. Default: only flag the reading.
+        action = str(get("proposed_action", "flag_reading"))
+        fields = dict(
             event_id=rec["event_id"], category=rec["verdict"], subtype=rec.get("subtype", ""),
-            confidence=rec["confidence"], uncertain=rec.get("uncertain", False),
-            correlated_meters=max(len(rec.get("assets", [])),
-                                  round(ev.get("neighbors_affected", 0) * meters_on_feeder)),
-            **kw,
+            confidence=rec["confidence"], uncertain=uncertain, novelty=novelty,
+            proposed_action=action, customers_affected=customers, kw_affected=kw_affected,
+            detectors_agree=agree, correlated_meters=correlated,
         )
+        return cls(**{**fields, **kw})
 
 
 @dataclass
@@ -97,9 +129,10 @@ class Decision:
 
 class Router:
     def __init__(self, policy_path: str | Path, db_path: str | Path = ":memory:",
-                 versions: dict | None = None):
+                 versions: dict | None = None, clock=time.time):
         """versions: {"calibration_version", "detector_version"} recorded on every row
-        (see volttrust.provenance)."""
+        (see volttrust.provenance). clock: returns the current time in seconds (tests move it)."""
+        self.clock = clock
         self.policy = yaml.safe_load(Path(policy_path).read_text())
         v = versions or {}
         self.versions = {"calibration_version": v.get("calibration_version"),
@@ -111,7 +144,8 @@ class Router:
                 ts REAL, event_id TEXT, actor TEXT, tier TEXT, rule TEXT,
                 policy_version TEXT, payload TEXT, prev_hash TEXT, hash TEXT)"""
         )
-        self._auto_times: deque[float] = deque()
+        # the circuit breaker counts recent automatic actions from here (not chained data)
+        self.db.execute("CREATE INDEX IF NOT EXISTS idx_log_actor_ts ON decision_log (actor, ts)")
 
     # ---- routing -------------------------------------------------------
     def _hard_trigger(self, e: Event) -> tuple[str, str] | None:
@@ -147,12 +181,16 @@ class Router:
                 return tier, f"confidence {e.confidence:.2f} >= {bands[tier]}"
         return "T0", f"confidence {e.confidence:.2f} below review band"
 
-    def _breaker_tripped(self) -> bool:
+    def auto_actions_in_window(self) -> int:
+        """Automatic actions (AI rows at T1/T2) logged in the breaker window. Read from the
+        decision log, so the count survives a dashboard rerun or a restart."""
         cb = self.policy["circuit_breaker"]
-        now = time.time()
-        while self._auto_times and now - self._auto_times[0] > cb["window_minutes"] * 60:
-            self._auto_times.popleft()
-        return len(self._auto_times) >= cb["max_auto_actions"]
+        since = self.clock() - cb["window_minutes"] * 60
+        return self.db.execute("SELECT COUNT(*) FROM decision_log WHERE actor='ai'"
+                               " AND tier IN ('T1','T2') AND ts >= ?", (since,)).fetchone()[0]
+
+    def _breaker_tripped(self) -> bool:
+        return self.auto_actions_in_window() >= self.policy["circuit_breaker"]["max_auto_actions"]
 
     def route(self, e: Event, data_window: dict | None = None,
               snapshot_ref: dict | None = None) -> Decision:
@@ -169,8 +207,7 @@ class Router:
             tier, rule = self._confidence_tier(e)
         if tier == "T1" and e.subtype in self.policy.get("never_silent_subtypes", []):
             tier, rule = "T2", rule + "; never silent"
-        if tier in ("T1", "T2"):
-            self._auto_times.append(time.time())
+        # T1/T2 rows in the log are what the circuit breaker counts
         d = Decision(e.event_id, tier, rule, self.policy["version"],
                      (time.perf_counter() - t0) * 1000)
         self.log(e.event_id, "ai", tier, rule, {"event": asdict(e), "action": action, "latency_ms": d.latency_ms},
@@ -193,15 +230,51 @@ class Router:
         return [dict(zip(("ts", "actor", "tier", "rule"), r[:4]), payload=json.loads(r[4])) for r in rows]
 
     # ---- operator actions ---------------------------------------------
-    def operator_decision(self, event_id: str, operator: str, choice: str, reason: str = "") -> None:
-        """choice: approve | override | undo | escalate | more_data"""
+    def operator_decision(self, event_id: str, operator: str, choice: str, reason: str = "") -> str:
+        """choice: approve | override | undo | escalate | more_data.
+        Returns the rule written to the log: the choice, or "undo_refused" when the undo
+        comes after undo_window_minutes (or there is no AI action to undo)."""
         if choice in ("override", "undo") and not reason:
             raise ValueError("override/undo requires a reason")
         # the operator decided on the same readings the AI routed on
         ai = self.last_decision(event_id, "ai")
         p = ai["payload"] if ai else {}
-        self.log(event_id, f"operator:{operator}", "-", choice, {"reason": reason},
+        payload = {"reason": reason}
+        if choice == "undo":
+            window = self.policy["undo_window_minutes"]
+            if not ai:
+                choice, payload["refused"] = "undo_refused", "no automatic action to undo"
+            else:
+                waited = (self.clock() - ai["ts"]) / 60
+                if waited > window:
+                    choice = "undo_refused"
+                    payload.update(refused=f"undo window of {window} min has passed",
+                                   minutes_since_action=round(waited, 1), undo_window_minutes=window)
+        self.log(event_id, f"operator:{operator}", "-", choice, payload,
                  data_window=p.get("data_window"), snapshot_ref=p.get("snapshot_ref"))
+        return choice
+
+    def expire_timeouts(self) -> list[str]:
+        """T3 alerts nobody answered within timeouts_minutes[category] fall back to the safe
+        default (policy timeout_safe_action: the AI takes no action). One "system" row per
+        expired alert; an operator can still decide later. Returns the expired event ids."""
+        timeouts = self.policy["timeouts_minutes"]
+        safe = self.policy.get("timeout_safe_action", "no_action")
+        now = self.clock()
+        rows = self.db.execute(   # alerts whose latest row is still the AI's T3: nobody answered
+            "SELECT d.event_id, d.ts, d.payload FROM decision_log d WHERE d.actor='ai' AND d.tier='T3'"
+            " AND d.id = (SELECT MAX(id) FROM decision_log WHERE event_id = d.event_id)").fetchall()
+        expired = []
+        for event_id, ts, payload in rows:
+            p = json.loads(payload)
+            limit = timeouts.get(p.get("event", {}).get("category"), min(timeouts.values()))
+            waited = (now - ts) / 60
+            if waited > limit:
+                self.log(event_id, "system", "T3", "timeout: safe default",
+                         {"action": safe, "timeout_minutes": limit, "minutes_waited": round(waited, 1)},
+                         data_window=p.get("data_window"), snapshot_ref=p.get("snapshot_ref"))
+                expired.append(event_id)
+        return expired
 
     # ---- tamper-evident log -------------------------------------------
     def log(self, event_id, actor, tier, rule, payload, data_window=None, snapshot_ref=None) -> None:
@@ -213,7 +286,7 @@ class Router:
                    "snapshot_ref": snapshot_ref}
         row = self.db.execute("SELECT hash FROM decision_log ORDER BY id DESC LIMIT 1").fetchone()
         prev = row[0] if row else "GENESIS"
-        ts = time.time()
+        ts = self.clock()
         body = json.dumps([ts, event_id, actor, tier, rule, self.policy["version"], payload, prev],
                           sort_keys=True, default=str)
         h = hashlib.sha256(body.encode()).hexdigest()

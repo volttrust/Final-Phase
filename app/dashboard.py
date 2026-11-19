@@ -73,7 +73,13 @@ def route_once(r: Router, a: pd.Series, d: Data, reason: str) -> dict:
     n_feeder = int((d.meters.feeder == a.feeder).sum())
     rec = {"event_id": a.alert_id, "verdict": a.verdict, "subtype": a.subtype,
            "confidence": float(a.confidence), "assets": [a.asset],
-           "evidence": {"neighbors_affected": float(a.neighbors_affected)}}
+           "evidence": {"neighbors_affected": float(a.neighbors_affected), "gap_kw": a.get("gap_kw")}}
+    # hard-trigger inputs, passed on when results/alerts.csv has them (Detection adds them);
+    # Event.from_verdict keeps a safe default for any that are missing
+    for k in ("uncertain", "prediction_set", "novelty", "detectors_agree",
+              "customers_affected", "kw_affected", "proposed_action"):
+        if k in a.index:
+            rec[k] = a[k]
     r.route(Event.from_verdict(rec, meters_on_feeder=n_feeder, reasons=[reason]),
             data_window=win, snapshot_ref=ref)
     return r.last_decision(a.alert_id, "ai")
@@ -282,6 +288,7 @@ with right:
     # escalation tier and the operator's decision
     r = router(versions)
     dec = route_once(r, a, d, explain(a, d, "en", T, al)["saw"])
+    r.expire_timeouts()   # unanswered T3 alerts past their timeout fall back to the safe default
     with c2:
         st.markdown(f"**{ui['tier']}**")
         st.markdown(f"`{dec['tier']}` {T['tiers'][dec['tier']][lang].split(': ', 1)[1]}  \n"
@@ -300,8 +307,11 @@ with right:
         if choice in ("override", "undo") and not reason.strip():
             st.warning(ui["need_reason"])
         elif choice:
-            r.operator_decision(alert_id, operator, choice, reason.strip())
-            st.success(ui["logged"].format(choice=T["choices"][choice][lang], op=operator))
+            logged = r.operator_decision(alert_id, operator, choice, reason.strip())
+            if logged == "undo_refused":
+                st.warning(ui["undo_refused"].format(m=r.policy["undo_window_minutes"]))
+            else:
+                st.success(ui["logged"].format(choice=T["choices"][choice][lang], op=operator))
 
     # what the log holds for this alert
     hist = r.history(alert_id)

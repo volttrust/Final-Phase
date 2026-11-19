@@ -58,6 +58,8 @@ ui:
   meters_word: {en: "meters", fr: "compteurs"}
   owner_sent: {en: "Message sent to the owner", fr: "Message envoyé au propriétaire"}
   undo: {en: "Undo", fr: "Annuler"}
+  undo_refused: {en: "Undo refused: more than {m} minutes since the action. Logged.",
+                 fr: "Annulation refusée : plus de {m} minutes depuis l'action. Enregistré."}
   pilot_mode: {en: "Pilot mode", fr: "Mode pilote"}
   pilot_group: {en: "Group", fr: "Groupe"}
   pilot_participant: {en: "Participant ID", fr: "Identifiant du participant"}
@@ -100,6 +102,8 @@ router_reasons:
   "correlated anomalies": {en: "several meters affected together", fr: "plusieurs compteurs touchés ensemble"}
   "impact above auto limit": {en: "impact above the automatic limit", fr: "impact au-delà de la limite automatique"}
   "automation circuit breaker": {en: "automation circuit breaker", fr: "coupe-circuit de l'automatisation"}
+  "timeout: safe default": {en: "nobody answered in time; safe default applied (no action)",
+                            fr: "pas de réponse à temps ; option sûre appliquée (aucune action)"}
   confidence_at_least: {en: "confidence {c} ≥ {b}", fr: "confiance {c} ≥ {b}"}
   confidence_below: {en: "confidence {c} below review band", fr: "confiance {c} sous le seuil de revue"}
 
@@ -138,6 +142,8 @@ choices:
   approve: {en: "approve", fr: "approuver"}
   override: {en: "override", fr: "contredire"}
   escalate: {en: "escalate", fr: "escalader"}
+  undo_refused: {en: "undo refused (too late)", fr: "annulation refusée (trop tard)"}
+  "timeout: safe default": {en: "no answer in time: no action", fr: "pas de réponse à temps : aucune action"}
 
 na: {en: "n/a", fr: "n/d"}
 
