@@ -42,9 +42,24 @@ READ_COLS = ["timestamp", "meter_id", "feeder", "phase", "voltage_v", "voltage_m
 st.set_page_config(page_title="VoltTrust", page_icon="⚡", layout="wide")
 
 
+def with_conformal(al: pd.DataFrame, path: Path) -> pd.DataFrame:
+    """A4: add prediction_set (list) and uncertain (bool) from scripts/conformal_report.py's output.
+    Without the file every alert keeps its single verdict and uncertain=False."""
+    if path.exists():
+        cs = pd.read_csv(path, dtype={"prediction_set": str})
+        al = al.drop(columns=["prediction_set", "uncertain"], errors="ignore").merge(cs, on="alert_id", how="left")
+    else:
+        al = al.assign(prediction_set=None, uncertain=False)
+    al["prediction_set"] = [s.split(";") if isinstance(s, str) and s else [v]
+                            for s, v in zip(al.prediction_set, al.verdict)]
+    al["uncertain"] = al.uncertain.fillna(False).astype(str).str.lower().isin(["true", "1"])
+    return al
+
+
 @st.cache_data
 def load_all():
     al = read_alerts(RESULTS / "alerts.csv")
+    al = with_conformal(al, RESULTS / "conformal_sets.csv")
     d = Data(pd.read_parquet(DATA / "meters.parquet", columns=READ_COLS),
              pd.read_parquet(DATA / "feeder_head.parquet"),
              pd.read_csv(DATA / "meters.csv"),
@@ -123,6 +138,7 @@ else:
     bands = ["high", "medium", "low"]
     show_b = st.sidebar.multiselect(ui["filter_band"], bands, default=bands,
                                     format_func=lambda b: T["bands"][b][lang].capitalize())
+    only_unc = st.sidebar.checkbox(ui["filter_uncertain"], value=qp.get("uncertain") == "1")
     st.sidebar.caption(ui["no_action"])
 
 # ---- pieces of the detail view (also used by pilot mode) -------------------------
@@ -245,15 +261,22 @@ if pilot:
 # ---- queue (left) -------------------------------------------------------------
 st.markdown(f"### {ui['title']}")
 left, right = st.columns([5, 6], gap="large")
-q = al[al.verdict.isin(show) & al.confidence.map(band).isin(show_b)].sort_values(
+q = al[al.verdict.isin(show) & al.confidence.map(band).isin(show_b) & (al.uncertain | (not only_unc))].sort_values(
     ["detected_at", "alert_id"], ascending=[False, True])
+
+
+def verdict_label(a) -> str:
+    """The verdict, or every plausible verdict tagged "uncertain" when the conformal set has more than one."""
+    if a.uncertain:
+        return f"⚠ {ui['uncertain_tag']}: " + " / ".join(T["verdicts"][v][lang] for v in a.prediction_set)
+    return T["verdicts"][a.verdict][lang]
 
 
 # energy gaps carry their feeder-phase (F2-A) as the asset, never a single home
 view = pd.DataFrame({
     ui["col_time"]: q.t_start.dt.strftime("%Y-%m-%d %H:%M").to_numpy(),
     ui["col_asset"]: q.asset.to_numpy(),
-    ui["col_verdict"]: q.verdict.map(lambda v: T["verdicts"][v][lang]).to_numpy(),
+    ui["col_verdict"]: [verdict_label(a) for a in q.itertuples()],
     ui["col_conf"]: [f"{T['bands'][band(c)][lang].capitalize()} {c * 100:.0f}%" for c in q.confidence],
     ui["col_summary"]: [headline_only(a, lang, T) for _, a in q.iterrows()],
 }, index=q.alert_id)
@@ -275,6 +298,9 @@ with right:
     st.markdown(f"#### {ex['headline']}")
     st.caption(f"{a.alert_id} · {a.t_start:%Y-%m-%d %H:%M} → {a.t_end:%Y-%m-%d %H:%M} · "
                f"{ui['detected']} {a.detected_at:%Y-%m-%d %H:%M}")
+    if a.uncertain:   # A4: the conformal set holds more than one verdict
+        st.warning(f"**⚠ {ui['uncertain_title']}**  \n" + ui["uncertain_body"].format(
+            verdicts=", ".join(T["verdicts"][v][lang] for v in a.prediction_set)))
     show_explanation(ex)
 
     show_chart(a)

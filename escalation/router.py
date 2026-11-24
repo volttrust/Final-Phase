@@ -92,9 +92,14 @@ class Event:
 
         correlated = max(len(rec.get("assets") or []),
                          round(float(get("neighbors_affected", 0)) * meters_on_feeder))
-        # conformal prediction set (A4): more than one plausible verdict -> uncertain
+        # conformal prediction set (A4): more than one plausible verdict -> uncertain.
+        # As read back from a CSV: "True"/"False" and "grid_event;data_quality" (or "['a', 'b']").
         pset = get("prediction_set")
-        uncertain = bool(get("uncertain", False)) or (isinstance(pset, (list, tuple)) and len(pset) > 1)
+        if isinstance(pset, str):
+            pset = [p for p in re.split(r"[;,\s\[\]'\"]+", pset) if p]
+        unc = get("uncertain", False)
+        unc = unc if isinstance(unc, bool) else str(unc).strip().lower() in ("true", "1", "yes")
+        uncertain = bool(unc) or (isinstance(pset, (list, tuple)) and len(set(pset)) > 1)
         # TODO(Detection, day 6): "novelty" = autoencoder novelty score in [0,1]. Until it
         # exists, 0.0. iforest_score is NOT used: it is another scale and would silently
         # re-route alerts.

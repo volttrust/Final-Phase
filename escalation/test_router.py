@@ -220,3 +220,33 @@ def test_log_refuses_anything_but_meter_numbers():
     with pytest.raises(ValueError):
         r.route(Event("a", "data_quality", "drift", 0.95),
                 data_window={**WINDOW, "assets": ["Mohamed Ben Ali, Rue 12"]})
+
+
+# ---- A4: the conformal "I don't know" verdict -------------------------------------
+@pytest.mark.parametrize("extra,uncertain", [
+    ({"uncertain": "True"}, True),                                       # as read back from a CSV
+    ({"uncertain": "False"}, False),                                     # bool("False") would be True
+    ({"uncertain": False, "prediction_set": "grid_event;data_quality"}, True),
+    ({"prediction_set": "['data_quality', 'equipment_fault']"}, True),
+    ({"prediction_set": "data_quality"}, False),                         # one verdict: sure
+    ({"prediction_set": ["data_quality"]}, False),
+    ({"uncertain": float("nan")}, False),                                # missing input: safe default
+])
+def test_from_verdict_reads_conformal_set_from_csv(extra, uncertain):
+    assert Event.from_verdict({**BASE, **extra}).uncertain is uncertain
+
+
+def test_uncertain_alert_goes_to_a_person_even_when_confident(r):
+    sure = r.route(Event.from_verdict({**BASE, "event_id": "s", "confidence": 0.97,
+                                       "prediction_set": ["data_quality"], "uncertain": False}))
+    unsure = r.route(Event.from_verdict({**BASE, "event_id": "u", "confidence": 0.97,
+                                         "prediction_set": ["grid_event", "data_quality"], "uncertain": True}))
+    assert sure.tier == "T1"
+    assert (unsure.tier, unsure.rule) == ("T3", "conformal set uncertain")
+
+
+def test_uncertain_reason_reads_more_than_one_verdict_in_both_languages():
+    import yaml
+    t = yaml.safe_load((Path(__file__).parents[1] / "app" / "templates.yaml").read_text(encoding="utf-8"))
+    assert t["router_reasons"]["conformal set uncertain"] == {
+        "en": "more than one verdict possible", "fr": "plusieurs verdicts possibles"}

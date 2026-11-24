@@ -58,6 +58,11 @@ ui:
   meters_word: {en: "meters", fr: "compteurs"}
   owner_sent: {en: "Message sent to the owner", fr: "Message envoyé au propriétaire"}
   undo: {en: "Undo", fr: "Annuler"}
+  uncertain_tag: {en: "uncertain", fr: "incertain"}
+  uncertain_title: {en: "Uncertain: more than one verdict possible", fr: "Incertain : plusieurs verdicts possibles"}
+  uncertain_body: {en: "The system cannot choose between: {verdicts}. A person decides.",
+                   fr: "Le système ne peut pas trancher entre : {verdicts}. Une personne décide."}
+  filter_uncertain: {en: "Only uncertain alerts", fr: "Seulement les alertes incertaines"}
   undo_refused: {en: "Undo refused: more than {m} minutes since the action. Logged.",
                  fr: "Annulation refusée : plus de {m} minutes depuis l'action. Enregistré."}
   pilot_mode: {en: "Pilot mode", fr: "Mode pilote"}
