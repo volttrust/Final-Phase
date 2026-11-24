@@ -97,3 +97,21 @@ def alert_record(a: pd.Series) -> dict:
         if k in a.index:
             rec[k] = a[k]
     return rec
+
+
+def route_all(al: pd.DataFrame, router, n_feeder: dict, set_time=None) -> dict:
+    """Route every incident once, in the order operators would see them. set_time(seconds), if
+    given, moves the router's clock to when the incident was first seen (so the circuit breaker
+    counts as it would live). Returns {incident_id: tier}. `al` must carry incident_id."""
+    from router import Event
+    inc = table(al)
+    by_id = al.set_index("alert_id")
+    tiers = {}
+    for i in inc.sort_values(["detected_at", "incident_id"]).itertuples():
+        if set_time:
+            set_time(pd.Timestamp(i.detected_at).timestamp())
+        rows = by_id.loc[i.alerts].reset_index()
+        events = [Event.from_verdict(alert_record(a), meters_on_feeder=int(n_feeder.get(a.feeder, 50)))
+                  for _, a in rows.iterrows()]
+        tiers[i.incident_id] = router.route_incident(i.incident_id, events, assets=i.assets).tier
+    return tiers

@@ -198,6 +198,9 @@ class Residuals:
     p_signed_i: np.ndarray   # (T, H) signed current (A), + import
     oil_resid: np.ndarray    # (T,) transformer top-oil residual (deg C)
     models: dict
+    # (T, H) voltage the feeder physics expects (V); where the home's own current is missing it is
+    # rebuilt from P_fill. Used by A3 to replace a suspect voltage reading.
+    v_hat: np.ndarray = None
 
 
 def residuals(D: Data) -> Residuals:
@@ -224,6 +227,7 @@ def _residuals(D: Data) -> Residuals:
 
     # 1) voltage profile model per meter: V = a + b * V_head + c * I_own + d * I_head(phase)
     r_v = np.full_like(V, np.nan)
+    v_hat = np.full_like(V, np.nan)
     sig = np.zeros(D.H)
     coefs = {}
     for j in range(D.H):
@@ -235,6 +239,10 @@ def _residuals(D: Data) -> Residuals:
         r_v[:, j] = y - X @ coef
         sig[j] = s
         coefs[D.meters[j]] = coef.tolist()
+        # the estimate, also where the home's reading is missing: its current from the rebuilt power
+        i_est = np.where(np.isfinite(Is[:, j]), Is[:, j],
+                         P_fill[:, j] * 1000 / np.where(head_v[:, j] > 50, head_v[:, j], np.nan))
+        v_hat[:, j] = np.where(head_v[:, j] > 50, np.column_stack([X[:, :2], i_est, X[:, 3]]) @ coef, np.nan)
 
     # 2) power identity: |P| = V * I * PF
     s_kva = V * I / 1000
@@ -291,4 +299,4 @@ def _residuals(D: Data) -> Residuals:
 
     return Residuals(r_v=r_v, sigma_v=sig, r_id=r_id, r_reg=r_reg, bal_groups=bal_groups, P_fill=P_fill,
                      head_dv=head_dv, p_signed_i=Is, oil_resid=oil_resid,
-                     models={"voltage_profile": coefs, "balance": kbal, "oil": coef.tolist()})
+                     models={"voltage_profile": coefs, "balance": kbal, "oil": coef.tolist()}, v_hat=v_hat)
