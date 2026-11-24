@@ -27,6 +27,8 @@ TIERS = {
     "T3": "human approval required",
     "T4": "emergency alert (protection acts)",
 }
+# B1: an incident takes the strictest tier of its alerts
+STRICTNESS = {"T0": 0, "T1": 1, "T2": 2, "T3": 3, "T4": 4}
 
 
 # meter numbers and network assets only (M037, F2, F2-A, TX); never names or addresses
@@ -197,10 +199,8 @@ class Router:
     def _breaker_tripped(self) -> bool:
         return self.auto_actions_in_window() >= self.policy["circuit_breaker"]["max_auto_actions"]
 
-    def route(self, e: Event, data_window: dict | None = None,
-              snapshot_ref: dict | None = None) -> Decision:
-        """data_window: {"assets", "start", "end", ...}; snapshot_ref: from SnapshotStore.save."""
-        t0 = time.perf_counter()
+    def decide(self, e: Event) -> tuple[str, str, str]:
+        """(tier, rule, action) for one event, without writing to the log."""
         hard = self._hard_trigger(e)
         action = e.proposed_action
         if hard:
@@ -212,11 +212,45 @@ class Router:
             tier, rule = self._confidence_tier(e)
         if tier == "T1" and e.subtype in self.policy.get("never_silent_subtypes", []):
             tier, rule = "T2", rule + "; never silent"
+        return tier, rule, action
+
+    def route(self, e: Event, data_window: dict | None = None,
+              snapshot_ref: dict | None = None) -> Decision:
+        """data_window: {"assets", "start", "end", ...}; snapshot_ref: from SnapshotStore.save."""
+        t0 = time.perf_counter()
+        tier, rule, action = self.decide(e)
         # T1/T2 rows in the log are what the circuit breaker counts
         d = Decision(e.event_id, tier, rule, self.policy["version"],
                      (time.perf_counter() - t0) * 1000)
         self.log(e.event_id, "ai", tier, rule, {"event": asdict(e), "action": action, "latency_ms": d.latency_ms},
                  data_window=data_window, snapshot_ref=snapshot_ref)
+        return d
+
+    def route_incident(self, incident_id: str, events: list[Event], assets: list[str] | None = None,
+                       data_window: dict | None = None, snapshot_ref: dict | None = None) -> Decision:
+        """B1: route an incident (alerts from one cause on one feeder, see incidents.py) once.
+
+        Strictest rule wins: each alert is decided as if alone, plus one incident-level check
+        (the incident's distinct meters against the "correlated anomalies" trigger). The incident
+        takes the strictest tier, T4 > T3 > T2 > T1 > T0, so if any alert must go to a person
+        (hard trigger, uncertain, low band) the whole incident does; an uncertain alert never
+        sits in an automatic incident. One log row, listing every alert, goes on the hash chain."""
+        if not events:
+            raise ValueError("an incident needs at least one alert")
+        t0 = time.perf_counter()
+        per = [(e, *self.decide(e)) for e in events]
+        # assets: the asset of each alert (M017, F1-A, ...); home meters count toward the trigger
+        meters = {a for a in (assets or []) if str(a).startswith("M")}
+        lead_e, tier, rule, action = max(per, key=lambda x: STRICTNESS[x[1]])
+        if STRICTNESS[tier] < STRICTNESS["T3"] and len(meters) >= self.policy["hard_triggers"]["correlated_meters"]:
+            tier, rule, action = "T3", "correlated anomalies", lead_e.proposed_action
+        d = Decision(incident_id, tier, rule, self.policy["version"], (time.perf_counter() - t0) * 1000)
+        self.log(incident_id, "ai", tier, rule, {
+            "incident": True, "alerts": [e.event_id for e in events], "decided_by": lead_e.event_id,
+            "alert_tiers": {e.event_id: t for e, t, _, _ in per},
+            "uncertain_alerts": [e.event_id for e in events if e.uncertain],
+            "event": asdict(lead_e), "action": action, "latency_ms": d.latency_ms},
+            data_window=data_window, snapshot_ref=snapshot_ref)
         return d
 
     def last_decision(self, event_id: str, actor: str | None = None) -> dict | None:
@@ -245,6 +279,8 @@ class Router:
         ai = self.last_decision(event_id, "ai")
         p = ai["payload"] if ai else {}
         payload = {"reason": reason}
+        if p.get("incident"):   # B1: one decision covers every alert of the incident
+            payload.update(incident=True, alerts=p["alerts"])
         if choice == "undo":
             window = self.policy["undo_window_minutes"]
             if not ai:

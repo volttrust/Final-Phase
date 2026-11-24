@@ -63,6 +63,16 @@ ui:
   uncertain_body: {en: "The system cannot choose between: {verdicts}. A person decides.",
                    fr: "Le système ne peut pas trancher entre : {verdicts}. Une personne décide."}
   filter_uncertain: {en: "Only uncertain alerts", fr: "Seulement les alertes incertaines"}
+  col_alerts: {en: "Alerts", fr: "Alertes"}
+  queue_count_inc: {en: "{n} incidents ({a} alerts)", fr: "{n} incidents ({a} alertes)"}
+  assets_word: {en: "assets", fr: "équipements"}
+  more_alerts: {en: "(+{n} alerts, same cause)", fr: "(+{n} alertes, même cause)"}
+  incident_title: {en: "Incident {id}: {n} alerts on {feeder}, reviewed once",
+                   fr: "Incident {id} : {n} alertes sur {feeder}, examinées en une fois"}
+  incident_rule: {en: "Grouped because they share the feeder, the verdict and the cause, and overlap in time. Your decision applies to every alert in the incident.",
+                  fr: "Regroupées car elles ont le même départ, le même verdict et la même cause, et se chevauchent dans le temps. Votre décision s'applique à toutes les alertes de l'incident."}
+  incident_alerts: {en: "Alerts in this incident ({n})", fr: "Alertes de cet incident ({n})"}
+  incident_pick: {en: "Show the details of alert", fr: "Afficher le détail de l'alerte"}
   undo_refused: {en: "Undo refused: more than {m} minutes since the action. Logged.",
                  fr: "Annulation refusée : plus de {m} minutes depuis l'action. Enregistré."}
   pilot_mode: {en: "Pilot mode", fr: "Mode pilote"}
