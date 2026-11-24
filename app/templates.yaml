@@ -73,6 +73,16 @@ ui:
                   fr: "Regroupées car elles ont le même départ, le même verdict et la même cause, et se chevauchent dans le temps. Votre décision s'applique à toutes les alertes de l'incident."}
   incident_alerts: {en: "Alerts in this incident ({n})", fr: "Alertes de cet incident ({n})"}
   incident_pick: {en: "Show the details of alert", fr: "Afficher le détail de l'alerte"}
+  cell_single: {en: "alone", fr: "seule"}
+  cell_agree: {en: "with other rules", fr: "avec d'autres règles"}
+  rule_conf_title: {en: "Rule confidence, learned from operators", fr: "Confiance de la règle, apprise des opérateurs"}
+  rule_conf_line: {en: "{rule}: {old} → {new} after {n} operator decisions ({a} approved, {o} overridden)",
+                   fr: "{rule} : {old} → {new} après {n} décisions d'opérateurs ({a} approuvées, {o} contredites)"}
+  rule_conf_none: {en: "{rule}: {c}, no operator decision yet", fr: "{rule} : {c}, aucune décision d'opérateur pour l'instant"}
+  rule_conf_moved: {en: "Confidence of {rule}: {old} → {new} ({a} approved, {o} overridden so far). It moves a little with each decision, never in one jump.",
+                    fr: "Confiance de {rule} : {old} → {new} ({a} approuvées, {o} contredites à ce jour). Elle bouge un peu à chaque décision, jamais d'un coup."}
+  rule_conf_next_person: {en: "Operators overrode this kind of alert twice: the next one goes to a person.",
+                          fr: "Les opérateurs ont contredit ce type d'alerte deux fois : la prochaine ira à une personne."}
   undo_refused: {en: "Undo refused: more than {m} minutes since the action. Logged.",
                  fr: "Annulation refusée : plus de {m} minutes depuis l'action. Enregistré."}
   pilot_mode: {en: "Pilot mode", fr: "Mode pilote"}
@@ -117,6 +127,8 @@ router_reasons:
   "correlated anomalies": {en: "several meters affected together", fr: "plusieurs compteurs touchés ensemble"}
   "impact above auto limit": {en: "impact above the automatic limit", fr: "impact au-delà de la limite automatique"}
   "automation circuit breaker": {en: "automation circuit breaker", fr: "coupe-circuit de l'automatisation"}
+  "operators overrode this kind of alert twice": {en: "operators overrode this kind of alert twice",
+                                                   fr: "les opérateurs ont contredit ce type d'alerte deux fois"}
   "timeout: safe default": {en: "nobody answered in time; safe default applied (no action)",
                             fr: "pas de réponse à temps ; option sûre appliquée (aucune action)"}
   confidence_at_least: {en: "confidence {c} ≥ {b}", fr: "confiance {c} ≥ {b}"}

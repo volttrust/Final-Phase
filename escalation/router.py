@@ -15,7 +15,7 @@ import json
 import re
 import sqlite3
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import yaml
@@ -73,6 +73,13 @@ class Event:
     detectors_agree: bool = True
     correlated_meters: int = 1
     reasons: list[str] = field(default_factory=list)   # plain-language SHAP reasons
+    rule: str = ""           # deciding detector rule (B2 learns its confidence from operators)
+    n_rules: int = 1         # rules that fired together; 2 or more = the rule's "agree" cell
+
+    @property
+    def kind(self) -> str:
+        """What B2 learns on: the deciding rule and its cell, e.g. "group_voltage_rise|single"."""
+        return f"{self.rule}|{'agree' if self.n_rules >= 2 else 'single'}" if self.rule else ""
 
     @classmethod
     def from_verdict(cls, rec: dict, meters_on_feeder: int = 50, **kw) -> "Event":
@@ -116,11 +123,15 @@ class Event:
         kw_affected = abs(float(get("kw_affected", get("gap_kw", 0.0))))
         # TODO(Detection): the action the detector proposes. Default: only flag the reading.
         action = str(get("proposed_action", "flag_reading"))
+        fired = get("rules_fired") or []
+        if isinstance(fired, str):
+            fired = [f for f in re.split(r"[;,\s\[\]'\"]+", fired) if f]
         fields = dict(
             event_id=rec["event_id"], category=rec["verdict"], subtype=rec.get("subtype", ""),
             confidence=rec["confidence"], uncertain=uncertain, novelty=novelty,
             proposed_action=action, customers_affected=customers, kw_affected=kw_affected,
             detectors_agree=agree, correlated_meters=correlated,
+            rule=str(get("rule", "")), n_rules=max(len(set(fired)), 1),
         )
         return cls(**{**fields, **kw})
 
@@ -136,10 +147,13 @@ class Decision:
 
 class Router:
     def __init__(self, policy_path: str | Path, db_path: str | Path = ":memory:",
-                 versions: dict | None = None, clock=time.time):
+                 versions: dict | None = None, clock=time.time, confidence_table: dict | None = None):
         """versions: {"calibration_version", "detector_version"} recorded on every row
-        (see volttrust.provenance). clock: returns the current time in seconds (tests move it)."""
+        (see volttrust.provenance). clock: returns the current time in seconds (tests move it).
+        confidence_table: fitted_models.json "confidence_by_rule" (May to Jul counts per rule); with
+        it, operator approvals and overrides move each rule's confidence (B2)."""
         self.clock = clock
+        self.cal = confidence_table
         self.policy = yaml.safe_load(Path(policy_path).read_text())
         v = versions or {}
         self.versions = {"calibration_version": v.get("calibration_version"),
@@ -169,6 +183,8 @@ class Router:
             return "T3", "always reviewed by a person"
         if e.uncertain:
             return "T3", "conformal set uncertain"
+        if e.kind and self.overridden_twice(e.kind):
+            return "T3", "operators overrode this kind of alert twice"
         if e.novelty >= h["novelty_threshold"]:
             return "T3", "novel pattern"
         if not e.detectors_agree:
@@ -199,8 +215,61 @@ class Router:
     def _breaker_tripped(self) -> bool:
         return self.auto_actions_in_window() >= self.policy["circuit_breaker"]["max_auto_actions"]
 
+    # ---- B2: confidence learns from operators -------------------------------
+    def operator_feedback(self, exclude: str | None = None) -> dict:
+        """{kind: [True (approved) / False (overridden), ...]} in decision order, read from the log
+        so it survives a dashboard refresh or a restart. One decision counts once per kind it
+        covers (an incident of 24 alerts of one kind is one observation, not 24), and only the
+        latest approve/override on each alert or incident counts. exclude: leave one event out."""
+        rows = self.db.execute(
+            "SELECT d.rule, d.payload FROM decision_log d WHERE d.actor LIKE 'operator:%'"
+            " AND d.rule IN ('approve','override') AND d.id = (SELECT MAX(id) FROM decision_log"
+            " WHERE event_id = d.event_id AND actor LIKE 'operator:%' AND rule IN ('approve','override'))"
+            " AND d.event_id IS NOT ? ORDER BY d.id", (exclude,)).fetchall()
+        out = {}
+        for choice, payload in rows:
+            for kind in dict.fromkeys(json.loads(payload).get("alert_kinds", {}).values()):
+                if kind:
+                    out.setdefault(kind, []).append(choice == "approve")
+        return out
+
+    def _base(self, kind: str) -> dict | None:
+        if not self.cal or not kind:
+            return None
+        rule, cell = kind.split("|")
+        row = self.cal["table"].get(rule)
+        return row[cell] if row else None
+
+    def learned_confidence(self, kind: str, feedback: list | None = None) -> dict | None:
+        """The rule's confidence with operator decisions added to its May to Jul counts, same
+        formula as the fitted table: (correct + right_op + k*prior) / (n + decisions + k), capped.
+        One decision moves it by at most 1/(n + decisions + k + 1). None without a table row."""
+        b = self._base(kind)
+        if b is None:
+            return None
+        fb = self.operator_feedback().get(kind, []) if feedback is None else feedback
+        k, cap = self.cal.get("k", 10), self.cal.get("cap", 0.97)
+        right, wrong = sum(fb), len(fb) - sum(fb)
+        conf = min(cap, (b["correct"] + right + k * b["prior"]) / (b["n"] + len(fb) + k))
+        return {"kind": kind, "confidence": round(conf, 3), "table": b["confidence"], "approved": right,
+                "overridden": wrong, "validation": f"{b['correct']}/{b['n']}", "prior": round(b["prior"], 3), "k": k}
+
+    def overridden_twice(self, kind: str) -> bool:
+        """The last two operator decisions on this kind were both overrides."""
+        fb = self.operator_feedback().get(kind, [])
+        return len(fb) >= 2 and not fb[-1] and not fb[-2]
+
+    def _with_learning(self, e: Event) -> Event:
+        """The event with its rule's confidence as learned from operators (unchanged when no
+        operator has decided on that kind yet)."""
+        lc = self.learned_confidence(e.kind) if e.kind else None
+        if lc and lc["approved"] + lc["overridden"]:
+            return replace(e, confidence=lc["confidence"])
+        return e
+
     def decide(self, e: Event) -> tuple[str, str, str]:
         """(tier, rule, action) for one event, without writing to the log."""
+        e = self._with_learning(e)
         hard = self._hard_trigger(e)
         action = e.proposed_action
         if hard:
@@ -222,7 +291,9 @@ class Router:
         # T1/T2 rows in the log are what the circuit breaker counts
         d = Decision(e.event_id, tier, rule, self.policy["version"],
                      (time.perf_counter() - t0) * 1000)
-        self.log(e.event_id, "ai", tier, rule, {"event": asdict(e), "action": action, "latency_ms": d.latency_ms},
+        self.log(e.event_id, "ai", tier, rule, {"event": asdict(e), "action": action, "latency_ms": d.latency_ms,
+                                                "alert_kinds": {e.event_id: e.kind},
+                                                "alert_confidence": {e.event_id: self._with_learning(e).confidence}},
                  data_window=data_window, snapshot_ref=snapshot_ref)
         return d
 
@@ -249,6 +320,8 @@ class Router:
             "incident": True, "alerts": [e.event_id for e in events], "decided_by": lead_e.event_id,
             "alert_tiers": {e.event_id: t for e, t, _, _ in per},
             "uncertain_alerts": [e.event_id for e in events if e.uncertain],
+            "alert_kinds": {e.event_id: e.kind for e in events},
+            "alert_confidence": {e.event_id: self._with_learning(e).confidence for e in events},
             "event": asdict(lead_e), "action": action, "latency_ms": d.latency_ms},
             data_window=data_window, snapshot_ref=snapshot_ref)
         return d
@@ -281,6 +354,28 @@ class Router:
         payload = {"reason": reason}
         if p.get("incident"):   # B1: one decision covers every alert of the incident
             payload.update(incident=True, alerts=p["alerts"])
+        kinds = p.get("alert_kinds") or {}
+        if choice in ("approve", "override") and kinds:
+            # B2: one right/wrong observation per kind; old -> new confidence logged with the reason
+            payload["alert_kinds"] = kinds
+            before = self.operator_feedback(exclude=event_id)   # a changed mind replaces the earlier count
+            learning = []
+            for kind in dict.fromkeys(v for v in kinds.values() if v):
+                fb = list(before.get(kind, []))
+                old = self.learned_confidence(kind, fb)
+                new = self.learned_confidence(kind, fb + [choice == "approve"])
+                if old is None:
+                    continue
+                rule, cell = kind.split("|")
+                learning.append({
+                    "kind": kind, "old": old["confidence"], "new": new["confidence"],
+                    "approved": new["approved"], "overridden": new["overridden"],
+                    "why": (f"operator {'approved' if choice == 'approve' else 'overrode'} a {rule} ({cell}) alert: "
+                            f"{old['confidence']:.3f} -> {new['confidence']:.3f}, from {new['approved']} approved and "
+                            f"{new['overridden']} overridden by operators plus {new['validation']} right in May to Jul, "
+                            f"pulled toward {new['prior']:.2f} with weight {new['k']}"),
+                    "next_goes_to_person": len(fb) >= 1 and not fb[-1] and choice == "override"})
+            payload["learning"] = learning
         if choice == "undo":
             window = self.policy["undo_window_minutes"]
             if not ai:

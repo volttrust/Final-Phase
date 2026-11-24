@@ -91,6 +91,7 @@ def alert_record(a: pd.Series) -> dict:
     gap = a.get("gap_kw")
     rec = {"event_id": a.alert_id, "verdict": a.verdict, "subtype": a.subtype,
            "confidence": float(a.confidence), "assets": [a.asset],
+           "rule": a.get("rule"), "rules_fired": list(a.rules_fired) if isinstance(a.get("rules_fired"), list) else [],
            "evidence": {"neighbors_affected": float(a.neighbors_affected),
                         "gap_kw": None if gap is None or gap != gap else float(gap)}}
     for k in HARD_TRIGGER_KEYS:

@@ -58,10 +58,53 @@ def load_all():
     return al, d, versions
 
 
+@st.cache_data
+def confidence_table() -> dict:
+    return json.loads((RESULTS / "fitted_models.json").read_text())["confidence_by_rule"]
+
+
 def router(versions) -> Router:
-    # one connection per rerun: Streamlit reruns on other threads, SQLite connections can't follow
+    # one connection per rerun: Streamlit reruns on other threads, SQLite connections can't follow.
+    # With the confidence table, operator approvals and overrides move each rule's confidence (B2).
     STATE.mkdir(parents=True, exist_ok=True)
-    return Router(POLICY, STATE / "decision_log.sqlite", versions=versions)
+    return Router(POLICY, STATE / "decision_log.sqlite", versions=versions, confidence_table=confidence_table())
+
+
+def pct(x: float, lang: str) -> str:
+    return f"{x * 100:.0f} %" if lang == "fr" else f"{x * 100:.0f}%"
+
+
+def show_rule_confidence(r: Router, members: pd.DataFrame) -> None:
+    """B2: each rule's confidence in this incident, and how many operator decisions moved it."""
+    kinds = dict.fromkeys(Event.from_verdict(incidents.alert_record(a)).kind for _, a in members.iterrows())
+    lines = []
+    for kind in filter(None, kinds):
+        lc = r.learned_confidence(kind)
+        if lc is None:
+            continue
+        rule, cell = kind.split("|")
+        name = f"`{rule}` ({ui['cell_' + cell]})"
+        n = lc["approved"] + lc["overridden"]
+        if n:
+            lines.append(ui["rule_conf_line"].format(rule=name, old=pct(lc["table"], lang), new=pct(lc["confidence"], lang),
+                                                     n=n, a=lc["approved"], o=lc["overridden"]))
+        else:
+            lines.append(ui["rule_conf_none"].format(rule=name, c=pct(lc["table"], lang)))
+        if r.overridden_twice(kind):
+            lines.append("⚠ " + ui["rule_conf_next_person"])
+    if lines:
+        st.markdown(f"**{ui['rule_conf_title']}**  \n" + "  \n".join(lines))
+
+
+def show_learning(r: Router, event_id: str) -> None:
+    """B2: what the operator's decision just changed, old -> new."""
+    last = r.last_decision(event_id)
+    for x in (last or {}).get("payload", {}).get("learning", []):
+        rule, cell = x["kind"].split("|")
+        st.info(ui["rule_conf_moved"].format(rule=f"{rule} ({ui['cell_' + cell]})", old=pct(x["old"], lang),
+                                             new=pct(x["new"], lang), a=x["approved"], o=x["overridden"]))
+        if x.get("next_goes_to_person"):
+            st.warning(ui["rule_conf_next_person"])
 
 
 def route_once(r: Router, inc: pd.Series, members: pd.DataFrame, d: Data, reason: str) -> dict:
@@ -350,6 +393,7 @@ with right:
         st.markdown(f"**{ui['tier']}**")
         st.markdown(f"`{dec['tier']}` {T['tiers'][dec['tier']][lang].split(': ', 1)[1]}  \n"
                     f"<small>{tier_reason(dec['rule'], T, lang)}</small>", unsafe_allow_html=True)
+        show_rule_confidence(r, members)
         notified = dec["payload"].get("action") == r.policy.get("auto_notify_action")
         if notified:   # the owner was sent a cleaning tip; the operator can undo it
             st.markdown(f"**{ui['owner_sent']}**")
@@ -369,6 +413,7 @@ with right:
                 st.warning(ui["undo_refused"].format(m=r.policy["undo_window_minutes"]))
             else:
                 st.success(ui["logged"].format(choice=T["choices"][choice][lang], op=operator))
+                show_learning(r, incident_id)
 
     # what the log holds for this alert
     hist = r.history(incident_id)
