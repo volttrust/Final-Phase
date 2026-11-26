@@ -571,6 +571,79 @@ def detected_index(rule: str, s: int, T: int, batch: int, fast_ok: bool = True) 
     return min(-(-(s + 1) // batch) * batch, T)
 
 
+def _sse_ramp(t: np.ndarray, y: np.ndarray) -> float:
+    A = np.vstack([np.ones(len(y)), t - t[0]]).T
+    coef, *_ = np.linalg.lstsq(A, y, rcond=None)
+    return float(np.sum((y - A @ coef) ** 2))
+
+
+def _voltage_shape(t: np.ndarray, y: np.ndarray, onset: float,
+                   fend: float | None = None) -> str:
+    """'bias' or 'drift' for a voltage_offset alert, causal at detected_idx.
+
+    Three two-parameter fits of the residual over the causal window (~2.5 days
+    up to the first alert), onset changepoint fixed, lowest SSE wins - no
+    tuned threshold:
+      - step/box: level c0 outside [onset, fend], level c1 inside -> 'bias'
+        (a permanent offset keeps the flag on so fend = window end; a finite
+        attack like a 6 h bias ends, the flag drops, and the residual returns
+        to baseline - the box still fits it as one elevated level)
+      - onset-ramp: flat before onset, a + b*max(0, t-onset)   -> 'drift'
+        (attack started at the flag: the rise is all post-onset)
+      - global ramp: a + b*t everywhere                  -> 'drift' (the
+        residual was already trending before the flag)
+    fend defaults to the window end. Fewer than 8 usable samples or fewer
+    than 1 post-onset -> 'bias'."""
+    m = np.isfinite(y)
+    t, y = np.asarray(t, float)[m], np.asarray(y, float)[m]
+    order = np.argsort(t, kind="stable")
+    t, y = t[order], y[order]
+    pre, post = t < onset, t >= onset
+    if len(y) < 8 or pre.sum() < 8 or post.sum() < 1:
+        return "bias"
+    if fend is None:
+        fend = t[-1]
+    inner = post & (t <= fend)
+    outer = ~inner
+    c0, c1 = y[outer].mean(), y[inner].mean() if inner.any() else y[post].mean()
+    sse_step = float(np.sum((y[outer] - c0) ** 2) + np.sum((y[inner] - c1) ** 2))
+    x = np.maximum(0.0, t - onset)
+    A = np.vstack([np.ones(len(y)), x]).T
+    coef, *_ = np.linalg.lstsq(A, y, rcond=None)
+    sse_onset_ramp = float(np.sum((y - A @ coef) ** 2))
+    sse_global = _sse_ramp(t, y)
+    return "bias" if sse_step <= min(sse_onset_ramp, sse_global) else "drift"
+
+
+def _name_voltage_subtypes(al: pd.DataFrame, D: Data, R: Residuals, P: Params,
+                           mf: dict, site) -> None:
+    """Set subtype bias/drift on voltage_offset alerts, using only samples up to
+    detected_idx (when the alert first reaches the operator). The residual window
+    runs from the first interval of the alert where the offset flag is on."""
+    batch = int((site.batch_hours if site is not None else 12) * 4)
+    col_of = {m: j for j, m in enumerate(D.meters)}
+    off = mf.get("voltage_offset")
+    for i in al.index[al.rule == "voltage_offset"]:
+        j = col_of.get(al.at[i, "asset"])
+        if j is None:
+            continue
+        s = int(al.at[i, "start_idx"])
+        det = min(detected_index("voltage_offset", s, D.T, batch), D.T - 1)
+        last = det                       # causal limit: samples up to detected_idx
+        if last <= s:
+            continue
+        onset, fend = s, last
+        if off is not None:
+            on = np.flatnonzero(off[s:last + 1, j])
+            if len(on):
+                onset, fend = s + int(on[0]), s + int(on[-1])
+        lo = max(0, s - 240)                     # ~2.5 days of history before the flag
+        xs = np.arange(lo, last + 1)
+        rv = R.r_v[xs, j]
+        y = np.where(np.abs(rv) > P.v_spike, np.nan, rv)
+        al.loc[i, "subtype"] = _voltage_shape(xs, y, float(onset), float(fend))
+
+
 def detect(D: Data, R: Residuals, P: Params | None = None, use_iforest: bool = True) -> Detection:
     with warnings.catch_warnings():
         # empty windows (nights, lost batches) are expected and give NaN, which every rule treats as "no flag"
@@ -706,9 +779,10 @@ def _detect(D: Data, R: Residuals, P: Params, use_iforest: bool) -> Detection:
 
     al = pd.DataFrame(alerts)
     if len(al):
-        # drift vs bias: a clear trend in the voltage residual means drift
-        is_off = al.rule == "voltage_offset"
-        al.loc[is_off & (al.voltage_slope_v_per_day.abs() > 0.15), "subtype"] = "drift"
+        # drift vs bias: decided at the first alert, on the residual since onset
+        # (a step stays flat -> bias; a ramp keeps rising -> drift)
+        if (al.rule == "voltage_offset").any():
+            _name_voltage_subtypes(al, D, R, P, mf, site)
         al = _panel_dust_or_aging(al, ev, D, P)
         # when the alert reaches a person: at once for pushed alarms, else at the next profile batch.
         # Without a substation reading an outage is pushed by the homes' power-cut alarms.
