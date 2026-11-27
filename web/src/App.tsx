@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { getNeighborhoods, getUpstreamEvent } from './api'
 import { SidePanel } from './panels/SidePanel'
+import { StegBanner } from './panels/StegBanner'
 import { TopBar } from './panels/TopBar'
 import { Twin } from './scene/Twin'
 import { useTwin } from './store'
@@ -69,6 +70,7 @@ export default function App() {
       >
         <Twin neighborhoods={neighborhoods} runsData={runsData} upstream={upstream} />
         <TopBar neighborhoods={neighborhoods} upstreamAvailable={upstream !== null} />
+        <StegBanner total={neighborhoods.length} />
         <AnimatePresence>
           {expanded && (
             <SidePanel

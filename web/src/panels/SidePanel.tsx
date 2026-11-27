@@ -4,11 +4,13 @@ import { useTwin } from '../store'
 import { MOTION } from '../theme'
 import type { Neighborhood, Run } from '../types'
 import { AttackCard } from './AttackCard'
+import { ResultCard } from './ResultCard'
 import { SelectionCard } from './SelectionCard'
 import { WatchingCard } from './WatchingCard'
 
 export function SidePanel({
   nb,
+  run,
   neighborhoods,
 }: {
   nb: Neighborhood
@@ -29,6 +31,7 @@ export function SidePanel({
       <WatchingCard nb={nb} neighborhoods={neighborhoods} />
       <SelectionCard nb={nb} />
       <AttackCard nb={nb} />
+      <ResultCard nb={nb} run={run} />
     </motion.aside>
   )
 }
