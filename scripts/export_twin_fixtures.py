@@ -88,3 +88,112 @@ def series_for(frame: pd.DataFrame, idx: pd.DatetimeIndex) -> dict:
     f = frame.reindex(idx)
     return {"t": [str(t) for t in idx],
             **{c: [None if pd.isna(v) else round(float(v), 4) for v in f[c]] for c in SERIES_KEEP}}
+
+
+def load_neighborhood(nb: dict) -> dict:
+    """Everything the export reads for one neighborhood, loaded once (the year's readings take a few seconds)."""
+    d, r = ROOT / nb["data"], ROOT / nb["results"]
+    site = json.loads((r / "summary.json").read_text())["site"]
+    data = ex.Data(pd.read_parquet(d / "meters.parquet", columns=READ_COLS),
+                   pd.read_parquet(d / "feeder_head.parquet"), pd.read_csv(d / "meters.csv"),
+                   pd.read_csv(d / "alarms.csv", parse_dates=["timestamp"]), site)
+    return {"data": data, "alerts": ex.read_alerts(r / "alerts.csv"),
+            "events": pd.read_csv(d / "events.csv", parse_dates=["start", "end"]),
+            "true": pd.read_parquet(d / "meters_true.parquet",
+                                    columns=["timestamp", "meter_id", *SERIES_KEEP, "pv_power_kw"]),
+            "context": pd.read_parquet(d / "context.parquet"),
+            "topology": json.loads((d / "topology.json").read_text())}
+
+
+def testable_at(nbd: dict, meter: str, moment: pd.Timestamp, hours: float = 6.0) -> str:
+    """Same meaning as the Arena engine's testable_meters: readings present, no alert already open."""
+    t1 = moment + pd.Timedelta(hours=hours)
+    rd = nbd["data"].readings
+    own = rd[(rd.meter_id == meter) & (rd.timestamp >= moment) & (rd.timestamp < t1)]
+    if len(own) < hours * 4 or own.voltage_v.isna().any():
+        return "no_collected_readings"
+    al = nbd["alerts"]
+    if ((al.asset == meter) & (al.t_start < t1) & (al.t_end > moment)).any():
+        return "alert_already_running"
+    return "ok"
+
+
+def homes(nb: dict, moment: pd.Timestamp, nbd: dict) -> list[dict]:
+    """Every home with what the twin's home card shows. Appliances and habits are left out on purpose."""
+    meters = nbd["data"].meters
+    day0 = moment.normalize()
+    day1 = day0 + pd.Timedelta(days=1)
+    ctx = nbd["context"]
+    ref_kwh_per_kwp = float(ctx[(ctx.timestamp >= day0) & (ctx.timestamp < day1)].ref_pv_kw_per_kwp.sum() * 0.25)
+    tr = nbd["true"]
+    pv_kwh = tr[(tr.timestamp >= day0) & (tr.timestamp < day1)].groupby("meter_id", observed=True).pv_power_kw.sum(min_count=1) * 0.25
+    al = nbd["alerts"]
+    pv_al = al[al.rule.astype(str).str.startswith("pv_") & (al.t_start < day1) & (al.t_end > day0)]
+    out = []
+    for _, grp in meters.groupby(["feeder", "pole"], sort=False):
+        for side, r in enumerate(grp.itertuples(index=False)):
+            pv = bool(r.has_pv)
+            status = pv_al[pv_al.asset == r.meter_id]
+            today = float(pv_kwh.get(r.meter_id, np.nan)) if pv else np.nan
+            out.append({
+                "meterId": r.meter_id, "feeder": r.feeder, "pole": int(r.pole), "side": side,
+                "phase": r.phase, "meterModel": r.meter_model, "hasPv": pv, "pvKwp": float(r.pv_kwp),
+                "pvSource": r.pv_source if pv and isinstance(r.pv_source, str) else None,
+                "pvTodayKwh": round(today, 1) if pv and np.isfinite(today) else None,
+                "pvExpectedKwh": round(float(r.pv_kwp) * ref_kwh_per_kwp, 1) if pv else None,
+                "panelStatus": (str(status.subtype.iloc[0]) if len(status) else "ok") if pv else None,
+                "testable": testable_at(nbd, r.meter_id, moment),
+            })
+    return out
+
+
+def pick_event(events: pd.DataFrame, alerts: pd.DataFrame, anomaly_type: str) -> pd.Series | None:
+    """The first test-month event of this type that the Phase 1 detector raised an alert for."""
+    cands = events[(events.anomaly_type == anomaly_type) & (events.split == "test")].sort_values("start")
+    caught = set(alerts.matched_event.dropna())
+    for _, ev in cands.iterrows():
+        if ev.event_id in caught:
+            return ev
+    return None
+
+
+def route(alerts: list[dict]) -> list[dict]:
+    """Tier per alert, built the way the Phase 1 operator dashboard builds it. A fresh router per run, so
+    the automation circuit breaker of one run never carries into the next."""
+    r = esc.Router(POLICY, ":memory:")
+    out = []
+    for a in alerts:
+        rec = {"event_id": a["alert_id"], "verdict": a["verdict"], "subtype": a["subtype"],
+               "confidence": a["confidence"], "assets": [a["asset"]],
+               "evidence": {"neighbors_affected": a["neighbors_affected"]}}
+        d = r.route(esc.Event.from_verdict(rec, meters_on_feeder=METERS_PER_FEEDER))
+        out.append({"alert_id": a["alert_id"], "tier": d.tier, "rule": d.rule,
+                    "tier_description": esc.TIERS.get(d.tier, "")})
+    return out
+
+
+def run_document(ev: pd.Series, nbd: dict, templates: dict) -> dict:
+    """One recorded run: the event's Phase 1 alerts in the display window, routed and worded."""
+    meters = [m for m in str(ev.meters).split(";") if m]
+    home = meters[0]
+    idx = display_window(ev.start, ev.end)
+    al = nbd["alerts"]
+    rows = al[(al.matched_event == ev.event_id) & (al.t_start <= idx[-1]) & (al.t_end > idx[0])]
+    rd, tr = nbd["data"].readings, nbd["true"]
+    in_window = lambda df: df[(df.meter_id == home) & (df.timestamp >= idx[0]) & (df.timestamp <= idx[-1])]  # noqa: E731
+    alerts = [alert_dict(r) for _, r in rows.iterrows()]
+    expl, evid = {}, {}
+    for _, r in rows.iterrows():
+        e = ex.explain(r, nbd["data"], LANG, templates, al)
+        expl[str(r.alert_id)] = {k: e[k] for k in ("headline", "saw", "why", "check")} | {"notes": e["notes"]}
+        evid[str(r.alert_id)] = ex.evidence(r, nbd["data"], LANG, templates)
+    hours = (ev.end - ev.start).total_seconds() / 3600
+    return {"meta": {"meter": home, "meters": meters, "attack": str(ev.anomaly_type), "eventId": str(ev.event_id),
+                     "start": str(ev.start), "hours": min(hours, CAP_HOURS), "durationHours": round(hours, 1),
+                     "window_start": str(idx[0]), "window_end": str(idx[-1]), "recorded": True},
+            "alerts": alerts, "routing": route(alerts),
+            "true_series": series_for(in_window(tr).set_index("timestamp"), idx),
+            "reported_series": series_for(in_window(rd).set_index("timestamp"), idx),
+            "cleaned_series": None,
+            "explanations": expl, "evidence": evid,
+            "pattern": pattern_of(str(ev.anomaly_type), hours, alerts)}

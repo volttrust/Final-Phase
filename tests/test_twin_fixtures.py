@@ -52,3 +52,51 @@ def test_series_for_keeps_gaps_as_null():
     frame = pd.DataFrame({"voltage_v": [230.0, 231.5], "active_power_kw": [1.0, 1.2]}, index=idx[[0, 2]])
     s = twin.series_for(frame, idx)
     assert s == {"t": [str(t) for t in idx], "voltage_v": [230.0, None, 231.5], "active_power_kw": [1.0, None, 1.2]}
+
+
+import pytest  # noqa: E402
+
+needs_data = pytest.mark.skipif(not (ROOT / "data" / "meters_true.parquet").exists(),
+                                reason="regenerate data/meters_true.parquet first (plan Task 1)")
+
+
+@pytest.fixture(scope="module")
+def n1():
+    return twin.load_neighborhood(twin.NEIGHBORHOODS[0])
+
+
+@needs_data
+def test_homes_lists_every_home_with_its_solar_details(n1):
+    rows = twin.homes(twin.NEIGHBORHOODS[0], twin.DISPLAY_MOMENT, n1)
+    assert len(rows) == 48
+    assert len({(r["feeder"], r["pole"], r["side"]) for r in rows}) == 48
+    solar = [r for r in rows if r["hasPv"]]
+    assert len(solar) == 14
+    assert all(r["pvExpectedKwh"] is not None and r["panelStatus"] for r in solar)
+    assert all(r["pvSource"] is None and r["panelStatus"] is None for r in rows if not r["hasPv"])
+    assert {r["testable"] for r in rows} <= {"ok", "no_collected_readings", "alert_already_running"}
+
+
+@needs_data
+def test_recorded_run_is_the_phase1_result_for_that_event(n1):
+    ev = twin.pick_event(n1["events"], n1["alerts"], "coordinated_fdi")
+    assert ev is not None and ev.split == "test"
+    doc = twin.run_document(ev, n1, twin.ex.load_templates())
+    expected = n1["alerts"][n1["alerts"].matched_event == ev.event_id]
+    assert {a["alert_id"] for a in doc["alerts"]} <= set(expected.alert_id)
+    assert doc["alerts"], "the Phase 1 detector caught every coordinated attack on seed 42"
+    assert {a["verdict"] for a in doc["alerts"]} == {"data_quality"}
+    assert all(r["tier"] for r in doc["routing"])
+    assert set(doc["explanations"]) == {a["alert_id"] for a in doc["alerts"]}
+    assert all(e["headline"] for e in doc["explanations"].values())
+    assert doc["meta"]["meter"] in doc["meta"]["meters"]
+    assert len(doc["true_series"]["t"]) == len(doc["reported_series"]["t"])
+    assert doc["meta"]["start"] in doc["reported_series"]["t"]
+    assert not re.search(r"M\d{3}", json.dumps(doc["pattern"]))
+
+
+@needs_data
+def test_recorded_supply_step_is_a_grid_event(n1):
+    ev = twin.pick_event(n1["events"], n1["alerts"], "tap_swell")
+    doc = twin.run_document(ev, n1, twin.ex.load_templates())
+    assert {a["verdict"] for a in doc["alerts"]} == {"grid_event"}
