@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getRun } from '../api'
+import { attackDetail } from '../lib/format'
 import { useTwin } from '../store'
 import { ATTACK_GROUPS, S } from '../strings.en'
 import { REDUCED_MOTION } from '../theme'
@@ -56,7 +57,7 @@ export function AttackCard({ nb }: { nb: Neighborhood }) {
                     onClick={() => r && setChosenId(r.id)}
                   >
                     {a.label}
-                    {r && <span className="opacity-70">{S.attack.detail(r.start, r.hours)}</span>}
+                    {r && <span className="opacity-70">{attackDetail(r)}</span>}
                   </Button>
                 )
               })}

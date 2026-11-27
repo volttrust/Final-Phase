@@ -8,9 +8,11 @@ import type { Neighborhood } from '../types'
 export function TopBar({
   neighborhoods,
   upstreamAvailable,
+  upstreamError,
 }: {
   neighborhoods: Neighborhood[]
   upstreamAvailable: boolean
+  upstreamError: string | null
 }) {
   const view = useTwin((s) => s.view)
   const expand = useTwin((s) => s.expand)
@@ -61,7 +63,13 @@ export function TopBar({
             <Zap className="size-4" />
             {S.upstreamEvent}
           </Button>
-          {!upstreamAvailable && <span className="text-xs text-slate-500">{S.upstreamComing}</span>}
+          {upstreamError ? (
+            <span role="alert" className="text-sm text-red-700">
+              {upstreamError}
+            </span>
+          ) : (
+            !upstreamAvailable && <span className="text-xs text-slate-500">{S.upstreamComing}</span>
+          )}
         </>
       )}
       <div className="ml-auto flex items-center gap-5">

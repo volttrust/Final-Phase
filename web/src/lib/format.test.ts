@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Home, Run } from '../types'
-import { attackSpan, band, chartRows, flaggedMeters, pct, solarPercent, topAlert } from './format'
+import {
+  attackDetail,
+  attackSpan,
+  band,
+  chartRows,
+  flaggedMeters,
+  pct,
+  solarPercent,
+  topAlert,
+} from './format'
 
 const t = Array.from({ length: 200 }, (_, i) => `2025-10-14 ${String(i)}`)
 const series = (v: number) => ({ t, voltage_v: t.map(() => v), active_power_kw: t.map(() => 1) })
@@ -24,6 +33,8 @@ const run: Run = {
     meters: ['M013'],
     attack: 'bias_voltage',
     eventId: 'EV0076',
+    size: 7.98,
+    unit: 'V',
     start: t[100],
     hours: 6,
     durationHours: 6,
@@ -51,6 +62,17 @@ describe('format', () => {
     expect([...flaggedMeters(run)].sort()).toEqual(['M008', 'M013'])
     expect(topAlert({ alerts: [] })).toBeNull()
     expect(flaggedMeters(null).size).toBe(0)
+  })
+  it('never shows the homes of a grid event as readings to check', () => {
+    const step = { ...alert('M001', 0.8), verdict: 'grid_event' as const }
+    expect(flaggedMeters({ ...run, alerts: [step] }).size).toBe(0)
+  })
+  it('labels an attack chip with its size, unit and duration, in days past 48 h', () => {
+    expect(attackDetail({ size: 13.54, unit: 'V', hours: 9 })).toBe('+13.54 V · 9 h')
+    expect(attackDetail({ size: -2.2, unit: 'V', hours: 1248 })).toBe('-2.2 V · 52 d')
+    expect(attackDetail({ size: 0.05, unit: 'pu', hours: 2 })).toBe('+0.05 pu · 2 h')
+    expect(attackDetail({ size: 1.35, unit: 'x', hours: 48 })).toBe('×1.35 · 48 h')
+    expect(attackDetail({ size: null, unit: null, hours: 4.8 })).toBe('5 h')
   })
   it('compares solar production with what the sun allowed', () => {
     const h = { pvTodayKwh: 9.1, pvExpectedKwh: 9.7 } as Home

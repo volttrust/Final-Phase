@@ -8,6 +8,7 @@ const { neighborhoods } = read<{ neighborhoods: Neighborhood[] }>('neighborhoods
 const n1 = neighborhoods[0]
 const collude = n1.runs.find((r) => r.id === 'collude')
 const bias = n1.runs.find((r) => r.id === 'bias')
+const gridStep = n1.runs.find((r) => r.id === 'grid_step')
 const solarHome = n1.homes.find((h) => h.hasPv)
 
 function headlineOf(file: string): string {
@@ -50,11 +51,30 @@ test('overview → solar card → collusion → approve → minimise spreads the
   await page.keyboard.press('Escape')
 
   await page.getByRole('button', { name: 'Minimise' }).click()
+  await expect(page.getByRole('button', { name: new RegExp(`${n1.label}.*Attack confirmed`) })).toBeVisible()
   for (const other of neighborhoods.slice(1)) {
     await expect(page.getByRole('button', { name: new RegExp(`${other.label}.*Watching`) })).toBeVisible({
       timeout: 10_000,
     })
   }
+})
+
+test('approving a grid event confirms no attack and sends no pattern', async ({ page }) => {
+  test.skip(!gridStep, 'neighborhood 1 has no supply step run in the fixtures')
+  await page.goto('/')
+  await expect(page).toHaveTitle('VoltTrust twin')
+  await page.getByRole('button', { name: new RegExp(n1.label) }).click()
+  await openHome(page, gridStep!.meter)
+  await injectAndWait(page, /^Supply step/, headlineOf(gridStep!.file))
+  await expect(page.getByText(/readings? to check/)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Review' }).click()
+  await page.getByRole('button', { name: 'Approve' }).click()
+  await expect(page.getByText(/^Approve at .* · Demo operator/)).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'Minimise' }).click()
+  await expect(page.getByRole('button', { name: new RegExp(n1.label) })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Attack confirmed|Watching/ })).toHaveCount(0)
 })
 
 test('truth view shows the simulator value; stage mode enlarges text', async ({ page }) => {

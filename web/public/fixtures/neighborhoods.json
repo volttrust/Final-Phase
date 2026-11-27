@@ -787,6 +787,8 @@
      "attack": "tap_swell",
      "start": "2025-08-21 10:00:00",
      "hours": 2.0,
+     "size": 0.05,
+     "unit": "pu",
      "file": "runs/n1/grid_step.json"
     },
     {
@@ -798,6 +800,8 @@
      "attack": "bias_voltage",
      "start": "2025-08-22 22:15:00",
      "hours": 1248.0,
+     "size": -2.2,
+     "unit": "V",
      "file": "runs/n1/bias.json"
     },
     {
@@ -813,6 +817,8 @@
      "attack": "coordinated_fdi",
      "start": "2025-09-27 02:30:00",
      "hours": 9.0,
+     "size": 13.54,
+     "unit": "V",
      "file": "runs/n1/collude.json"
     },
     {
@@ -824,6 +830,8 @@
      "attack": "stuck",
      "start": "2025-08-04 15:15:00",
      "hours": 4.8,
+     "size": null,
+     "unit": null,
      "file": "runs/n1/frozen.json"
     },
     {
@@ -835,6 +843,8 @@
      "attack": "pv_inflated_report",
      "start": "2025-09-02 02:00:00",
      "hours": 432.0,
+     "size": 1.35,
+     "unit": "x",
      "file": "runs/n1/solar_inflated.json"
     }
    ]
@@ -1625,6 +1635,8 @@
      "attack": "tap_swell",
      "start": "2025-08-22 10:15:00",
      "hours": 7.2,
+     "size": 0.06,
+     "unit": "pu",
      "file": "runs/n2/grid_step.json"
     },
     {
@@ -1636,6 +1648,8 @@
      "attack": "bias_voltage",
      "start": "2025-08-20 01:30:00",
      "hours": 1128.0,
+     "size": 7.98,
+     "unit": "V",
      "file": "runs/n2/bias.json"
     },
     {
@@ -1653,6 +1667,8 @@
      "attack": "coordinated_fdi",
      "start": "2025-09-21 19:15:00",
      "hours": 2.8,
+     "size": 11.91,
+     "unit": "V",
      "file": "runs/n2/collude.json"
     },
     {
@@ -1664,6 +1680,8 @@
      "attack": "stuck",
      "start": "2025-08-02 03:15:00",
      "hours": 18.5,
+     "size": null,
+     "unit": null,
      "file": "runs/n2/frozen.json"
     },
     {
@@ -1675,6 +1693,8 @@
      "attack": "pv_inflated_report",
      "start": "2025-08-23 10:45:00",
      "hours": 168.0,
+     "size": 1.4,
+     "unit": "x",
      "file": "runs/n2/solar_inflated.json"
     }
    ]
@@ -2465,6 +2485,8 @@
      "attack": "tap_swell",
      "start": "2025-08-23 11:15:00",
      "hours": 2.5,
+     "size": 0.06,
+     "unit": "pu",
      "file": "runs/n3/grid_step.json"
     },
     {
@@ -2476,6 +2498,8 @@
      "attack": "bias_voltage",
      "start": "2025-09-04 22:00:00",
      "hours": 744.0,
+     "size": -4.89,
+     "unit": "V",
      "file": "runs/n3/bias.json"
     },
     {
@@ -2490,6 +2514,8 @@
      "attack": "coordinated_fdi",
      "start": "2025-10-16 21:00:00",
      "hours": 5.0,
+     "size": 10.03,
+     "unit": "V",
      "file": "runs/n3/collude.json"
     },
     {
@@ -2501,6 +2527,8 @@
      "attack": "stuck",
      "start": "2025-08-04 23:30:00",
      "hours": 23.0,
+     "size": null,
+     "unit": null,
      "file": "runs/n3/frozen.json"
     },
     {
@@ -2512,6 +2540,8 @@
      "attack": "pv_inflated_report",
      "start": "2025-09-07 03:30:00",
      "hours": 192.0,
+     "size": 1.31,
+     "unit": "x",
      "file": "runs/n3/solar_inflated.json"
     }
    ]

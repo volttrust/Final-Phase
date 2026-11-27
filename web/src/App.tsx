@@ -6,7 +6,7 @@ import { StegBanner } from './panels/StegBanner'
 import { TopBar } from './panels/TopBar'
 import { Twin } from './scene/Twin'
 import { useTwin } from './store'
-import { S } from './strings.en'
+import { DASHBOARD_URL, S } from './strings.en'
 import type { Neighborhood, UpstreamEvent } from './types'
 import { useRunsData } from './useRunsData'
 
@@ -23,6 +23,7 @@ export default function App() {
   const [neighborhoods, setNeighborhoods] = useState<Neighborhood[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [upstream, setUpstream] = useState<UpstreamEvent | null>(null)
+  const [upstreamError, setUpstreamError] = useState<string | null>(null)
   const webgl = useMemo(() => hasWebgl(), [])
   const runs = useTwin((s) => s.runs)
   const view = useTwin((s) => s.view)
@@ -33,14 +34,16 @@ export default function App() {
     getNeighborhoods().then(setNeighborhoods, (e: unknown) =>
       setError(e instanceof Error ? e.message : String(e)),
     )
-    getUpstreamEvent().then(setUpstream)
+    getUpstreamEvent().then(setUpstream, (e: unknown) =>
+      setUpstreamError(e instanceof Error ? e.message : String(e)),
+    )
   }, [])
 
   if (!webgl) {
     return (
       <Centered>
         <p>{S.noWebgl}</p>
-        <a className="underline" href="http://localhost:8501">
+        <a className="underline" href={DASHBOARD_URL}>
           {S.openDashboard}
         </a>
       </Centered>
@@ -69,7 +72,11 @@ export default function App() {
         className={`relative h-screen w-screen overflow-hidden font-sans text-navy ${stageMode ? 'text-lg' : 'text-sm'}`}
       >
         <Twin neighborhoods={neighborhoods} runsData={runsData} upstream={upstream} />
-        <TopBar neighborhoods={neighborhoods} upstreamAvailable={upstream !== null} />
+        <TopBar
+          neighborhoods={neighborhoods}
+          upstreamAvailable={upstream !== null}
+          upstreamError={upstreamError}
+        />
         <StegBanner total={neighborhoods.length} />
         <AnimatePresence>
           {expanded && (

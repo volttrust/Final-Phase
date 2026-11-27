@@ -1,5 +1,7 @@
 export type Verdict = 'grid_event' | 'equipment_fault' | 'data_quality'
 export type Testable = 'ok' | 'no_collected_readings' | 'alert_already_running'
+/** Unit of an injected size, from events.csv params: volts, per-unit supply rise, or a reading multiplier. */
+export type SizeUnit = 'V' | 'pu' | 'x'
 
 export interface Home {
   meterId: string
@@ -25,6 +27,8 @@ export interface RunRef {
   attack: string
   start: string
   hours: number // how long the problem lasted
+  size: number | null // injected size; null when the problem has none (a frozen meter)
+  unit: SizeUnit | null
   file: string
 }
 
@@ -96,6 +100,8 @@ export interface RunMeta {
   meters: string[]
   attack: string
   eventId: string
+  size: number | null
+  unit: SizeUnit | null
   start: string
   hours: number // hours shown on the chart (long problems are capped at 72)
   durationHours: number

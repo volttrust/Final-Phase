@@ -1,5 +1,5 @@
 import { S } from '../strings.en'
-import type { Alert, Home, Run, Series, UpstreamResult } from '../types'
+import type { Alert, Home, Run, Series, SizeUnit, UpstreamResult } from '../types'
 
 export type Band = 'high' | 'medium' | 'low'
 
@@ -12,7 +12,22 @@ export function topAlert(x: { alerts: Alert[] }): Alert | null {
 }
 
 export function flaggedMeters(run: Run | null | undefined): Set<string> {
-  return new Set((run?.alerts ?? []).map((a) => a.asset).filter((a) => /^M\d+$/.test(a)))
+  // a grid event is the network, not a reading: its homes are never shown as readings to check
+  return new Set(
+    (run?.alerts ?? [])
+      .filter((a) => a.verdict !== 'grid_event')
+      .map((a) => a.asset)
+      .filter((a) => /^M\d+$/.test(a)),
+  )
+}
+
+export const duration = (hours: number): string =>
+  hours > 48 ? S.attack.days(Math.round(hours / 24)) : S.attack.hours(Math.round(hours))
+
+/** The chip text of a recorded attack: its injected size with unit, then how long it lasted. */
+export function attackDetail(r: { size: number | null; unit: SizeUnit | null; hours: number }): string {
+  const d = duration(r.hours)
+  return r.size === null || r.unit === null ? d : `${S.attack.size(r.size, r.unit)} · ${d}`
 }
 
 export function solarPercent(h: Home): number | null {

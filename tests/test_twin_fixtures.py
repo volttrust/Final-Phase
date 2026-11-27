@@ -28,6 +28,24 @@ def test_pattern_is_none_without_alerts():
     assert twin.pattern_of("stuck", 6.0, []) is None
 
 
+def test_only_attack_verdicts_carry_a_pattern():
+    """Keyed on the detector's top alert, never on the simulator's event family."""
+    inflated = twin.pattern_of("pv_inflated_report", 168.0, [_alert("M030", "pv_reading_high", 0.80)])
+    assert inflated["key"] == "pv_inflated_report:pv_reading_high"
+    step = {"asset": "F1-A", "verdict": "grid_event", "subtype": "mv_voltage_step", "confidence": 0.82}
+    assert twin.pattern_of("tap_swell", 2.0, [step]) is None
+    assert twin.pattern_of("bias_voltage", 744.0, [_alert("M021", "drift", 0.84)]) is None
+    assert twin.pattern_of("stuck", 5.0, [_alert("M010", "stuck", 0.9), _alert("M010", "falsified", 0.5)]) is None
+
+
+def test_injected_size_reads_the_params_cell():
+    assert twin.injected_size('{"offset_v": 8.398436770294008, "current_adjusted_to_keep_power_identity": true}')         == (8.4, "V")
+    assert twin.injected_size('{"mv_rise_pu": 0.061575694748812894}') == (0.06, "pu")
+    assert twin.injected_size('{"inflation": 1.4804031195452172}') == (1.48, "x")
+    assert twin.injected_size("{}") == (None, None)
+    assert twin.injected_size(float("nan")) == (None, None)
+
+
 def test_alert_dict_is_plain_json():
     row = pd.Series({"alert_id": "AL01285", "asset": "F1-A", "feeder": "F1", "phase": np.nan, "rule": "head_mv_step",
                      "subtype": "mv_voltage_step", "verdict": "grid_event", "confidence": np.float64(0.82),
@@ -57,7 +75,7 @@ def test_series_for_keeps_gaps_as_null():
 import pytest  # noqa: E402
 
 needs_data = pytest.mark.skipif(not (ROOT / "data" / "meters_true.parquet").exists(),
-                                reason="regenerate data/meters_true.parquet first (plan Task 1)")
+                                reason="regenerate data/meters_true.parquet first (web/README.md, Refresh the data)")
 
 
 @pytest.fixture(scope="module")
@@ -100,3 +118,4 @@ def test_recorded_supply_step_is_a_grid_event(n1):
     ev = twin.pick_event(n1["events"], n1["alerts"], "tap_swell")
     doc = twin.run_document(ev, n1, twin.ex.load_templates())
     assert {a["verdict"] for a in doc["alerts"]} == {"grid_event"}
+    assert doc["pattern"] is None

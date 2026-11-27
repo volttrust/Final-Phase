@@ -46,7 +46,7 @@ export function ResultCard({ nb, run }: { nb: Neighborhood; run: Run | null }) {
           <p>
             {routing?.tier
               ? `${routing.tier} · ${routing.tier_description ?? ''}`
-              : S.result.notRouted(routing?.error ?? 'no routing')}
+              : S.result.notRouted(routing?.error ?? S.result.noRouting)}
           </p>
         </div>
         {truth && <TruthValue run={run} />}

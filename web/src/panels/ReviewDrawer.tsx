@@ -43,7 +43,7 @@ export function ReviewDrawer({ open, onOpenChange, nb, run, alert, runId }: Prop
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className={`w-[420px] overflow-y-auto sm:max-w-[420px] ${stageMode ? 'text-lg' : 'text-sm'}`}
+        className={`w-[420px] overflow-y-auto sm:max-w-[420px] motion-reduce:animate-none! motion-reduce:transition-none! ${stageMode ? 'text-lg' : 'text-sm'}`}
       >
         <SheetHeader>
           <SheetTitle className="text-[length:inherit]">{ex?.headline ?? S.review.title}</SheetTitle>
@@ -67,7 +67,7 @@ export function ReviewDrawer({ open, onOpenChange, nb, run, alert, runId }: Prop
             ))}
             {ex.notes.map((n) => (
               <p key={n} className="text-slate-600">
-                ⓘ {n}
+                {S.review.noteMark} {n}
               </p>
             ))}
           </dl>
@@ -120,7 +120,7 @@ export function ReviewDrawer({ open, onOpenChange, nb, run, alert, runId }: Prop
           </div>
           {decision && (
             <p role="status" className="rounded-md bg-confirmed/40 p-2">
-              {S.review.decided(S.review[decision.choice], decision.at)}
+              {S.review.decided(S.review[decision.choice], decision.at, S.review.operator)}
               {decision.reason && ` · ${decision.reason}`}
             </p>
           )}

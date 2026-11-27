@@ -54,15 +54,34 @@ POLICY = ROOT / "escalation" / "policy.yaml"
 METERS_PER_FEEDER = 24
 
 
+# Phase 1 detector subtypes (src/volttrust/detect/detectors.py) that name an attack, not a grid event or a broken meter
+ATTACK_SUBTYPES = ("falsified", "pv_reading_high")
+# events.csv params key of each injected size -> its unit (an injection input, not a verdict)
+SIZE_PARAMS = {"offset_v": "V", "mv_rise_pu": "pu", "inflation": "x"}
+
+
 def pattern_of(attack: str, hours: float, alerts: list[dict]) -> dict | None:
-    """What a confirmed attack teaches other neighborhoods: its shape, never readings, meters or times."""
+    """What a confirmed attack teaches other neighborhoods: its shape, never readings, meters or times.
+    Only runs whose top alert is an attack verdict carry one; approving a grid event or a data problem
+    confirms nothing."""
     if not alerts:
         return None
     top = max(alerts, key=lambda a: a["confidence"])
+    if top["subtype"] not in ATTACK_SUBTYPES:
+        return None
     return {"key": f"{attack}:{top['subtype']}", "attack": attack, "verdict": top["verdict"],
             "subtype": top["subtype"],
             "nMeters": len({a["asset"] for a in alerts if str(a["asset"]).startswith("M")}),
             "hours": round(float(hours), 1)}
+
+
+def injected_size(params: str) -> tuple[float | None, str | None]:
+    """The injected size and its unit from an events.csv params cell; (None, None) when the type has none."""
+    p = json.loads(params) if isinstance(params, str) and params else {}
+    for key, unit in SIZE_PARAMS.items():
+        if key in p:
+            return round(float(p[key]), 2), unit
+    return None, None
 
 
 def alert_dict(a: pd.Series) -> dict:
@@ -188,7 +207,9 @@ def run_document(ev: pd.Series, nbd: dict, templates: dict) -> dict:
         expl[str(r.alert_id)] = {k: e[k] for k in ("headline", "saw", "why", "check")} | {"notes": e["notes"]}
         evid[str(r.alert_id)] = ex.evidence(r, nbd["data"], LANG, templates)
     hours = (ev.end - ev.start).total_seconds() / 3600
+    size, unit = injected_size(ev.params)
     return {"meta": {"meter": home, "meters": meters, "attack": str(ev.anomaly_type), "eventId": str(ev.event_id),
+                     "size": size, "unit": unit,
                      "start": str(ev.start), "hours": min(hours, CAP_HOURS), "durationHours": round(hours, 1),
                      "window_start": str(idx[0]), "window_end": str(idx[-1]), "recorded": True},
             "alerts": alerts, "routing": route(alerts),
@@ -213,6 +234,7 @@ def export_neighborhood(nb: dict, moment: pd.Timestamp, out: Path, templates: di
         (out / rel).write_text(json.dumps(doc, allow_nan=False))
         runs.append({"id": run_id, "meter": doc["meta"]["meter"], "meters": doc["meta"]["meters"],
                      "attack": anomaly, "start": doc["meta"]["start"], "hours": doc["meta"]["durationHours"],
+                     "size": doc["meta"]["size"], "unit": doc["meta"]["unit"],
                      "file": rel})
         print(f"{nb['id']} {run_id}: {ev.event_id} on {doc['meta']['meter']}, {len(doc['alerts'])} alerts")
     al = nbd["alerts"]

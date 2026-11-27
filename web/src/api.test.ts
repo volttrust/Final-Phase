@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { getRun, getUpstreamEvent } from './api'
 import type { Neighborhood, Run } from './types'
 
 const dir = new URL('../public/fixtures/', import.meta.url)
@@ -32,6 +33,38 @@ describe('exported fixtures', () => {
         expect(run.routing.find((r) => r.alert_id === a.alert_id)).toBeDefined()
       }
       expect(JSON.stringify(run.pattern)).not.toMatch(/M\d{3}/)
+      expect(run.meta.size).toBe(ref.size)
+      expect(run.meta.unit).toBe(ref.unit)
     }
+  })
+
+  it('carries a pattern only for attack verdicts: collusion and inflated solar', () => {
+    for (const n of neighborhoods) {
+      const withPattern = n.runs.filter((ref) => read<Run>(ref.file).pattern !== null).map((ref) => ref.id)
+      expect(withPattern.sort()).toEqual(['collude', 'solar_inflated'])
+    }
+  })
+})
+
+describe('api errors', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const answer = (body: string, status = 200, type = 'application/json') =>
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(new Response(body, { status, headers: { 'content-type': type } })),
+    )
+
+  it('treats a missing upstream file as not exported yet', async () => {
+    answer('', 404, 'text/plain')
+    await expect(getUpstreamEvent()).resolves.toBeNull()
+    answer('<!doctype html>', 200, 'text/html')
+    await expect(getUpstreamEvent()).resolves.toBeNull()
+  })
+
+  it('names the file when it cannot be read', async () => {
+    answer('{ not json')
+    await expect(getUpstreamEvent()).rejects.toThrow('upstream_event.json')
+    await expect(getRun('runs/n9/broken.json')).rejects.toThrow('runs/n9/broken.json is not valid JSON')
+    answer('', 500, 'text/plain')
+    await expect(getUpstreamEvent()).rejects.toThrow('Could not load upstream_event.json')
   })
 })

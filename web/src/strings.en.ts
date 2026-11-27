@@ -1,4 +1,7 @@
-import type { Verdict } from './types'
+import type { SizeUnit, Verdict } from './types'
+
+/** The Phase 1 operator dashboard (Streamlit), offered when this browser has no WebGL. */
+export const DASHBOARD_URL = 'http://localhost:8501'
 
 export const S = {
   appTitle: 'VoltTrust twin',
@@ -11,6 +14,10 @@ export const S = {
   resetNeighborhood: 'Reset this neighborhood',
   upstreamEvent: 'Upstream event',
   upstreamComing: 'Coming with the simulator step',
+  errors: {
+    missingFile: (file: string) => `Could not load ${file}. Run scripts/export_twin_fixtures.py first.`,
+    unreadableFile: (file: string) => `${file} is not valid JSON. Run scripts/export_twin_fixtures.py again.`,
+  },
   homes: (n: number, solar: number) => `${n} homes · ${solar} with solar`,
   badge: {
     allTrusted: 'All trusted',
@@ -51,7 +58,10 @@ export const S = {
     recordedNote:
       "Recorded attacks from this neighborhood's simulated year, as Phase 1 judged them. Live attacks come with the Arena engine.",
     notPreRun: 'No recorded attack of this kind on this home',
-    detail: (start: string, hours: number) => `${start.slice(5, 10)} · ${Math.round(hours)} h`,
+    size: (size: number, unit: SizeUnit) =>
+      unit === 'x' ? `×${size}` : `${size > 0 ? '+' : ''}${size} ${unit}`,
+    hours: (n: number) => `${n} h`,
+    days: (n: number) => `${n} d`,
   },
   result: {
     title: 'Result',
@@ -60,6 +70,7 @@ export const S = {
     readingsToCheck: (n: number) => (n === 1 ? '1 reading to check' : `${n} readings to check`),
     whoDecides: 'Who decides',
     notRouted: (err: string) => `Not routed: ${err}`,
+    noRouting: 'no routing',
     review: 'Review',
     chartTitle: 'Voltage at the attacked home',
     legendTrue: 'True (simulator)',
@@ -85,7 +96,9 @@ export const S = {
     reason: 'Reason (required to override)',
     needReason: 'Write a reason before overriding.',
     demoNote: 'Demo: this decision is kept on this screen and not sent anywhere.',
-    decided: (choice: string, at: string) => `${choice} at ${at}`,
+    operator: 'Demo operator',
+    decided: (choice: string, at: string, operator: string) => `${choice} at ${at} · ${operator}`,
+    noteMark: 'ⓘ',
   },
   bands: { high: 'High', medium: 'Medium', low: 'Low' },
   verdicts: {
@@ -131,7 +144,7 @@ const PATTERN_LABELS: Record<string, string> = {
   'bias_voltage:bias': 'one meter reading high',
   'bias_voltage:drift': 'one meter drifting',
   'stuck:stuck': 'frozen meter',
-  'pv_inflated_report:pv_over_report': 'inverter reading too high',
+  'pv_inflated_report:pv_reading_high': 'inverter reading too high',
 }
 
 export function patternLabel(key: string): string {
