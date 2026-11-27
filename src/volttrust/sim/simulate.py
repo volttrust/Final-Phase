@@ -54,6 +54,13 @@ def simulate(cfg: SimConfig, verbose: bool = True) -> dict:
     sch.pv_optin = np.sort(rng2.choice(pv_homes, size=min(cfg.n_pv_optin, len(pv_homes)), replace=False))
     phys = an.PhysicalInputs(T, H, F, topo.n_poles)
     an.schedule_physical(sch, phys)
+    if cfg.forced_supply_step:
+        # the twin's upstream event: it draws no random numbers, so every other event and
+        # reading of this seed stays exactly where it was
+        fs = cfg.forced_supply_step
+        s = int(idx.searchsorted(pd.Timestamp(fs["start"])))
+        n = int(round(fs["hours"] * 60 / cfg.freq_min))
+        phys.v_src_scale[s:s + n] *= 1 + fs["rise_pu"]
 
     # MV supply: slow random walk plus a dip when the wider grid is loaded in the evening
     walk = np.zeros(T)

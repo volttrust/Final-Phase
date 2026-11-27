@@ -222,9 +222,71 @@ def export_neighborhood(nb: dict, moment: pd.Timestamp, out: Path, templates: di
             "homes": homes(nb, moment, nbd), "runs": runs}
 
 
+UPSTREAM = {"hours": 2.0, "rise_pu": 0.046}   # about +11 V at the homes, like the real step of 21 Aug 2025
+# no-step detector runs with the current code; results/seed7 already is one
+UPSTREAM_BASELINES = {"n1": "results/upstream_baseline_n1", "n2": "results/upstream_baseline_n2", "n3": "results/seed7"}
+
+
+def export_upstream(moment: pd.Timestamp, templates: dict) -> dict:
+    """The same supply step, simulated through each neighborhood's physics and judged by the full Phase 1
+    detector run (the same command as Task 1). The event is the difference against a no-step run: alerts that
+    start in the step window and are absent from the no-step run. Cached runs are reused, never re-made."""
+    import os
+    import subprocess
+
+    from volttrust.sim import simulate as sim
+    from volttrust.sim.config import SimConfig
+
+    def detect(data: str, res: str) -> None:
+        if (ROOT / res / "alerts.csv").exists():
+            print(f"reusing {res}")
+            return
+        subprocess.run([sys.executable, "-m", "volttrust.detect.run", "--data", data, "--out", res,
+                        "--confidence-table", "results/fitted_models.json"],
+                       check=True, cwd=ROOT, env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
+
+    t0 = moment
+    t1 = moment + pd.Timedelta(hours=UPSTREAM["hours"])
+    doc = {"start": str(moment), "hours": UPSTREAM["hours"], "risePu": UPSTREAM["rise_pu"], "neighborhoods": {}}
+    for nb in NEIGHBORHOODS:
+        var = f"{nb['data']}_upstream"
+        res = f"results/upstream_{nb['id']}"
+        step = {"start": str(moment), **UPSTREAM}
+        if (ROOT / res / "alerts.csv").exists():
+            cached = json.loads((ROOT / var / "config.json").read_text()).get("forced_supply_step")
+            if cached != step:
+                sys.exit(f"{var} was simulated with forced_supply_step={cached}, but this export asks for {step}. "
+                         f"Delete {var}/ and {res}/ and run again.")
+            print(f"reusing {var}")
+        else:
+            cfg = SimConfig.from_json(ROOT / nb["data"] / "config.json")
+            cfg.forced_supply_step = step
+            sim.write(sim.simulate(cfg, verbose=False), ROOT / var)
+        detect(var, res)
+        base = UPSTREAM_BASELINES[nb["id"]]
+        detect(nb["data"], base)
+        # load_neighborhood also reads the variant's meters_true.parquet, which sim.write writes alongside
+        nbd = load_neighborhood({**nb, "data": var, "results": res})
+        al = nbd["alerts"]
+        # caused by the step = starts in its window and has no twin (same asset, rule, start) in the no-step run
+        bl = ex.read_alerts(ROOT / base / "alerts.csv")
+        before = set(zip(bl.asset, bl.rule, bl.t_start))
+        rows = al[(al.t_start >= t0) & (al.t_start < t1)]
+        rows = rows[[k not in before for k in zip(rows.asset, rows.rule, rows.t_start)]]
+        alerts = [alert_dict(r) for _, r in rows.iterrows()]
+        expl = {}
+        for _, r in rows.iterrows():
+            e = ex.explain(r, nbd["data"], LANG, templates, al)
+            expl[str(r.alert_id)] = {k: e[k] for k in ("headline", "saw", "why", "check")} | {"notes": e["notes"]}
+        doc["neighborhoods"][nb["id"]] = {"alerts": alerts, "routing": route(alerts), "explanations": expl}
+        print(f"{nb['id']} upstream: {len(alerts)} alerts, verdicts {sorted({a['verdict'] for a in alerts})}")
+    return doc
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=str(ROOT / "web" / "public" / "fixtures"))
+    ap.add_argument("--upstream", action="store_true", help="also simulate the shared supply step")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -232,6 +294,9 @@ def main(argv=None) -> None:
     nbs = [export_neighborhood(nb, DISPLAY_MOMENT, out, templates) for nb in NEIGHBORHOODS]
     (out / "neighborhoods.json").write_text(
         json.dumps({"moment": str(DISPLAY_MOMENT), "neighborhoods": nbs}, indent=1, allow_nan=False))
+    if a.upstream:
+        (out / "upstream_event.json").write_text(json.dumps(export_upstream(DISPLAY_MOMENT, templates), indent=1,
+                                                              allow_nan=False))
 
 
 if __name__ == "__main__":
