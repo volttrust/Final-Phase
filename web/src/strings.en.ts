@@ -1,0 +1,139 @@
+import type { Verdict } from './types'
+
+export const S = {
+  appTitle: 'VoltTrust twin',
+  loading: 'Loading the neighborhoods…',
+  noWebgl: 'This screen needs WebGL, which this browser does not provide.',
+  openDashboard: 'Open the operator dashboard instead',
+  minimise: 'Minimise',
+  showTruth: 'Show the truth',
+  stageMode: 'Stage mode',
+  resetNeighborhood: 'Reset this neighborhood',
+  upstreamEvent: 'Upstream event',
+  upstreamComing: 'Coming with the simulator step',
+  homes: (n: number, solar: number) => `${n} homes · ${solar} with solar`,
+  badge: {
+    allTrusted: 'All trusted',
+    toReview: (n: number) => (n === 1 ? '1 alert to review' : `${n} alerts to review`),
+    newAlert: 'New alert to review',
+    confirmed: 'Attack confirmed',
+    watching: (label: string) => `Watching: ${label}`,
+    noUpstreamAlert: 'No alert',
+  },
+  steg: 'Same pattern confirmed in 3 neighborhoods: a person at STEG has been alerted',
+  watchingFrom: (label: string) => `No readings, meter numbers or times left ${label}.`,
+  selection: {
+    title: 'Selection',
+    search: 'Find a home (M001…)',
+    none: 'Click a home or a pole, or pick a home from the list.',
+    noMatch: 'No home with that number.',
+    where: (f: string, pole: number, phase: string) => `Feeder ${f.slice(1)}, pole ${pole}, phase ${phase}`,
+    meterModel: 'Meter model',
+    solarTag: 'solar',
+    solar: 'Rooftop solar',
+    panelSize: (kwp: number) => `${kwp.toFixed(1)} kWp`,
+    sourceInverter: 'Production shared by the inverter',
+    sourceEstimated: 'Production estimated from the net meter',
+    today: (kwh: number, pct: number) =>
+      `Today about ${kwh.toFixed(1)} kWh, ${pct} % of what the sun allowed (simulated)`,
+    panelOk: 'Panels OK',
+    panelAlert: (subtype: string) => `Panel alert: ${subtype.replaceAll('_', ' ')}`,
+    noReadings: "This home's readings never arrived. VoltTrust treats that as a collection gap, not a fault.",
+    alertRunning: 'Another alert is already open on this home at this moment.',
+    selectPhase: (f: string, phase: string) => `Select all of ${f}-${phase}`,
+    pole: (f: string, pole: number) => `Pole ${pole} on feeder ${f.slice(1)}`,
+    phase: (f: string, phase: string) => `Feeder ${f.slice(1)}, phase ${phase}`,
+  },
+  attack: {
+    title: 'Attack',
+    inject: 'Show the result',
+    running: 'Loading the recorded result…',
+    recordedNote:
+      "Recorded attacks from this neighborhood's simulated year, as Phase 1 judged them. Live attacks come with the Arena engine.",
+    notPreRun: 'No recorded attack of this kind on this home',
+    detail: (start: string, hours: number) => `${start.slice(5, 10)} · ${Math.round(hours)} h`,
+  },
+  result: {
+    title: 'Result',
+    noAlert: 'No new alert: VoltTrust saw nothing it could separate from normal.',
+    readingToCheck: 'reading to check',
+    readingsToCheck: (n: number) => (n === 1 ? '1 reading to check' : `${n} readings to check`),
+    whoDecides: 'Who decides',
+    notRouted: (err: string) => `Not routed: ${err}`,
+    review: 'Review',
+    chartTitle: 'Voltage at the attacked home',
+    legendTrue: 'True (simulator)',
+    legendReported: 'Reported by the meter',
+    legendCleaned: 'Cleaned by VoltTrust',
+  },
+  truth: {
+    title: 'Truth (simulator)',
+    value: (t: number, r: number) => `True ${t.toFixed(1)} V · reported ${r.toFixed(1)} V`,
+  },
+  review: {
+    title: 'Review',
+    saw: 'What we saw',
+    why: 'Why we think so',
+    check: 'What to check',
+    evidence: 'Evidence',
+    rule: 'Check',
+    measured: 'Measured',
+    allowed: 'Allowed',
+    approve: 'Approve',
+    override: 'Override',
+    escalate: 'Escalate',
+    reason: 'Reason (required to override)',
+    needReason: 'Write a reason before overriding.',
+    demoNote: 'Demo: this decision is kept on this screen and not sent anywhere.',
+    decided: (choice: string, at: string) => `${choice} at ${at}`,
+  },
+  bands: { high: 'High', medium: 'Medium', low: 'Low' },
+  verdicts: {
+    grid_event: 'Grid event',
+    equipment_fault: 'Equipment fault',
+    data_quality: 'Data problem',
+  } satisfies Record<Verdict, string>,
+}
+
+/** The attack menu. An entry is enabled only when a recorded run exists for the selected home. */
+export const ATTACK_GROUPS: { title: string; attacks: { id: string; label: string }[] }[] = [
+  { title: 'A real grid event', attacks: [{ id: 'tap_swell', label: 'Supply step' }] },
+  {
+    title: 'A meter lies',
+    attacks: [
+      { id: 'bias_voltage', label: 'Bias' },
+      { id: 'stuck', label: 'Frozen' },
+      { id: 'replay', label: 'Replay' },
+      { id: 'spike', label: 'Spike' },
+      { id: 'dropout', label: 'Missing readings' },
+    ],
+  },
+  { title: 'Meters collude', attacks: [{ id: 'coordinated_fdi', label: 'Up to 6 on one feeder' }] },
+  {
+    title: 'Solar reading',
+    attacks: [
+      { id: 'pv_reading_stuck', label: 'Frozen' },
+      { id: 'pv_inflated_report', label: 'Inflated' },
+    ],
+  },
+  {
+    title: 'Theft-like',
+    attacks: [
+      { id: 'theft_bypass', label: 'Bypass' },
+      { id: 'tamper_report', label: 'Tamper' },
+    ],
+  },
+]
+
+const PATTERN_LABELS: Record<string, string> = {
+  'coordinated_fdi:falsified': 'coordinated false rise',
+  'tap_swell:mv_voltage_step': 'supply step',
+  'bias_voltage:bias': 'one meter reading high',
+  'bias_voltage:drift': 'one meter drifting',
+  'stuck:stuck': 'frozen meter',
+  'pv_inflated_report:pv_over_report': 'inverter reading too high',
+}
+
+export function patternLabel(key: string): string {
+  return PATTERN_LABELS[key] ?? (key.split(':')[1] ?? key).replaceAll('_', ' ')
+}
