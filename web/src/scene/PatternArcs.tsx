@@ -1,0 +1,77 @@
+import { useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { useFrame } from '@react-three/fiber'
+import { QuadraticBezierLine } from '@react-three/drei'
+import type { Arc } from '../store'
+import { COLORS, MOTION, REDUCED_MOTION } from '../theme'
+import type { Neighborhood } from '../types'
+import { neighborhoodOrigin } from './layout'
+
+/** A card flies along each arc once, then onDone() clears the arcs. */
+export function PatternArcs({
+  arcs,
+  neighborhoods,
+  onDone,
+}: {
+  arcs: Arc[]
+  neighborhoods: Neighborhood[]
+  onDone: () => void
+}) {
+  const t = useRef(0)
+  const done = useRef(false)
+  const cards = useRef<(THREE.Mesh | null)[]>([])
+  const curves = useMemo(() => {
+    const at = (id: string) =>
+      neighborhoodOrigin(
+        neighborhoods.findIndex((n) => n.id === id),
+        neighborhoods.length,
+      )
+    return arcs.flatMap((a) =>
+      a.to.map((to) => {
+        const [x0, , z0] = at(a.from)
+        const [x1, , z1] = at(to)
+        return new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(x0, 4, z0),
+          new THREE.Vector3((x0 + x1) / 2, 18, (z0 + z1) / 2),
+          new THREE.Vector3(x1, 4, z1),
+        )
+      }),
+    )
+  }, [arcs, neighborhoods])
+
+  useFrame((_, dt) => {
+    t.current = REDUCED_MOTION ? 1 : Math.min(1, t.current + dt / MOTION.arcSeconds)
+    curves.forEach((c, i) => cards.current[i]?.position.copy(c.getPoint(t.current)))
+    if (t.current >= 1 && !done.current) {
+      done.current = true
+      onDone()
+    }
+  })
+
+  return (
+    <>
+      {curves.map((c, i) => (
+        <group key={i}>
+          <QuadraticBezierLine
+            start={c.v0}
+            mid={c.v1}
+            end={c.v2}
+            color={COLORS.true}
+            lineWidth={2}
+            dashed
+            dashSize={1}
+            gapSize={0.6}
+          />
+          <mesh
+            ref={(el) => {
+              cards.current[i] = el
+            }}
+          >
+            <boxGeometry args={[1.6, 1, 0.15]} />
+            <meshBasicMaterial color={COLORS.true} />
+          </mesh>
+        </group>
+      ))}
+    </>
+  )
+}
