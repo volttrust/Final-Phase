@@ -197,3 +197,42 @@ def run_document(ev: pd.Series, nbd: dict, templates: dict) -> dict:
             "cleaned_series": None,
             "explanations": expl, "evidence": evid,
             "pattern": pattern_of(str(ev.anomaly_type), hours, alerts)}
+
+
+def export_neighborhood(nb: dict, moment: pd.Timestamp, out: Path, templates: dict) -> dict:
+    nbd = load_neighborhood(nb)
+    runs = []
+    for run_id, anomaly in RUNS:
+        ev = pick_event(nbd["events"], nbd["alerts"], anomaly)
+        if ev is None:
+            print(f"{nb['id']}: no caught test-month {anomaly} event; {run_id} skipped")
+            continue
+        doc = run_document(ev, nbd, templates)
+        rel = f"runs/{nb['id']}/{run_id}.json"
+        (out / rel).parent.mkdir(parents=True, exist_ok=True)
+        (out / rel).write_text(json.dumps(doc, allow_nan=False))
+        runs.append({"id": run_id, "meter": doc["meta"]["meter"], "meters": doc["meta"]["meters"],
+                     "attack": anomaly, "start": doc["meta"]["start"], "hours": doc["meta"]["durationHours"],
+                     "file": rel})
+        print(f"{nb['id']} {run_id}: {ev.event_id} on {doc['meta']['meter']}, {len(doc['alerts'])} alerts")
+    al = nbd["alerts"]
+    return {"id": nb["id"], "label": nb["label"], "seed": nb["seed"],
+            "transformerKva": float(nbd["topology"].get("transformer_kva", 100.0)), "moment": str(moment),
+            "openAlerts": int(((al.t_start <= moment) & (al.t_end > moment)).sum()),
+            "homes": homes(nb, moment, nbd), "runs": runs}
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", default=str(ROOT / "web" / "public" / "fixtures"))
+    a = ap.parse_args(argv)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    templates = ex.load_templates()
+    nbs = [export_neighborhood(nb, DISPLAY_MOMENT, out, templates) for nb in NEIGHBORHOODS]
+    (out / "neighborhoods.json").write_text(
+        json.dumps({"moment": str(DISPLAY_MOMENT), "neighborhoods": nbs}, indent=1, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
