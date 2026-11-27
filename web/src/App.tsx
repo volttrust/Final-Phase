@@ -1,23 +1,93 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { AnimatePresence, MotionConfig } from 'motion/react'
 import { getNeighborhoods, getUpstreamEvent } from './api'
+import { SidePanel } from './panels/SidePanel'
+import { TopBar } from './panels/TopBar'
 import { Twin } from './scene/Twin'
 import { useTwin } from './store'
+import { S } from './strings.en'
 import type { Neighborhood, UpstreamEvent } from './types'
 import { useRunsData } from './useRunsData'
 
+function hasWebgl(): boolean {
+  try {
+    const c = document.createElement('canvas')
+    return Boolean(c.getContext('webgl2') ?? c.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+
 export default function App() {
   const [neighborhoods, setNeighborhoods] = useState<Neighborhood[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [upstream, setUpstream] = useState<UpstreamEvent | null>(null)
+  const webgl = useMemo(() => hasWebgl(), [])
   const runs = useTwin((s) => s.runs)
+  const view = useTwin((s) => s.view)
+  const stageMode = useTwin((s) => s.stageMode)
   const runsData = useRunsData(runs)
+
   useEffect(() => {
-    getNeighborhoods().then(setNeighborhoods)
+    getNeighborhoods().then(setNeighborhoods, (e: unknown) =>
+      setError(e instanceof Error ? e.message : String(e)),
+    )
     getUpstreamEvent().then(setUpstream)
   }, [])
-  if (!neighborhoods) return null
+
+  if (!webgl) {
+    return (
+      <Centered>
+        <p>{S.noWebgl}</p>
+        <a className="underline" href="http://localhost:8501">
+          {S.openDashboard}
+        </a>
+      </Centered>
+    )
+  }
+  if (error) {
+    return (
+      <Centered>
+        <p role="alert">{error}</p>
+      </Centered>
+    )
+  }
+  if (!neighborhoods) {
+    return (
+      <Centered>
+        <p>{S.loading}</p>
+      </Centered>
+    )
+  }
+  const expanded =
+    view.kind === 'expanded' ? (neighborhoods.find((n) => n.id === view.neighborhoodId) ?? null) : null
+
   return (
-    <main className="relative h-screen w-screen overflow-hidden font-sans text-navy">
-      <Twin neighborhoods={neighborhoods} runsData={runsData} upstream={upstream} />
+    <MotionConfig reducedMotion="user">
+      <main
+        className={`relative h-screen w-screen overflow-hidden font-sans text-navy ${stageMode ? 'text-lg' : 'text-sm'}`}
+      >
+        <Twin neighborhoods={neighborhoods} runsData={runsData} upstream={upstream} />
+        <TopBar neighborhoods={neighborhoods} upstreamAvailable={upstream !== null} />
+        <AnimatePresence>
+          {expanded && (
+            <SidePanel
+              key={expanded.id}
+              nb={expanded}
+              run={runsData[expanded.id] ?? null}
+              neighborhoods={neighborhoods}
+            />
+          )}
+        </AnimatePresence>
+      </main>
+    </MotionConfig>
+  )
+}
+
+function Centered({ children }: { children: ReactNode }) {
+  return (
+    <main className="flex h-screen flex-col items-center justify-center gap-2 font-sans text-navy">
+      {children}
     </main>
   )
 }

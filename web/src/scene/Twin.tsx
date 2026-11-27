@@ -33,7 +33,7 @@ export function Twin({ neighborhoods, runsData, upstream }: Props) {
 
   return (
     <div
-      className="absolute bottom-0 left-0 top-14 transition-[right,background-color] duration-300"
+      className="absolute bottom-0 left-0 top-14 transition-[right,background-color] duration-250 motion-reduce:transition-none"
       style={{ right: expandedId ? PANEL_WIDTH : 0, background: truth ? COLORS.navy : COLORS.dayBackground }}
     >
       <Canvas dpr={[1, 2]}>
