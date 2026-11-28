@@ -785,7 +785,7 @@ def to_verdict_records(alerts: pd.DataFrame) -> list[dict]:
             evidence["suspects"] = list(a.suspects)
         out.append({
             "event_id": a.alert_id, "t_start": str(a.t_start), "t_end": str(a.t_end),
-            "assets": [a.asset], "verdict": a.verdict, "subtype": a.subtype,
+            "assets": [a.asset], "verdict": a.verdict, "subtype": a.subtype, "rule": a.rule,
             "confidence": float(a.confidence),
             "evidence": evidence,
         })

@@ -48,6 +48,21 @@ def read_alerts(path: str | Path) -> pd.DataFrame:
     return al
 
 
+def with_conformal(al: pd.DataFrame, path: str | Path) -> pd.DataFrame:
+    """A4: add prediction_set (list) and uncertain (bool) from scripts/conformal_report.py's output.
+    Without the file every alert keeps its single verdict and uncertain=False."""
+    path = Path(path)
+    if path.exists():
+        cs = pd.read_csv(path, dtype={"prediction_set": str})
+        al = al.drop(columns=["prediction_set", "uncertain"], errors="ignore").merge(cs, on="alert_id", how="left")
+    else:
+        al = al.assign(prediction_set=None, uncertain=False)
+    al["prediction_set"] = [s.split(";") if isinstance(s, str) and s else [v]
+                            for s, v in zip(al.prediction_set, al.verdict)]
+    al["uncertain"] = al.uncertain.fillna(False).astype(str).str.lower().isin(["true", "1"])
+    return al
+
+
 def template_key(a: pd.Series) -> str:
     """Which explanation an alert gets."""
     if a.subtype == "energy_gap":

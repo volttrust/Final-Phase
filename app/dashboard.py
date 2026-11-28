@@ -25,8 +25,9 @@ for p in (ROOT / "src", ROOT / "escalation", ROOT / "app"):
     sys.path.insert(0, str(p))
 
 from volttrust import provenance  # noqa: E402
+import incidents  # noqa: E402
 from explain import (Data, band, evidence, explain, headline_only, load_templates,  # noqa: E402
-                     owner_message, read_alerts, signal_frame)
+                     owner_message, read_alerts, signal_frame, with_conformal)
 from router import Event, Router, SnapshotStore  # noqa: E402
 
 RESULTS, DATA = ROOT / "results", ROOT / "data"
@@ -45,6 +46,8 @@ st.set_page_config(page_title="VoltTrust", page_icon="⚡", layout="wide")
 @st.cache_data
 def load_all():
     al = read_alerts(RESULTS / "alerts.csv")
+    al = with_conformal(al, RESULTS / "conformal_sets.csv")
+    al["incident_id"] = incidents.group(al)          # B1: one cause on one feeder = one incident
     d = Data(pd.read_parquet(DATA / "meters.parquet", columns=READ_COLS),
              pd.read_parquet(DATA / "feeder_head.parquet"),
              pd.read_csv(DATA / "meters.csv"),
@@ -55,28 +58,72 @@ def load_all():
     return al, d, versions
 
 
+@st.cache_data
+def confidence_table() -> dict:
+    return json.loads((RESULTS / "fitted_models.json").read_text())["confidence_by_rule"]
+
+
 def router(versions) -> Router:
-    # one connection per rerun: Streamlit reruns on other threads, SQLite connections can't follow
+    # one connection per rerun: Streamlit reruns on other threads, SQLite connections can't follow.
+    # With the confidence table, operator approvals and overrides move each rule's confidence (B2).
     STATE.mkdir(parents=True, exist_ok=True)
-    return Router(POLICY, STATE / "decision_log.sqlite", versions=versions)
+    return Router(POLICY, STATE / "decision_log.sqlite", versions=versions, confidence_table=confidence_table())
 
 
-def route_once(r: Router, a: pd.Series, d: Data, reason: str) -> dict:
-    """The AI decision for this alert, routed and logged the first time it is opened, with its
-    data window and a snapshot of the raw readings."""
-    last = r.last_decision(a.alert_id, "ai")
-    if last:
+def pct(x: float, lang: str) -> str:
+    return f"{x * 100:.0f} %" if lang == "fr" else f"{x * 100:.0f}%"
+
+
+def show_rule_confidence(r: Router, members: pd.DataFrame) -> None:
+    """B2: each rule's confidence in this incident, and how many operator decisions moved it."""
+    kinds = dict.fromkeys(Event.from_verdict(incidents.alert_record(a)).kind for _, a in members.iterrows())
+    lines = []
+    for kind in filter(None, kinds):
+        lc = r.learned_confidence(kind)
+        if lc is None:
+            continue
+        rule, cell = kind.split("|")
+        name = f"`{rule}` ({ui['cell_' + cell]})"
+        n = lc["approved"] + lc["overridden"]
+        if n:
+            lines.append(ui["rule_conf_line"].format(rule=name, old=pct(lc["table"], lang), new=pct(lc["confidence"], lang),
+                                                     n=n, a=lc["approved"], o=lc["overridden"]))
+        else:
+            lines.append(ui["rule_conf_none"].format(rule=name, c=pct(lc["table"], lang)))
+        if r.overridden_twice(kind):
+            lines.append("⚠ " + ui["rule_conf_next_person"])
+    if lines:
+        st.markdown(f"**{ui['rule_conf_title']}**  \n" + "  \n".join(lines))
+
+
+def show_learning(r: Router, event_id: str) -> None:
+    """B2: what the operator's decision just changed, old -> new."""
+    last = r.last_decision(event_id)
+    for x in (last or {}).get("payload", {}).get("learning", []):
+        rule, cell = x["kind"].split("|")
+        st.info(ui["rule_conf_moved"].format(rule=f"{rule} ({ui['cell_' + cell]})", old=pct(x["old"], lang),
+                                             new=pct(x["new"], lang), a=x["approved"], o=x["overridden"]))
+        if x.get("next_goes_to_person"):
+            st.warning(ui["rule_conf_next_person"])
+
+
+def route_once(r: Router, inc: pd.Series, members: pd.DataFrame, d: Data, reason: str) -> dict:
+    """B1: the AI decision for this incident, routed and logged once (one row listing all its
+    alerts) the first time it is opened, with the data window of all its alerts and a snapshot
+    of the raw readings."""
+    last = r.last_decision(inc.incident_id, "ai")
+    if last and (last["payload"].get("incident") or inc.n_alerts == 1):
         return last
-    win = provenance.data_window(a, d.meters)
+    win = incidents.merge_windows([provenance.data_window(a, d.meters) for _, a in members.iterrows()])
     snap = provenance.snapshot_bytes(provenance.snapshot_frame(win, d.readings, d.head))
-    ref = SnapshotStore(STATE / "snapshots").save(a.alert_id, snap)
-    n_feeder = int((d.meters.feeder == a.feeder).sum())
-    rec = {"event_id": a.alert_id, "verdict": a.verdict, "subtype": a.subtype,
-           "confidence": float(a.confidence), "assets": [a.asset],
-           "evidence": {"neighbors_affected": float(a.neighbors_affected)}}
-    r.route(Event.from_verdict(rec, meters_on_feeder=n_feeder, reasons=[reason]),
-            data_window=win, snapshot_ref=ref)
-    return r.last_decision(a.alert_id, "ai")
+    ref = SnapshotStore(STATE / "snapshots").save(inc.incident_id, snap)
+    n_feeder = int((d.meters.feeder == inc.feeder).sum())
+    # hard-trigger inputs are passed on when the alert rows have them (incidents.alert_record);
+    # Event.from_verdict keeps a safe default for any that are missing
+    events = [Event.from_verdict(incidents.alert_record(a), meters_on_feeder=n_feeder, reasons=[reason])
+              for _, a in members.iterrows()]
+    r.route_incident(inc.incident_id, events, assets=list(inc.assets), data_window=win, snapshot_ref=ref)
+    return r.last_decision(inc.incident_id, "ai")
 
 
 def tier_reason(rule: str, T: dict, lang: str) -> str:
@@ -117,6 +164,7 @@ else:
     bands = ["high", "medium", "low"]
     show_b = st.sidebar.multiselect(ui["filter_band"], bands, default=bands,
                                     format_func=lambda b: T["bands"][b][lang].capitalize())
+    only_unc = st.sidebar.checkbox(ui["filter_uncertain"], value=qp.get("uncertain") == "1")
     st.sidebar.caption(ui["no_action"])
 
 # ---- pieces of the detail view (also used by pilot mode) -------------------------
@@ -239,36 +287,93 @@ if pilot:
 # ---- queue (left) -------------------------------------------------------------
 st.markdown(f"### {ui['title']}")
 left, right = st.columns([5, 6], gap="large")
-q = al[al.verdict.isin(show) & al.confidence.map(band).isin(show_b)].sort_values(
-    ["detected_at", "alert_id"], ascending=[False, True])
+inc_all = incidents.table(al)
+q = inc_all[inc_all.verdict.isin(show) & inc_all.confidence.map(band).isin(show_b)
+            & (inc_all.uncertain | (not only_unc))].sort_values(["detected_at", "incident_id"], ascending=[False, True])
+by_alert = al.set_index("alert_id")
 
 
-# energy gaps carry their feeder-phase (F2-A) as the asset, never a single home
+def verdict_label(a) -> str:
+    """The verdict, or every plausible verdict tagged "uncertain" when the conformal set has more than one."""
+    if a.uncertain:
+        return f"⚠ {ui['uncertain_tag']}: " + " / ".join(T["verdicts"][v][lang] for v in a.prediction_set)
+    return T["verdicts"][a.verdict][lang]
+
+
+def incident_verdict(i) -> str:
+    if not i.uncertain:
+        return T["verdicts"][i.verdict][lang]
+    sets = by_alert.loc[i.alerts].prediction_set
+    vs = [v for v in T["verdicts"] if any(v in s for s in sets)]
+    return f"⚠ {ui['uncertain_tag']}: " + " / ".join(T["verdicts"][v][lang] for v in vs)
+
+
+def incident_where(i) -> str:
+    """One asset, or the feeder and how many assets (energy gaps carry their feeder-phase, never one home)."""
+    if len(i.assets) == 1:
+        return i.assets[0]
+    n = sum(str(x).startswith("M") for x in i.assets)
+    if n == len(i.assets):
+        return f"{i.feeder} · {n} {ui['meters_word']}"
+    return f"{i.feeder} · {len(i.assets)} {ui['assets_word']}"
+
+
+def incident_summary(i) -> str:
+    h = headline_only(pd.concat([pd.Series({"alert_id": i.lead_alert}), by_alert.loc[i.lead_alert]]), lang, T)
+    return h if i.n_alerts == 1 else f"{h} {ui['more_alerts'].format(n=i.n_alerts - 1)}"
+
+
 view = pd.DataFrame({
     ui["col_time"]: q.t_start.dt.strftime("%Y-%m-%d %H:%M").to_numpy(),
-    ui["col_asset"]: q.asset.to_numpy(),
-    ui["col_verdict"]: q.verdict.map(lambda v: T["verdicts"][v][lang]).to_numpy(),
+    ui["col_asset"]: [incident_where(i) for i in q.itertuples()],
+    ui["col_verdict"]: [incident_verdict(i) for i in q.itertuples()],
+    ui["col_alerts"]: q.n_alerts.to_numpy(),
     ui["col_conf"]: [f"{T['bands'][band(c)][lang].capitalize()} {c * 100:.0f}%" for c in q.confidence],
-    ui["col_summary"]: [headline_only(a, lang, T) for _, a in q.iterrows()],
-}, index=q.alert_id)
+    ui["col_summary"]: [incident_summary(i) for i in q.itertuples()],
+}, index=q.incident_id)
 with left:
-    st.markdown(f"**{ui['queue']}** · {ui['queue_count'].format(n=len(q))}")
+    st.markdown(f"**{ui['queue']}** · {ui['queue_count_inc'].format(n=len(q), a=int(q.n_alerts.sum()))}")
     sel = st.dataframe(view, height=640, on_select="rerun", selection_mode="single-row", key="queue",
                        hide_index=True, column_config={ui["col_summary"]: st.column_config.TextColumn(width="large")})
 picked = sel.selection.rows if sel and sel.selection else []
-alert_id = q.alert_id.iloc[picked[0]] if picked else qp.get("alert", q.alert_id.iloc[0] if len(q) else None)
+# ?alert=AL00225 opens the incident that holds that alert, focused on it
+asked = qp.get("alert")
+if picked:
+    incident_id, focus = q.incident_id.iloc[picked[0]], None
+elif asked in by_alert.index:
+    incident_id, focus = by_alert.loc[asked, "incident_id"], asked
+else:
+    incident_id, focus = (q.incident_id.iloc[0] if len(q) else None), None
 
 # ---- detail (right) -----------------------------------------------------------
 with right:
-    if alert_id is None or alert_id not in set(al.alert_id):
+    if incident_id is None or incident_id not in set(inc_all.incident_id):
         st.info(ui["pick"])
         st.stop()
-    a = al.set_index("alert_id").loc[alert_id]
+    inc = inc_all.set_index("incident_id").loc[incident_id]
+    inc = pd.concat([pd.Series({"incident_id": incident_id}), inc])
+    members = by_alert.loc[inc.alerts].reset_index()
+    if inc.n_alerts > 1:
+        st.markdown(f"**{ui['incident_title'].format(id=incident_id, n=inc.n_alerts, feeder=inc.feeder)}**")
+        st.caption(ui["incident_rule"])
+        # the alerts inside the incident; pick one to see its explanation and signal
+        with st.expander(ui["incident_alerts"].format(n=inc.n_alerts), expanded=bool(focus)):
+            st.dataframe(pd.DataFrame({
+                "ID": members.alert_id, ui["col_time"]: members.t_start.dt.strftime("%Y-%m-%d %H:%M"),
+                ui["col_asset"]: members.asset, ui["col_verdict"]: [verdict_label(a) for a in members.itertuples()],
+                ui["col_conf"]: [f"{c * 100:.0f}%" for c in members.confidence]}), hide_index=True, width="stretch")
+    ids = list(members.alert_id)
+    alert_id = st.selectbox(ui["incident_pick"], ids, index=ids.index(focus) if focus in ids else 0,
+                            key=f"focus_{incident_id}") if inc.n_alerts > 1 else ids[0]
+    a = by_alert.loc[alert_id]
     a = pd.concat([pd.Series({"alert_id": alert_id}), a])
     ex = explain(a, d, lang, T, al)
     st.markdown(f"#### {ex['headline']}")
     st.caption(f"{a.alert_id} · {a.t_start:%Y-%m-%d %H:%M} → {a.t_end:%Y-%m-%d %H:%M} · "
                f"{ui['detected']} {a.detected_at:%Y-%m-%d %H:%M}")
+    if a.uncertain:   # A4: the conformal set holds more than one verdict
+        st.warning(f"**⚠ {ui['uncertain_title']}**  \n" + ui["uncertain_body"].format(
+            verdicts=", ".join(T["verdicts"][v][lang] for v in a.prediction_set)))
     show_explanation(ex)
 
     show_chart(a)
@@ -281,17 +386,20 @@ with right:
 
     # escalation tier and the operator's decision
     r = router(versions)
-    dec = route_once(r, a, d, explain(a, d, "en", T, al)["saw"])
+    lead = pd.concat([pd.Series({"alert_id": inc.lead_alert}), by_alert.loc[inc.lead_alert]])
+    dec = route_once(r, inc, members, d, explain(lead, d, "en", T, al)["saw"])
+    r.expire_timeouts()   # unanswered T3 alerts past their timeout fall back to the safe default
     with c2:
         st.markdown(f"**{ui['tier']}**")
         st.markdown(f"`{dec['tier']}` {T['tiers'][dec['tier']][lang].split(': ', 1)[1]}  \n"
                     f"<small>{tier_reason(dec['rule'], T, lang)}</small>", unsafe_allow_html=True)
+        show_rule_confidence(r, members)
         notified = dec["payload"].get("action") == r.policy.get("auto_notify_action")
         if notified:   # the owner was sent a cleaning tip; the operator can undo it
             st.markdown(f"**{ui['owner_sent']}**")
             st.info(owner_message(a, d, lang, T))
         st.markdown(f"**{ui['decide']}**")
-        reason = st.text_input(ui["reason"], key=f"reason_{alert_id}")
+        reason = st.text_input(ui["reason"], key=f"reason_{incident_id}")
         cols = st.columns(4 if notified else 3)
         choice = ("approve" if cols[0].button(ui["approve"], type="primary", width="stretch") else
                   "override" if cols[1].button(ui["override"], width="stretch") else
@@ -300,11 +408,15 @@ with right:
         if choice in ("override", "undo") and not reason.strip():
             st.warning(ui["need_reason"])
         elif choice:
-            r.operator_decision(alert_id, operator, choice, reason.strip())
-            st.success(ui["logged"].format(choice=T["choices"][choice][lang], op=operator))
+            logged = r.operator_decision(incident_id, operator, choice, reason.strip())
+            if logged == "undo_refused":
+                st.warning(ui["undo_refused"].format(m=r.policy["undo_window_minutes"]))
+            else:
+                st.success(ui["logged"].format(choice=T["choices"][choice][lang], op=operator))
+                show_learning(r, incident_id)
 
     # what the log holds for this alert
-    hist = r.history(alert_id)
+    hist = r.history(incident_id)
     with st.expander(f"{ui['history']} ({len(hist)})", expanded=bool(qp.get("log"))):
         st.dataframe(pd.DataFrame([{
             ui["h_time"]: pd.Timestamp(h["ts"], unit="s").strftime("%Y-%m-%d %H:%M:%S"), ui["h_actor"]: h["actor"],

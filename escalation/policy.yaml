@@ -1,5 +1,5 @@
 # VoltTrust escalation policy. Every decision log entry records `version`.
-version: "0.1.4"
+version: "0.1.5"                    # 0.1.5: timeouts, undo window and breaker enforced (A2)
 scope: smart-metered-neighborhood
 
 hard_triggers:
@@ -27,6 +27,12 @@ circuit_breaker:
   max_auto_actions: 20
   window_minutes: 10
 
+# the breaker counts AI rows at T1/T2 in the SQLite decision log, so it survives dashboard reruns
+
+# A T3 nobody answers within its timeout falls back to the safe default: the AI takes
+# no action, the reading stays flagged and the alert stays in the queue. Logged as a
+# "system" row (Router.expire_timeouts); an operator can still decide afterwards.
 timeouts_minutes: {grid_event: 5, equipment_fault: 30, data_quality: 60}
-undo_window_minutes: 15
+timeout_safe_action: no_action
+undo_window_minutes: 15            # later undo is refused and logged as "undo_refused"
 safe_mode: false
