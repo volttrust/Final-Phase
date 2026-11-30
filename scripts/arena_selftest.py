@@ -75,6 +75,7 @@ def main(argv=None):
         "moments": len(moments), "homes_per_moment": int(all_df.groupby("moment").size().median()),
         "tested": int(len(tested)),
         "judged_right": int(tested.judged_right.sum()),
+        "judged_right_strict": int(tested.judged_right_strict.sum()),
         "detected_but_wrong_verdict": int((tested.detected & ~tested.judged_right).sum()),
         "missed": int((tested.reason_not_testable == "missed").sum()),
         "not_testable": {k: int(v) for k, v in all_df.reason_not_testable.value_counts().items()

@@ -616,13 +616,30 @@ def _voltage_shape(t: np.ndarray, y: np.ndarray, onset: float,
 
 
 def _name_voltage_subtypes(al: pd.DataFrame, D: Data, R: Residuals, P: Params,
-                           mf: dict, site) -> None:
+                           mf: dict, ev: dict, site) -> None:
     """Set subtype bias/drift on voltage_offset alerts, using only samples up to
-    detected_idx (when the alert first reaches the operator). The residual window
-    runs from the first interval of the alert where the offset flag is on."""
+    detected_idx (when the alert first reaches the operator).
+
+    A long bias or drift raises a CHAIN of voltage_offset alerts on the same
+    meter, days apart: the offset flag flickers off during collection gaps and
+    threshold-hover, so each later alert's own ~2.5-day window sits entirely
+    after the true onset, where no clean baseline exists and a ramp wins the
+    SSE fit. The first alert of an offset episode is therefore named by
+    _voltage_shape as before, and later alerts inherit that name while the same
+    offset continues. An episode ends only on evidence: an interval where the
+    meter reported and its offset median was back at baseline (|med| <= thr,
+    the flag's own condition - missing readings are not evidence of an end).
+    Causal: the baseline check uses only intervals before the alert's start,
+    and names propagate from earlier alerts only.
+    """
     batch = int((site.batch_hours if site is not None else 12) * 4)
     col_of = {m: j for j, m in enumerate(D.meters)}
     off = mf.get("voltage_offset")
+    med = ev.get("voltage_offset_v")
+    thr = np.maximum(P.v_offset_min, P.v_offset_sigma * R.sigma_v)[None, :]
+    clean = (np.isfinite(D.m["voltage_v"]) & np.isfinite(med)
+             & (np.abs(med) <= thr)) if med is not None else None
+    open_name, last_end = {}, {}
     for i in al.index[al.rule == "voltage_offset"]:
         j = col_of.get(al.at[i, "asset"])
         if j is None:
@@ -631,6 +648,14 @@ def _name_voltage_subtypes(al: pd.DataFrame, D: Data, R: Residuals, P: Params,
         det = min(detected_index("voltage_offset", s, D.T, batch), D.T - 1)
         last = det                       # causal limit: samples up to detected_idx
         if last <= s:
+            continue
+        # same offset still open? inherit its name; else this alert opens an episode.
+        # overlapping alerts (last_end > s) are the same episode by construction.
+        same = (j in open_name and clean is not None
+                and (last_end[j] >= s or not clean[last_end[j]:s, j].any()))
+        if same:
+            al.loc[i, "subtype"] = open_name[j]
+            last_end[j] = max(last_end[j], int(al.at[i, "end_idx"]))
             continue
         onset, fend = s, last
         if off is not None:
@@ -641,7 +666,9 @@ def _name_voltage_subtypes(al: pd.DataFrame, D: Data, R: Residuals, P: Params,
         xs = np.arange(lo, last + 1)
         rv = R.r_v[xs, j]
         y = np.where(np.abs(rv) > P.v_spike, np.nan, rv)
-        al.loc[i, "subtype"] = _voltage_shape(xs, y, float(onset), float(fend))
+        name = _voltage_shape(xs, y, float(onset), float(fend))
+        al.loc[i, "subtype"] = name
+        open_name[j], last_end[j] = name, int(al.at[i, "end_idx"])
 
 
 def detect(D: Data, R: Residuals, P: Params | None = None, use_iforest: bool = True) -> Detection:
@@ -782,7 +809,7 @@ def _detect(D: Data, R: Residuals, P: Params, use_iforest: bool) -> Detection:
         # drift vs bias: decided at the first alert, on the residual since onset
         # (a step stays flat -> bias; a ramp keeps rising -> drift)
         if (al.rule == "voltage_offset").any():
-            _name_voltage_subtypes(al, D, R, P, mf, site)
+            _name_voltage_subtypes(al, D, R, P, mf, ev, site)
         al = _panel_dust_or_aging(al, ev, D, P)
         # when the alert reaches a person: at once for pushed alarms, else at the next profile batch.
         # Without a substation reading an outage is pushed by the homes' power-cut alarms.

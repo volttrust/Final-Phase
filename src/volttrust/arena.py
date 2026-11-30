@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .detect import detectors, features
+from .detect import calibrate, detectors, features
 from .detect.features import Data, Residuals
 from .sim import anomalies as an
 
@@ -74,12 +74,23 @@ _clean_det: dict = {}             # (w0, w1, use_iforest) -> (clean alerts, clea
 _true_df: pd.DataFrame | None = None
 _router = None
 _year_alerts_df: pd.DataFrame | None = None   # clean full-year meter alerts (no IForest)
+_conf_table: dict | None = None               # calibrate.fit table (confidence_by_rule)
+
+_CONF_TABLE_DEFAULT = (Path(__file__).resolve().parents[2]
+                       / "results" / "fitted_models.json")
 
 
 # ------------------------------------------------------------------ public API
-def load(data_dir: str | Path = "data", site=None) -> Data:
-    """Load the year once (~3-8 s) and keep it in memory. One load per process."""
-    global _D, _R_clean, _DATA_DIR, _inj, _true_df, _router, _year_alerts_df
+def load(data_dir: str | Path = "data", site=None,
+         confidence_table: str | Path | None = None) -> Data:
+    """Load the year once (~3-8 s) and keep it in memory. One load per process.
+
+    confidence_table: fitted_models.json whose confidence_by_rule calibrates
+    alert confidences (default: this repo's results/fitted_models.json, the
+    seed-42 table - the same table the stored fresh-seed run uses). Pass a
+    path to use another table, or False-y empty string to keep hand-set priors.
+    """
+    global _D, _R_clean, _DATA_DIR, _inj, _true_df, _router, _year_alerts_df, _conf_table
     _D = features.load(data_dir, site)
     _R_clean = None
     _DATA_DIR = Path(data_dir)
@@ -88,6 +99,9 @@ def load(data_dir: str | Path = "data", site=None) -> Data:
     _router = None
     _year_alerts_df = None
     _clean_det.clear()
+    path = Path(confidence_table) if confidence_table else _CONF_TABLE_DEFAULT
+    _conf_table = (json.loads(path.read_text()).get("confidence_by_rule")
+                   if confidence_table != "" and path.exists() else None)
     return _D
 
 
@@ -209,8 +223,23 @@ NEEDS_DAY_ATTACKS = {"drift_voltage", "drift_current"}
 # the subtype column, judged_right compares the verdict only.
 EXPECTED_VERDICT = {a: "data_quality" for a in sorted(ATTACKS)}
 
-SELFTEST_COLUMNS = ["start", "meter", "detected", "judged_right", "verdict", "subtype",
-                    "rule", "confidence", "expected_verdict", "time_to_first_alert_h",
+# attack -> (expected rule, expected subtype or None): the strict self-test
+# column. Only names verified by the arena smoke tests are filled in; None
+# means the correct rule/subtype does not exist yet (e.g. replay has no
+# dedicated rule), so judged_right_strict is False there by construction.
+EXPECTED_RULE_STRICT = {a: None for a in sorted(ATTACKS)} | {
+    "bias_voltage": ("voltage_offset", "bias"),
+    "drift_voltage": ("voltage_offset", "drift"),
+    "stuck": ("stuck", None),
+    "spike": ("power_identity", None),
+    "coordinated_fdi": ("group_voltage_rise", None),
+    "dropout": ("dropout", None),
+    "pv_reading_stuck": ("pv_reading_stuck", None),
+}
+
+SELFTEST_COLUMNS = ["start", "meter", "detected", "judged_right", "judged_right_strict",
+                    "verdict", "subtype", "rule", "confidence", "expected_verdict",
+                    "time_to_first_alert_h",
                     "time_to_first_alert_tstart_h",
                     "spill", "phase_alerts", "phase_only", "reason_not_testable"]
 
@@ -397,6 +426,7 @@ def self_test(start, hours: float = 6.0, attack: str = "bias_voltage", size=11.0
     s, e = _attack_span(start, hours, D)
     ts = D.idx[s]
     expected = EXPECTED_VERDICT.get(attack)
+    strict = EXPECTED_RULE_STRICT.get(attack)
 
     # clean windowed alerts: the same baseline inject() subtracts (cached after first use)
     reasons = testable_meters(ts, hours)
@@ -405,6 +435,7 @@ def self_test(start, hours: float = 6.0, attack: str = "bias_voltage", size=11.0
     for j, mid in zip(js, meters):
         mid = D.meters[j]
         row = {"start": str(ts), "meter": mid, "detected": False, "judged_right": False,
+               "judged_right_strict": False,
                "verdict": None, "subtype": None, "rule": None, "confidence": None,
                "expected_verdict": expected, "time_to_first_alert_h": np.nan,
                "time_to_first_alert_tstart_h": np.nan,
@@ -429,6 +460,9 @@ def self_test(start, hours: float = 6.0, attack: str = "bias_voltage", size=11.0
             a = own[0]
             row.update(detected=True,
                        judged_right=bool(expected is not None and a.get("verdict") == expected),
+                       judged_right_strict=bool(
+                           strict is not None and a.get("rule") == strict[0]
+                           and (strict[1] is None or a.get("subtype") == strict[1])),
                        verdict=a.get("verdict"), subtype=a.get("subtype"), rule=a.get("rule"),
                        confidence=a.get("confidence"))
             det_at = a.get("detected_at") or a.get("t_start")
@@ -449,6 +483,7 @@ def self_test(start, hours: float = 6.0, attack: str = "bias_voltage", size=11.0
         "n_meters": len(js),
         "tested": int(len(tested)),
         "judged_right": int((tested.judged_right == True).sum()),
+        "judged_right_strict": int((tested.judged_right_strict == True).sum()),
         "detected_but_wrong_verdict": int(((tested.detected == True) & (tested.judged_right == False)).sum()),
         "missed": int((tested.reason_not_testable == "missed").sum()),
         "not_testable": {k: int(v) for k, v in nt.items()
@@ -460,7 +495,8 @@ def self_test(start, hours: float = 6.0, attack: str = "bias_voltage", size=11.0
         "runtime_seconds": round(time.perf_counter() - t_start_all, 2),
     }
     print(f"self_test {attack} size={size} @{ts} hours={hours}: "
-          f"{summary['judged_right']}/{summary['tested']} judged right, "
+          f"{summary['judged_right']}/{summary['tested']} judged right "
+          f"({summary['judged_right_strict']} strict), "
           f"{summary['missed']} missed, not_testable={summary['not_testable']}, "
           f"spill={summary['total_spill']}, "
           f"median_tta={summary['median_time_to_first_alert_h']}h, "
@@ -719,13 +755,19 @@ def _meta(meter_id, attack, size, s, e, hours, w0, w1, D, use_iforest, runtime, 
 
 def _result(new: pd.DataFrame, meta: dict, D_rep: Data, j: int, w0: int, w1: int, D: Data) -> dict:
     t0 = time.perf_counter()
+    if _conf_table is not None and len(new):
+        new = calibrate.apply(new, _conf_table)   # measured per-rule confidence, not the prior
     alerts = [_alert_dict(rec) for rec in new.to_dict("records")]
     routing = _route_all(alerts)
     runtime = time.perf_counter() - t0
     meta = dict(meta)
     meta["runtime_seconds"] = round(runtime, 3)
+    true_series = _series("true", D.meters[j], w0, w1, D)
+    if true_series is None:
+        meta["true_series_note"] = ("meters_true.parquet not found - "
+                                    "true (pre-attack) series unavailable")
     return {"meta": meta, "alerts": alerts, "routing": routing,
-            "true_series": _series("true", D.meters[j], w0, w1, D),
+            "true_series": true_series,
             "reported_series": _series("reported", D.meters[j], w0, w1, D_rep, j=j)}
 
 
@@ -743,7 +785,9 @@ def _alert_dict(rec: dict) -> dict:
             "t_start", "t_end", "detected_at")}
     out["rules_fired"] = rules
     out["novelty"] = 0.0          # no Isolation Forest in the Arena -> no novelty score
-    out["detectors_agree"] = bool(len(rules) > 1)
+    # no second independent detector exists yet: a single-rule alert is not a
+    # disagreement, so detectors_agree stays True (False would force T3 "detectors disagree")
+    out["detectors_agree"] = True
     for k in _ALERT_EXTRA:
         v = rec.get(k)
         if v is not None and not (isinstance(v, float) and np.isnan(v)):
@@ -794,10 +838,12 @@ def _get_router():
     return _router
 
 
-def _series(kind: str, meter_id: str, w0: int, w1: int, D: Data, j: int | None = None) -> dict:
+def _series(kind: str, meter_id: str, w0: int, w1: int, D: Data, j: int | None = None) -> dict | None:
     idx = D.idx[w0:w1]
     out = {"t": [str(t) for t in idx]}
     if kind == "true":
+        if not (_DATA_DIR / "meters_true.parquet").exists():
+            return None                     # fresh clone: no ground-truth file, not a crash
         df = _true_frame()
         f = df[df.meter_id == meter_id].set_index("timestamp").reindex(idx)
         for c in SERIES_CHANNELS:
