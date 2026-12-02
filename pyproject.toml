@@ -12,3 +12,6 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests", "escalation"]
 pythonpath = ["src"]
+markers = [
+    "slow: tests that take noticeably longer (still run by default)",
+]

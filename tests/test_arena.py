@@ -19,6 +19,11 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 ATTACK_START = "2025-10-14 00:00"     # known-good date from earlier tests
 ATTACK_HOURS = 6
 
+# data-dependent tests skip through the A fixture when data/ is absent;
+# tests needing the ground-truth series carry this mark
+requires_true = pytest.mark.skipif(not (DATA / "meters_true.parquet").exists(),
+                                   reason="data/meters_true.parquet not present")
+
 
 @pytest.fixture(scope="module")
 def A(sim_data_dir):
@@ -64,6 +69,7 @@ def test_inject_does_not_mutate_D(A):
     arena.reset()
 
 
+@pytest.mark.slow
 def test_inject_under_6s(A):
     j = _healthy_meter(A)
     arena.reset()
@@ -79,6 +85,7 @@ def test_inject_under_6s(A):
     assert dt < 6.0
 
 
+@requires_true
 def test_bias_voltage_flags_only_that_meter(A):
     j = _healthy_meter(A)
     meter = A.meters[j]
@@ -145,11 +152,12 @@ def test_cut_window_leaves_no_full_year_arrays(A):
     assert len(Rw.r_v) == e - s and Rw.r_v.shape[1] == A.H
     for g in Rw.bal_groups:
         assert len(g["r"]) == e - s
-        assert all(len(np.atleast_1d(m)) != T for m in [g["meters"]])
+        # bal_groups meters are home indices, not a time series: the cut must leave them alone
+        assert 0 < len(g["meters"]) <= A.H and int(g["meters"].max()) < A.H
     if Dw.alarms is not None and len(Dw.alarms):
         assert Dw.alarms.t.min() >= 0 and Dw.alarms.t.max() < e - s
     # models stay uncut (they are fitted coefficients, not time series)
-    assert Rw.models == R.models or Rw.models is R.models or True
+    assert Rw.models == R.models
 
 
 def test_export_run_writes_valid_json(A, tmp_path):
@@ -397,3 +405,50 @@ def test_drift_voltage_ramp_named_drift(A):
            if a["asset"] == A.meters[j] and a["rule"] == "voltage_offset"]
     assert own, "expected a voltage_offset alert on the injected meter"
     assert all(a["subtype"] == "drift" for a in own), [a["subtype"] for a in own]
+
+
+# ------------------------------------------------------------------ review fixes
+def test_single_rule_alert_not_t3_for_disagreement(A):
+    """detectors_agree is True (no second independent detector exists yet), so a
+    single-rule alert must not be routed to T3 as 'detectors disagree'."""
+    arena.reset()
+    res = arena.inject("M001", "bias_voltage", size=11, start="2025-05-05", hours=6)
+    arena.reset()
+    own = [a for a in res["alerts"] if a["asset"] == "M001"]
+    assert own, "expected a new alert on M001"
+    assert all(a["detectors_agree"] is True for a in own)
+    routed = {r["alert_id"]: r for r in res["routing"]}
+    for a in own:
+        assert routed[a["alert_id"]]["rule"] != "detectors disagree", routed[a["alert_id"]]
+
+
+def test_arena_confidence_comes_from_calibration_table(A):
+    """Alert confidence equals the fitted_models.json value for its rule set
+    (single vs agree cell), not the hand-set prior."""
+    table = json.loads((Path(__file__).resolve().parents[1]
+                        / "results" / "fitted_models.json").read_text()
+                       )["confidence_by_rule"]["table"]
+    arena.reset()
+    res = arena.inject("M001", "bias_voltage", size=11, start="2025-05-05", hours=6)
+    arena.reset()
+    own = [a for a in res["alerts"] if a["asset"] == "M001"]
+    assert own, "expected a new alert on M001"
+    for a in own:
+        cell = "agree" if len(a["rules_fired"]) >= 2 else "single"
+        assert a["confidence"] == table[a["rule"]][cell]["confidence"], a
+    vo = [a for a in own if a["rule"] == "voltage_offset" and len(a["rules_fired"]) == 1]
+    if vo:
+        assert vo[0]["confidence"] == 0.921      # fitted table, single-rule cell
+
+
+def test_true_series_none_without_ground_truth_file(A, tmp_path, monkeypatch):
+    """A fresh clone without meters_true.parquet must not crash: true_series is
+    None and meta carries a note; reported_series still comes back."""
+    monkeypatch.setattr(arena, "_DATA_DIR", tmp_path)
+    j = _healthy_meter(A)
+    arena.reset()
+    res = arena.inject(A.meters[j], "bias_voltage", size=11, start=ATTACK_START, hours=3)
+    arena.reset()
+    assert res["true_series"] is None
+    assert "meters_true.parquet" in res["meta"]["true_series_note"]
+    assert res["reported_series"]["t"]
