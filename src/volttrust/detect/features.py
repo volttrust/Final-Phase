@@ -204,7 +204,9 @@ def homes_head(m: dict, feeder: np.ndarray, phase: np.ndarray, F: int, train: np
     h = pseudo_head(m, feeder, phase, F)
     if v_net is None:
         return h, None
-    h["voltage_v"], used = network_head(h["voltage_v"], v_net, h["current_a"], train, k)
+    p = h["active_power_kw"]
+    i_signed = h["current_a"] * np.sign(np.where(p == 0, 1, p))
+    h["voltage_v"], used = network_head(h["voltage_v"], v_net, i_signed, train, k)
     return h, used
 
 
