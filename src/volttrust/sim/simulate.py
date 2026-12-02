@@ -53,7 +53,10 @@ def simulate(cfg: SimConfig, verbose: bool = True) -> dict:
     pv_homes = np.where(sch.has_pv)[0]
     sch.pv_optin = np.sort(rng2.choice(pv_homes, size=min(cfg.n_pv_optin, len(pv_homes)), replace=False))
     phys = an.PhysicalInputs(T, H, F, topo.n_poles)
-    an.schedule_physical(sch, phys)
+    rng_net = np.random.default_rng(cfg.network_seed) if cfg.network_seed is not None else None
+    if rng_net is not None:
+        an.schedule_upstream(sch, phys, rng_net)
+    an.schedule_physical(sch, phys, upstream=rng_net is None)
     if cfg.forced_supply_step:
         # the twin's upstream event: it draws no random numbers, so every other event and
         # reading of this seed stays exactly where it was
@@ -63,9 +66,10 @@ def simulate(cfg: SimConfig, verbose: bool = True) -> dict:
         phys.v_src_scale[s:s + n] *= 1 + fs["rise_pu"]
 
     # MV supply: slow random walk plus a dip when the wider grid is loaded in the evening
+    walk_rng = rng if rng_net is None else rng_net
     walk = np.zeros(T)
     for t in range(1, T):
-        walk[t] = 0.995 * walk[t - 1] + rng.normal(0, 0.0006)
+        walk[t] = 0.995 * walk[t - 1] + walk_rng.normal(0, 0.0006)
     sys_load = pd.Series(P_load.sum(1)).rolling(8, min_periods=1).mean().values
     mv = 1 + walk - 0.015 * (sys_load - sys_load.mean()) / sys_load.std() / 3
     v_src = topo.v_src_nom * mv * phys.v_src_scale
@@ -170,7 +174,7 @@ def simulate(cfg: SimConfig, verbose: bool = True) -> dict:
 
     return {"cfg": cfg, "idx": idx, "ctx": ctx, "topo": topo, "homes": homes, "models": models,
             "true": true, "rep": rep, "head": head, "tx": tx, "labels": sch.labels,
-            "P_pv": P_pv, "pv_optin": sch.pv_optin, "alarms": alarms, "collection_log": collection_log,
+            "P_pv": P_pv, "mv_walk": walk, "pv_optin": sch.pv_optin, "alarms": alarms, "collection_log": collection_log,
             "collection_lost": lost}
 
 
@@ -318,11 +322,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default="data")
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--network-seed", type=int, default=None,
+                    help="share the MV line (walk and upstream events) with every neighborhood using this seed")
     ap.add_argument("--config", default=None, help="JSON config (see SimConfig)")
     a = ap.parse_args(argv)
     cfg = SimConfig.from_json(a.config) if a.config else SimConfig()
     if a.seed is not None:
         cfg.seed = a.seed
+    if a.network_seed is not None:
+        cfg.network_seed = a.network_seed
     sim = simulate(cfg)
     write(sim, a.out)
     print(f"wrote {a.out}/")
