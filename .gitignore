@@ -14,3 +14,6 @@ data*_upstream/
 results/seed7/
 results/upstream_*/
 .superpowers/
+data_net/
+results/network/year/
+results/network/tune/
