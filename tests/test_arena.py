@@ -21,8 +21,8 @@ ATTACK_HOURS = 6
 
 
 @pytest.fixture(scope="module")
-def A():
-    return arena.load(DATA)
+def A(sim_data_dir):
+    return arena.load(sim_data_dir)
 
 
 def _attack_window(A, start=ATTACK_START, hours=ATTACK_HOURS):
