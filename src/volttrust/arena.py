@@ -106,7 +106,7 @@ def load(data_dir: str | Path = "data", site=None,
 
 
 def inject(meter, attack: str, size=None, start=None, hours: float = 6.0, *,
-           use_iforest: bool = False, seed: int = 0, **params) -> dict:
+           use_iforest: bool = False, seed: int = 0, colluders=None, **params) -> dict:
     """Inject `attack` on `meter` over `hours` starting at `start` and return the
     new alerts only (plus meta, series and routing - see module docstring).
 
@@ -122,6 +122,8 @@ def inject(meter, attack: str, size=None, start=None, hours: float = 6.0, *,
     hours: attack duration in hours.
     use_iforest: kept OFF by default - the Arena runs without the Isolation Forest.
     seed: rng seed for the randomized attacks (spike, noise, end_of_life).
+    colluders: with coordinated_fdi, the exact meters that lie together (ids or indices;
+        meter is added); default: up to 6 random meters on meter's feeder.
     """
     t0 = time.perf_counter()
     D = _require()
@@ -131,7 +133,7 @@ def inject(meter, attack: str, size=None, start=None, hours: float = 6.0, *,
         raise ValueError(f"unknown attack {attack!r}; choose from {sorted(ATTACKS)}")
     s, e = _attack_span(start, hours, D)
     rng = np.random.default_rng(seed)
-    D_inj = _apply_attack(D, attack, j, s, e, rng, size, params)
+    D_inj = _apply_attack(D, attack, j, s, e, rng, size, params, colluders)
 
     # physics residuals on the full year: the voltage/balance models are fitted
     # on the train split, so they need the whole timeline
@@ -209,6 +211,29 @@ def probe(start=None, hours: float = 6.0, *, use_iforest: bool = False) -> dict:
 def export_run(result: dict, path) -> None:
     """Write an inject()/recheck()/probe() result to JSON for the demo film."""
     Path(path).write_text(json.dumps(result, indent=2))
+
+
+OUTCOMES = ("caught, falsified", "caught, misnamed", "honest blamed", "invisible")
+
+
+def largest_phase_group(D: Data | None = None) -> list[str]:
+    """Meter ids of the feeder-phase with the most homes, in meter order (the colluder pool)."""
+    D = D or _require()
+    f, p = max(((int(f), p) for f in np.unique(D.feeder) for p in range(3)),
+               key=lambda fp: int(((D.feeder == fp[0]) & (D.phase == fp[1])).sum()))
+    return [D.meters[j] for j in np.flatnonzero((D.feeder == f) & (D.phase == p))]
+
+
+def outcome(result: dict, colluders) -> str:
+    """What VoltTrust did about a coordinated attack: an alert on an honest home outranks a catch."""
+    liars = set(colluders)
+    homes = [a for a in result["alerts"] if _METER_ASSET.match(str(a["asset"]))]
+    if any(a["asset"] not in liars for a in homes):
+        return "honest blamed"
+    hit = [a for a in homes if a["asset"] in liars]
+    if not hit:
+        return "invisible"
+    return "caught, falsified" if any(a["subtype"] == "falsified" for a in hit) else "caught, misnamed"
 
 
 # ------------------------------------------------------------------ clean moments / self-test
@@ -626,7 +651,7 @@ def _arena_window(s: int, e: int, T: int, ipd: int) -> tuple[int, int]:
     return w0, w1
 
 
-def _events(attack: str, j: int, s: int, e: int, D: Data, rng, size, params) -> list[tuple]:
+def _events(attack: str, j: int, s: int, e: int, D: Data, rng, size, params, colluders=None) -> list[tuple]:
     """(k, meter, s, e, etype, params) tuples in the simulator's own format."""
     p = {**_DEFAULT_PARAMS.get(attack, {}), **params}
     key = _SIZE_PARAM.get(attack)
@@ -638,6 +663,9 @@ def _events(attack: str, j: int, s: int, e: int, D: Data, rng, size, params) -> 
     if attack == "spike":
         p.setdefault("channel", size if isinstance(size, str) else "voltage_v")
     if attack == "coordinated_fdi":
+        if colluders:
+            mets = sorted({_meter_index(m, D) for m in colluders} | {j})
+            return [(0, m, s, e, attack, p) for m in mets]
         cands = np.flatnonzero(D.feeder == D.feeder[j])
         others = [int(m) for m in cands if m != j]
         k = min(6, len(cands))
@@ -648,9 +676,10 @@ def _events(attack: str, j: int, s: int, e: int, D: Data, rng, size, params) -> 
     return [(0, j, s, e, attack, p)]
 
 
-def _apply_attack(D: Data, attack: str, j: int, s: int, e: int, rng, size, params) -> Data:
-    """Attack a COPY of the reported channels; returns a new Data (D.m untouched)."""
-    ev = _events(attack, j, s, e, D, rng, size, params)
+def _apply_attack(D: Data, attack: str, j: int, s: int, e: int, rng, size, params, colluders=None) -> Data:
+    """Attack a COPY of the reported channels; returns a new Data (D.m untouched). A site without a
+    substation meter rebuilds its stand-in head from the attacked readings."""
+    ev = _events(attack, j, s, e, D, rng, size, params, colluders)
     sev = [t for t in ev if t[4] in SENSING_ATTACKS]
     rev = [t for t in ev if t[4] in REPORTING_ATTACKS]
     iev = [t for t in ev if t[4] in INVERTER_ATTACKS]
@@ -675,7 +704,7 @@ def _apply_attack(D: Data, attack: str, j: int, s: int, e: int, rng, size, param
     S = np.hypot(P, Q)
     new_m["power_factor"] = np.where(np.isnan(S), np.nan,
                                      np.where(S > 1e-4, np.abs(P) / np.maximum(S, 1e-9), 1.0))
-    return dataclasses.replace(D, m=new_m)
+    return features.rebuild_head(dataclasses.replace(D, m=new_m))
 
 
 def _fix_registers(m: dict, js, s: int, e: int, D: Data) -> None:
@@ -774,7 +803,8 @@ def _result(new: pd.DataFrame, meta: dict, D_rep: Data, j: int, w0: int, w1: int
 _ALERT_EXTRA = ("max_abs_voltage_resid_v", "max_abs_identity_resid", "voltage_slope_v_per_day",
                 "iforest_score", "pv_ratio_to_peers", "pv_ratio_change_1d", "gap_kw",
                 "suspects", "oil_resid_c", "load_pu_max", "top_oil_estimate_c",
-                "linked_rule_alert", "shap", "shap_top", "pv_status", "pv_resolved_at")
+                "linked_rule_alert", "shap", "shap_top", "pv_status", "pv_resolved_at",
+                "network_reference", "network_moved", "network_peers")
 
 
 def _alert_dict(rec: dict) -> dict:
