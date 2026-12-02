@@ -2,6 +2,7 @@
 
     PYTHONPATH=src python scripts/export_twin_fixtures.py
     PYTHONPATH=src python scripts/export_twin_fixtures.py --upstream   # also the shared supply step (Task 13)
+    PYTHONPATH=src python scripts/export_twin_fixtures.py --vote       # also 'the vote' on data_net/n1
 
 Writes web/public/fixtures/: neighborhoods.json and runs/<neighborhood>/<run>.json, and with --upstream
 also upstream_event.json. Each run is a problem the simulator injected in that neighborhood's year and
@@ -305,10 +306,86 @@ def export_upstream(moment: pd.Timestamp, templates: dict) -> dict:
     return doc
 
 
+VOTE = {"colluders": 5, "offset_v": 11.0, "hours": 6.0}
+VOTE_DATA = {"n1": "data_net/n1", "n2": "data_net/n2", "n3": "data_net/n3"}
+VOTE_RESULTS = {"none": "results/network/year/n1_none", "network": "results/network/year/n1_network"}
+VOTE_MIN_READINGS = 0.95   # an attack on a meter that reports nothing changes nothing
+
+
+def network_fields(r: pd.Series) -> dict:
+    if not isinstance(r.get("network_reference"), str):
+        return {}
+    return {"network_reference": str(r["network_reference"]), "network_moved": bool(r["network_moved"]),
+            "network_peers": int(r["network_peers"])}
+
+
+def arena_run_document(res: dict, liars: list[str], head: str, nbd: dict, templates: dict) -> dict:
+    """One Arena run in the twin's run shape, worded and routed like a recorded run."""
+    al = pd.DataFrame(res["alerts"])
+    for c in ("t_start", "t_end", "detected_at"):
+        if c in al:
+            al[c] = pd.to_datetime(al[c])
+    alerts = [alert_dict(r) | network_fields(r) for _, r in al.iterrows()]
+    expl, evid = {}, {}
+    for _, r in al.iterrows():
+        e = ex.explain(r, nbd["data"], LANG, templates, al)
+        expl[str(r.alert_id)] = {k: e[k] for k in ("headline", "saw", "why", "check")} | {"notes": e["notes"]}
+        evid[str(r.alert_id)] = ex.evidence(r, nbd["data"], LANG, templates)
+    m = res["meta"]
+    meta = {"meter": liars[0], "meters": liars, "attack": "coordinated_fdi", "eventId": f"vote-{head}",
+            "size": VOTE["offset_v"], "unit": "V", "start": m["start"], "hours": VOTE["hours"],
+            "durationHours": VOTE["hours"], "window_start": m["window_start"], "window_end": m["window_end"],
+            "recorded": True, "head": head}
+    return {"meta": meta, "alerts": alerts, "routing": route(alerts),
+            "true_series": res["true_series"], "reported_series": res["reported_series"],
+            "cleaned_series": None, "explanations": expl, "evidence": evid,
+            "pattern": pattern_of("coordinated_fdi", VOTE["hours"], alerts)}
+
+
+def witness_series(peers: list[Path], t: list[str]) -> dict:
+    from volttrust.network import witness
+    vals = witness.read_peers(peers, pd.DatetimeIndex(pd.to_datetime(t)))
+    return {"t": t, **{p.name: [None if not np.isfinite(x) else round(float(x), 5) for x in v]
+                       for p, v in zip(peers, vals)}}
+
+
+def export_vote(out: Path, templates: dict) -> dict:
+    """'The vote': 5 of the largest phase's meters report +11 V together on n1, alone and with n2, n3."""
+    from volttrust import arena
+    from volttrust.detect.site import Site
+    data, peers = ROOT / VOTE_DATA["n1"], [ROOT / VOTE_DATA["n2"], ROOT / VOTE_DATA["n3"]]
+    D = arena.load(data, Site())
+    moment = arena.find_clean_moments(hours=VOTE["hours"], n=1, search=("2025-08-01", "2025-12-31"))[0]["start"]
+    s, e = arena._attack_span(moment, VOTE["hours"], D)
+    for m in arena.largest_phase_group()[:VOTE["colluders"]]:
+        share = float(np.isfinite(D.m["voltage_v"][s:e, D.meters.index(m)]).mean())
+        if share < VOTE_MIN_READINGS:
+            sys.exit(f"vote moment {moment}: colluder {m} reports {share:.0%} of the attack window")
+    outcomes = {}
+    for head, name in (("none", "vote_alone"), ("network", "vote_network")):
+        site = Site(head_meter=head, peers=tuple(str(p) for p in peers) if head == "network" else ())
+        arena.load(data, site, confidence_table=ROOT / VOTE_RESULTS[head] / "fitted_models.json")
+        liars = arena.largest_phase_group()[:VOTE["colluders"]]
+        res = arena.inject(liars[0], "coordinated_fdi", size=VOTE["offset_v"], start=moment,
+                           hours=VOTE["hours"], colluders=liars)
+        nbd = load_neighborhood({"data": VOTE_DATA["n1"], "results": VOTE_RESULTS[head]})
+        doc = arena_run_document(res, liars, head, nbd, templates)
+        if head == "network":
+            doc["witness"] = witness_series(peers, doc["reported_series"]["t"])
+        (out / "runs/n1").mkdir(parents=True, exist_ok=True)
+        (out / f"runs/n1/{name}.json").write_text(json.dumps(doc, allow_nan=False))
+        outcomes[head] = arena.outcome(res, liars)
+    rec = {"moment": str(moment), "colluders": liars, **outcomes}
+    (ROOT / "results/network/vote_outcome.json").write_text(json.dumps(rec, indent=2))
+    return rec
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=str(ROOT / "web" / "public" / "fixtures"))
     ap.add_argument("--upstream", action="store_true", help="also simulate the shared supply step")
+    ap.add_argument("--vote", action="store_true",
+                    help="also export 'the vote' (needs data_net/ and results/network/year/)")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -319,6 +396,8 @@ def main(argv=None) -> None:
     if a.upstream:
         (out / "upstream_event.json").write_text(json.dumps(export_upstream(DISPLAY_MOMENT, templates), indent=1,
                                                               allow_nan=False))
+    if a.vote:
+        print(export_vote(out, templates))
 
 
 if __name__ == "__main__":
