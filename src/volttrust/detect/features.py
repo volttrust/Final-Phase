@@ -174,8 +174,9 @@ def network_head(v_local: np.ndarray, v_net: np.ndarray, i_phase: np.ndarray, tr
                  k: float, min_run: int = 2) -> tuple[np.ndarray, np.ndarray]:
     """Virtual substation voltage per feeder-phase, fitted on the training months from the other
     neighborhoods' shared voltage and this phase's own current, and where to use it: phase groups
-    whose home median leaves it by more than k training errors for min_run intervals, while not
-    every group of the transformer does (that is a real change here, not a captured median)."""
+    whose home median leaves it by more than k training errors for min_run intervals, while fewer
+    than half of the transformer's groups do (more is a real change here, not a captured median).
+    A group without supply (median under 50 V) keeps its median: the network cannot see a local fuse."""
     T, F, _ = v_local.shape
     pred = np.full_like(v_local, np.nan)
     dep = np.zeros(v_local.shape, bool)
@@ -191,9 +192,11 @@ def network_head(v_local: np.ndarray, v_net: np.ndarray, i_phase: np.ndarray, tr
             with np.errstate(invalid="ignore"):
                 d = np.abs(y - pred[:, f, p]) / max(s, 1e-6)
             dep[:, f, p] = _held(np.nan_to_num(d) > k, min_run)
-    live = np.isfinite(pred) & np.isfinite(v_local)
-    every = (dep | ~live).all(axis=(1, 2)) & live.any(axis=(1, 2))
-    use = dep & live & ~every[:, None, None]
+    with np.errstate(invalid="ignore"):
+        live = np.isfinite(pred) & np.isfinite(v_local) & (v_local > 50)
+    n_live = live.sum(axis=(1, 2))
+    common = (2 * (dep & live).sum(axis=(1, 2)) >= n_live) & (n_live > 0)
+    use = dep & live & ~common[:, None, None]
     return np.where(use, pred, v_local), use
 
 

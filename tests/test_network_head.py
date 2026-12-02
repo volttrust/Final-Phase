@@ -51,6 +51,25 @@ def test_one_interval_is_not_enough():
     assert not used.any()
 
 
+def test_a_phase_without_supply_keeps_its_median():
+    v, v_net, i, train = _grid()
+    v[S, 0, 0] = 0.0
+    vh, used = features.network_head(v, v_net, i, train, k=4.0)
+    assert not used.any() and (vh[S, 0, 0] == 0).all()
+
+
+def test_half_of_the_groups_departing_keeps_the_local_median():
+    v, v_net, i, train = _grid()
+    v = np.concatenate([v, v - 0.3], axis=1)
+    i = np.concatenate([i, i], axis=1)
+    v[S, 0, :] += 11
+    _, used = features.network_head(v, v_net, i, train, k=4.0)
+    assert not used.any()
+    v[S, 0, 1:] -= 11
+    _, used = features.network_head(v, v_net, i, train, k=4.0)
+    assert used[S, 0, 0].all() and used.sum() == used[S, 0, 0].sum()
+
+
 def test_network_is_a_site_without_a_substation_meter():
     assert not Site(head_meter="network", peers=("x",)).has_head
     assert not Site(head_meter="none").has_head and Site().has_head
