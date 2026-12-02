@@ -232,6 +232,13 @@ def linked_rule_alert(a: pd.Series, alerts: pd.DataFrame) -> pd.Series | None:
     return o.iloc[0] if len(o) else None
 
 
+def network_note(a: pd.Series, lang: str, T: dict) -> str | None:
+    """The other neighborhoods' witness, when it is what judged this alert."""
+    if a.get("network_reference") != "network" or a.get("network_moved") in (True, "True"):
+        return None
+    return _fill(T["notes"]["network_witness"][lang], {"peers": int(a.get("network_peers", 0))})
+
+
 def explain(a: pd.Series, d: Data, lang: str, T: dict, alerts: pd.DataFrame | None = None) -> dict:
     """Four lines (headline, saw, why, check) plus any data-limit notes."""
     link = linked_rule_alert(a, alerts) if alerts is not None else None
@@ -252,6 +259,9 @@ def explain(a: pd.Series, d: Data, lang: str, T: dict, alerts: pd.DataFrame | No
         notes.append(T["notes"]["no_head"][lang])
     if site.get("phase_source") == "inferred" and str(a.asset).startswith("M"):
         notes.append(T["notes"]["phase_unknown"][lang])
+    note = network_note(a, lang, T)
+    if note:
+        notes.append(note)
     out["notes"] = notes
     return out
 

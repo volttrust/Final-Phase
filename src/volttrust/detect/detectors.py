@@ -834,8 +834,35 @@ def _detect(D: Data, R: Residuals, P: Params, use_iforest: bool) -> Detection:
         al, timing = explain_forest(al, forest, if_score, D.meters)
     if len(al):
         al = link_rule_alerts(al)
+        al = network_evidence(al, D, P)
     flags = {**mf, **hf, **{f"tx_{k}": v for k, v in tx.items()}}
     return Detection(al, meter_rule, head_rule, tx_flag, flags, ev, if_score, timing)
+
+
+def network_evidence(al: pd.DataFrame, D: Data, P: Params) -> pd.DataFrame:
+    """Which reference judged each alert (the homes' median or the network prediction) and whether
+    the other neighborhoods' supply stepped too, with the same step test as a substation head."""
+    if getattr(D, "v_net", None) is None or not len(al):
+        return al
+    med = pd.Series(D.v_net).rolling(96, min_periods=24).median().shift(1).to_numpy()
+    with np.errstate(invalid="ignore"):
+        moved = np.abs(D.v_net - med) / med > P.head_step
+    used = D.head_from_network
+    known = D.phase_known if D.phase_known is not None else np.ones(len(D.meters), bool)
+    col = {m: j for j, m in enumerate(D.meters)}
+    ref, mv = [], []
+    for r in al.itertuples():
+        s, e = int(r.start_idx), int(r.end_idx)
+        j = col.get(r.asset)
+        if j is not None:
+            groups = used[s:e, D.feeder[j], D.phase[j]] if known[j] else used[s:e, D.feeder[j]]
+        elif isinstance(r.feeder, str) and r.feeder[1:].isdigit():
+            groups = used[s:e, int(r.feeder[1:]) - 1]
+        else:
+            groups = used[s:e]
+        ref.append("network" if groups.any() else "local")
+        mv.append(bool(moved[s:e].any()))
+    return al.assign(network_reference=ref, network_moved=mv, network_peers=len(D.site.peers))
 
 
 def _panel_dust_or_aging(al: pd.DataFrame, ev: dict, D: Data, P: Params) -> pd.DataFrame:
@@ -881,6 +908,9 @@ def to_verdict_records(alerts: pd.DataFrame) -> list[dict]:
             evidence["shap"], evidence["shap_top"] = a.shap, a.shap_top
         if isinstance(getattr(a, "linked_rule_alert", None), dict):
             evidence["linked_rule_alert"] = a.linked_rule_alert
+        if isinstance(getattr(a, "network_reference", None), str):
+            evidence["network_witness"] = {"peers": int(a.network_peers), "network_moved": bool(a.network_moved),
+                                           "reference": a.network_reference}
         if a.rule in PHASE_RULES:
             # homes to check, ranked by the balance regression; the system names no culprit
             evidence["suspects"] = list(a.suspects)

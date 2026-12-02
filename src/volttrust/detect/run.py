@@ -30,6 +30,10 @@ def main(argv=None):
     ap.add_argument("--pv-source", default="as_data", choices=("as_data", "estimated"))
     ap.add_argument("--no-reference-panel", action="store_true")
     ap.add_argument("--batch-hours", type=int, default=12)
+    ap.add_argument("--peers", nargs="*", default=[],
+                    help="with --head-meter network: the other neighborhoods' data folders")
+    ap.add_argument("--network-k", type=float, default=None,
+                    help="with --head-meter network: departure threshold (default: Site's)")
     ap.add_argument("--confidence-table", default=None,
                     help="fitted_models.json whose confidence_by_rule to use (default: fit on this data's May to Jul)")
     ap.add_argument("--params", default="{}", help='detector parameter overrides as JSON, e.g. {"pv_est_trip_run": 2}')
@@ -37,7 +41,9 @@ def main(argv=None):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     site = Site(head_meter=a.head_meter, phase_source=a.phase_source, transformer_monitor=a.transformer_monitor,
-                pv_source=a.pv_source, use_reference_panel=not a.no_reference_panel, batch_hours=a.batch_hours)
+                pv_source=a.pv_source, use_reference_panel=not a.no_reference_panel, batch_hours=a.batch_hours,
+                peers=tuple(a.peers),
+                **({"network_k": a.network_k} if a.network_k is not None else {}))
 
     t0 = time.perf_counter()
     D = features.load(a.data, site)

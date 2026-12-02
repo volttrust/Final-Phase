@@ -592,6 +592,9 @@ notes:
   phase_unknown:
     en: "This home's phase is not confirmed; compared with its whole feeder."
     fr: "La phase de ce foyer n'est pas confirmée ; comparaison avec tout le départ."
+  network_witness:
+    en: "The {peers} other neighborhoods on the same supply line saw no change in their voltage, so this did not come from the grid. These homes were judged against the supply voltage those neighborhoods imply."
+    fr: "Les {peers} autres quartiers alimentés par la même ligne n'ont vu aucun changement de tension : cela ne vient donc pas du réseau. Ces foyers ont été jugés par rapport à la tension d'alimentation que ces quartiers impliquent."
 
 # ---- evidence table: one line per rule that fired ---------------------------
 rules:
