@@ -248,7 +248,7 @@ def explain(a: pd.Series, d: Data, lang: str, T: dict, alerts: pd.DataFrame | No
         src = d.meters.set_index("meter_id").get("pv_source")
         if src is not None and src.get(a.asset) == "estimated":
             notes.append(T["notes"]["estimated_solar"][lang])
-    if site.get("head_meter") == "none" and a.rule in PHASE_RULES:
+    if site.get("head_meter") in ("none", "network") and a.rule in PHASE_RULES:
         notes.append(T["notes"]["no_head"][lang])
     if site.get("phase_source") == "inferred" and str(a.asset).startswith("M"):
         notes.append(T["notes"]["phase_unknown"][lang])

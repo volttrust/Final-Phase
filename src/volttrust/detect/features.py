@@ -4,6 +4,7 @@ Only observed channels are read here. Labels are loaded separately, for evaluati
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import warnings
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from . import phase as phase_id
+from ..network import witness
 from .site import Site
 
 CHANNELS = ["voltage_v", "voltage_min_v", "voltage_max_v", "current_a", "active_power_kw",
@@ -42,6 +44,8 @@ class Data:
     phase_known: np.ndarray = None   # (H,) False: compared per feeder until a technician checks it
     phase_margin: np.ndarray = None  # (H,) score margin of the inferred phase (inf with STEG's map)
     kva: float = 100.0
+    v_net: np.ndarray = None            # (T,) other neighborhoods' shared voltage (pu), head_meter="network"
+    head_from_network: np.ndarray = None  # (T, F, 3) True where the network prediction replaced the home median
 
     @property
     def T(self):
@@ -118,8 +122,13 @@ def _load(data_dir: str | Path, site: Site) -> Data:
                                           h["voltage_v"] if h else None,
                                           h["active_power_kw"] if h else None, win)
     known = margin >= site.phase_unclear_margin
+    v_net = None
+    if site.head_meter == "network":
+        v_net = witness.network_voltage(witness.read_peers(site.peers, idx), T)
+    used_net = None
     if h is None:
-        h = pseudo_head(m, feeder, np.where(known, phase, -1), F)
+        h, used_net = homes_head(m, feeder, np.where(known, phase, -1), F, split == "train", v_net,
+                                 site.network_k)
     tx = pd.read_parquet(d / "transformer.parquet", columns=["timestamp", "load_pct", "top_oil_temp_c"])
     if not site.transformer_monitor:
         tx["top_oil_temp_c"] = np.nan          # no oil sensor: only the overload estimate runs
@@ -128,7 +137,7 @@ def _load(data_dir: str | Path, site: Site) -> Data:
         pole=tm.pole.values, m=m, h=h, tx=tx,
         ctx=pd.read_parquet(d / "context.parquet").set_index("timestamp"),
         split=split, meta=meta, site=site, alarms=alarms, collected=collected, pv_source=pv_source,
-        phase_known=known, phase_margin=margin,
+        phase_known=known, phase_margin=margin, v_net=v_net, head_from_network=used_net,
         kva=float(topo.get("transformer_kva", 100.0)),
     )
 
@@ -152,6 +161,62 @@ def pseudo_head(m: dict, feeder: np.ndarray, phase: np.ndarray, F: int) -> dict:
                 h["active_power_kw"][:, f, p] = np.nansum(m["active_power_kw"][:, sel], axis=1)
                 h["reactive_power_kvar"][:, f, p] = np.nansum(m["reactive_power_kvar"][:, sel], axis=1)
     return h
+
+
+def _held(mask: np.ndarray, n: int) -> np.ndarray:
+    """True on runs of `mask` at least `n` intervals long."""
+    s = pd.Series(mask)
+    size = s.groupby((s != s.shift()).cumsum()).transform("size")
+    return (s & (size >= n)).to_numpy()
+
+
+def network_head(v_local: np.ndarray, v_net: np.ndarray, i_phase: np.ndarray, train: np.ndarray,
+                 k: float, min_run: int = 2) -> tuple[np.ndarray, np.ndarray]:
+    """Virtual substation voltage per feeder-phase, fitted on the training months from the other
+    neighborhoods' shared voltage and this phase's own current, and where to use it: phase groups
+    whose home median leaves it by more than k training errors for min_run intervals, while not
+    every group of the transformer does (that is a real change here, not a captured median)."""
+    T, F, _ = v_local.shape
+    pred = np.full_like(v_local, np.nan)
+    dep = np.zeros(v_local.shape, bool)
+    for f in range(F):
+        for p in range(3):
+            y = v_local[:, f, p]
+            X = np.column_stack([np.ones(T), v_net, i_phase[:, f, p]])
+            fit = train & np.isfinite(y) & np.isfinite(X).all(1)
+            if fit.sum() < 96:
+                continue
+            coef, s = _lstsq_trimmed(np.where(fit[:, None], X, np.nan), np.where(fit, y, np.nan))
+            pred[:, f, p] = X @ coef
+            with np.errstate(invalid="ignore"):
+                d = np.abs(y - pred[:, f, p]) / max(s, 1e-6)
+            dep[:, f, p] = _held(np.nan_to_num(d) > k, min_run)
+    live = np.isfinite(pred) & np.isfinite(v_local)
+    every = (dep | ~live).all(axis=(1, 2)) & live.any(axis=(1, 2))
+    use = dep & live & ~every[:, None, None]
+    return np.where(use, pred, v_local), use
+
+
+def homes_head(m: dict, feeder: np.ndarray, phase: np.ndarray, F: int, train: np.ndarray,
+               v_net: np.ndarray | None, k: float) -> tuple[dict, np.ndarray | None]:
+    """Head readings for a site without a substation meter, from the homes' own readings; with the
+    network's shared voltage, captured phase groups take the virtual substation voltage."""
+    h = pseudo_head(m, feeder, phase, F)
+    if v_net is None:
+        return h, None
+    h["voltage_v"], used = network_head(h["voltage_v"], v_net, h["current_a"], train, k)
+    return h, used
+
+
+def rebuild_head(D: Data) -> Data:
+    """The readings changed (an Arena injection): a site without a substation meter rebuilds its
+    stand-in head from the new readings, as its next batch would."""
+    if D.site is None or D.site.has_head:
+        return D
+    known = D.phase_known if D.phase_known is not None else np.ones(D.H, bool)
+    h, used = homes_head(D.m, D.feeder, np.where(known, D.phase, -1), D.h["voltage_v"].shape[1],
+                         D.split == "train", D.v_net, D.site.network_k)
+    return dataclasses.replace(D, h=h, head_from_network=used)
 
 
 def fill_power_from_registers(P: np.ndarray, e_imp: np.ndarray, e_exp: np.ndarray) -> np.ndarray:
