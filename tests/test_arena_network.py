@@ -1,4 +1,6 @@
 """The Arena on a site without a substation meter: chosen colluders, head rebuilt, outcome."""
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -31,6 +33,12 @@ def test_head_is_rebuilt_from_the_injected_readings(none_site):
     j = D0.meters.index(group[0])
     f, p = D0.feeder[j], D0.phase[j]
     assert np.nanmax(D1.h["voltage_v"][:, f, p] - D0.h["voltage_v"][:, f, p]) > 5
+
+
+def test_colluders_may_be_a_numpy_array():
+    D = SimpleNamespace(meters=["M001", "M002", "M003"], H=3)
+    events = arena._events("coordinated_fdi", 0, 0, 4, D, None, 11.0, {}, colluders=np.array(["M002", "M003"]))
+    assert [e[1] for e in events] == [0, 1, 2]
 
 
 def test_outcome_classes():

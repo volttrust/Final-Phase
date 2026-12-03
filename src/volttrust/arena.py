@@ -663,7 +663,7 @@ def _events(attack: str, j: int, s: int, e: int, D: Data, rng, size, params, col
     if attack == "spike":
         p.setdefault("channel", size if isinstance(size, str) else "voltage_v")
     if attack == "coordinated_fdi":
-        if colluders:
+        if colluders is not None and len(colluders):
             mets = sorted({_meter_index(m, D) for m in colluders} | {j})
             return [(0, m, s, e, attack, p) for m in mets]
         cands = np.flatnonzero(D.feeder == D.feeder[j])
