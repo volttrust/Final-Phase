@@ -24,7 +24,8 @@ def median_pu(d: Path) -> pd.Series:
 
 
 def yearly_kwh_no_pv(d: Path) -> float:
-    t = pd.read_parquet(d / "meters_true.parquet", columns=["timestamp", "meter_id", "energy_import_kwh"])
+    src = "meters_true.parquet" if (d / "meters_true.parquet").exists() else "meters.parquet"
+    t = pd.read_parquet(d / src, columns=["timestamp", "meter_id", "energy_import_kwh"])
     g = t.sort_values("timestamp").groupby("meter_id").energy_import_kwh
     kwh = g.last() - g.first()
     pv = pd.read_csv(d / "meters.csv").set_index("meter_id").has_pv
@@ -42,7 +43,7 @@ def main() -> None:
     v = pd.concat({k: median_pu(d) for k, d in NODES.items()}, axis=1).dropna()
     corr = v.corr().round(3)
     kwh = {k: round(yearly_kwh_no_pv(d)) for k, d in NODES.items()}
-    kwh_phase1 = round(yearly_kwh_no_pv(ROOT / "data")) if (ROOT / "data/meters_true.parquet").exists() else None
+    kwh_phase1 = round(yearly_kwh_no_pv(ROOT / "data")) if (ROOT / "data/meters.parquet").exists() else "not measured"
     out = ROOT / "results/network/sim_check.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join([
