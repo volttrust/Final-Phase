@@ -61,6 +61,11 @@ def main() -> None:
             a, b = w.loc[(n, "network"), col], w.loc[(n, "none"), col]
             ok = a is None or b is None or a >= b
             checks.append(f"- {n}: {col}: network {a} vs none {b} ({'PASS' if ok else 'FAIL'})")
+    drops = [f"{n} ({w.loc[(n, 'none'), 'verdict_accuracy']} to {w.loc[(n, 'network'), 'verdict_accuracy']})"
+             for n in NODES if w.loc[(n, "network"), "verdict_accuracy"] < w.loc[(n, "none"), "verdict_accuracy"]]
+    if drops:
+        checks += ["", "Overall verdict accuracy (all detected events) drops with the network witness, "
+                       f"none to network, on {' and '.join(drops)}."]
     out = ROOT / "results/network/year_eval.md"
     out.write_text("\n".join(["# Full year, test months (Aug to Dec), three neighborhoods", "",
                               "Rebuild: `PYTHONPATH=src python scripts/network_year_eval.py`.", "",

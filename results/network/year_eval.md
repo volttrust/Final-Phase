@@ -25,3 +25,5 @@ Rebuild: `PYTHONPATH=src python scripts/network_year_eval.py`.
 - n3: false alerts per feeder per day, network minus none = -0.01 (PASS, limit +0.05)
 - n3: upstream_verdict_accuracy: network 1.0 vs none 1.0 (PASS)
 - n3: local_physical_verdict_accuracy: network 0.875 vs none 1.0 (FAIL)
+
+Overall verdict accuracy (all detected events) drops with the network witness, none to network, on n2 (0.926 to 0.904) and n3 (0.928 to 0.906).
