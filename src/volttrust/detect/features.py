@@ -164,7 +164,7 @@ def pseudo_head(m: dict, feeder: np.ndarray, phase: np.ndarray, F: int) -> dict:
 
 
 def _held(mask: np.ndarray, n: int) -> np.ndarray:
-    """True on runs of `mask` at least `n` intervals long (the run length looks one interval ahead within a batch)."""
+    """True on runs of `mask` at least `n` intervals long (a run counts in full, so this looks ahead to the run's end; computed over the whole series)."""
     s = pd.Series(mask)
     size = s.groupby((s != s.shift()).cumsum()).transform("size")
     return (s & (size >= n)).to_numpy()

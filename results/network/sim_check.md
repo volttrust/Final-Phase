@@ -12,4 +12,4 @@ Rebuild: `PYTHONPATH=src python scripts/network_sim_check.py` after generating `
 | n2 | 0.979 | 1.0 | 0.966 |
 | n3 | 0.973 | 0.966 | 1.0 |
 
-- Median yearly kWh, homes without solar: {'n1': 1477, 'n2': 1437, 'n3': 1259} (Phase 1 seed 42: 1473)
+- Median yearly kWh, homes without solar, n1-n3 true readings: {'n1': 1477, 'n2': 1437, 'n3': 1259} (Phase 1 seed 42, reported readings: 1473)

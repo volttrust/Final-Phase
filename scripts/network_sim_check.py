@@ -57,7 +57,7 @@ def main() -> None:
         "",
         md_table(corr),
         "",
-        f"- Median yearly kWh, homes without solar: {kwh} (Phase 1 seed 42: {kwh_phase1})",
+        f"- Median yearly kWh, homes without solar, n1-n3 true readings: {kwh} (Phase 1 seed 42, reported readings: {kwh_phase1})",
         "",
     ]))
     print(out.read_text())
