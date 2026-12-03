@@ -45,6 +45,8 @@ class Site:
         assert self.head_meter in HEAD_METERS, self.head_meter
         assert self.phase_source in ("steg_map", "inferred"), self.phase_source
         assert self.pv_source in ("as_data", "estimated"), self.pv_source
+        if self.head_meter == "network" and not self.peers:
+            raise ValueError("head_meter 'network' needs peers: the other neighborhoods' data folders")
 
     @property
     def has_head(self) -> bool:

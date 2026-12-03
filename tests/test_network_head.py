@@ -86,3 +86,8 @@ def test_rebuild_head_follows_injected_readings(sim_data_dir):
     assert lift > 5                       # 8 homes per phase in seed 42: 5 liars are the majority
     D_head = features.load(sim_data_dir, Site())
     assert features.rebuild_head(D_head) is D_head   # a real substation meter is never rebuilt
+
+
+def test_network_head_without_peers_is_rejected():
+    with pytest.raises(ValueError, match="peers"):
+        Site(head_meter="network")
