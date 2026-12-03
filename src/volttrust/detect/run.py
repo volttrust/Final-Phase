@@ -38,6 +38,8 @@ def main(argv=None):
                     help="fitted_models.json whose confidence_by_rule to use (default: fit on this data's May to Jul)")
     ap.add_argument("--params", default="{}", help='detector parameter overrides as JSON, e.g. {"pv_est_trip_run": 2}')
     a = ap.parse_args(argv)
+    if a.head_meter != "network" and (a.peers or a.network_k is not None):
+        ap.error("--peers and --network-k only apply with --head-meter network")
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     site = Site(head_meter=a.head_meter, phase_source=a.phase_source, transformer_monitor=a.transformer_monitor,
