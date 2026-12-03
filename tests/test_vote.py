@@ -29,3 +29,5 @@ def test_vote_outcome_is_recorded_for_both_heads():
     rec = json.loads((ROOT / "results/network/vote_outcome.json").read_text())
     assert {"none", "network", "moment", "colluders"} <= set(rec)
     assert len(rec["colluders"]) == 5
+    assert rec["none"] == "honest blamed"
+    assert rec["network"] == "caught, falsified"
