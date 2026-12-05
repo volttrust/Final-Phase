@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import { VOTE } from './lib/vote'
+import { REDUCED_MOTION } from './theme'
 
 export type View = { kind: 'overview' } | { kind: 'expanded'; neighborhoodId: string }
 export interface Selection {
@@ -25,7 +27,10 @@ export interface Arc {
   from: string
   to: string[]
   key: string
+  label?: string
 }
+
+export type VoteStage = 'idle' | 'alone' | 'asking' | 'network'
 
 export interface TwinData {
   view: View
@@ -37,6 +42,8 @@ export interface TwinData {
   decisions: Record<string, Decision>
   patterns: Record<string, PatternState>
   arcs: Arc[]
+  vote: VoteStage
+  intro: 'playing' | 'done'
 }
 
 export interface TwinActions {
@@ -51,6 +58,10 @@ export interface TwinActions {
   cancelRun: (nid: string, runId: string) => void
   decide: (nid: string, runId: string, d: Decision, patternKey: string | null) => void
   clearArcs: () => void
+  showVoteAlone: (nid: string) => void
+  skipIntro: () => void
+  replayIntro: () => void
+  askNeighbors: (nid: string, peerIds: string[], label: string) => void
   reset: (nid: string) => void
 }
 
@@ -64,6 +75,8 @@ export const initialData: TwinData = {
   decisions: {},
   patterns: {},
   arcs: [],
+  vote: 'idle',
+  intro: REDUCED_MOTION ? 'done' : 'playing',
 }
 
 const decisionKey = (nid: string, runId: string) => `${nid}/${runId}`
@@ -118,7 +131,37 @@ export const useTwin = create<TwinData & TwinActions>()((set, get) => ({
     set({ decisions, patterns })
   },
 
-  clearArcs: () => set({ arcs: [] }),
+  clearArcs: () => {
+    if (get().vote !== 'asking') return set({ arcs: [] })
+    const { runId, file } = VOTE.network
+    set({
+      arcs: [],
+      vote: 'network',
+      runs: { ...get().runs, [VOTE.nid]: { runId, file, status: 'done' } },
+      view: { kind: 'expanded', neighborhoodId: VOTE.nid },
+    })
+  },
+
+  skipIntro: () => set({ intro: 'done' }),
+
+  replayIntro: () => {
+    if (!REDUCED_MOTION) set({ intro: 'playing', view: { kind: 'overview' } })
+  },
+
+  showVoteAlone: (nid) => {
+    const { runId, file } = VOTE.alone
+    set({ vote: 'alone', runs: { ...get().runs, [nid]: { runId, file, status: 'running' } } })
+  },
+
+  askNeighbors: (nid, peerIds, label) =>
+    set({
+      vote: 'asking',
+      view: { kind: 'overview' },
+      arcs: [
+        ...get().arcs.filter((a) => a.key !== 'vote'),
+        ...peerIds.map((from) => ({ from, to: [nid], key: 'vote', label })),
+      ],
+    }),
 
   reset: (nid) => {
     const decisions = Object.fromEntries(
@@ -137,6 +180,9 @@ export const useTwin = create<TwinData & TwinActions>()((set, get) => ({
       selection: { ...get().selection, [nid]: null },
       decisions,
       patterns,
+      ...(nid === VOTE.nid
+        ? { vote: 'idle' as const, arcs: get().arcs.filter((a) => a.key !== 'vote') }
+        : {}),
     })
   },
 }))

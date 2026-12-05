@@ -63,6 +63,18 @@ export const S = {
     hours: (n: number) => `${n} h`,
     days: (n: number) => `${n} d`,
   },
+  intro: {
+    label: 'Simulated neighborhoods, placed near Tunis',
+    skip: 'Press any key or click to skip',
+    map: 'Map',
+  },
+  vote: {
+    title: 'Five meters lie together',
+    show: 'Show what Neighborhood 1 decides alone',
+    ask: 'Ask the other neighborhoods',
+    noChange: 'no change',
+    asking: 'Asking Neighborhoods 2 and 3…',
+  },
   result: {
     title: 'Result',
     noAlert: 'No new alert: VoltTrust saw nothing it could separate from normal.',

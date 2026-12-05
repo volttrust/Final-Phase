@@ -1,3 +1,4 @@
+import * as THREE from 'three'
 import type { Home } from '../types'
 
 export type Vec3 = [number, number, number]
@@ -30,3 +31,8 @@ export const homesOnPole = (homes: Home[], feeder: Home['feeder'], pole: number)
 
 export const homesOnPhase = (homes: Home[], feeder: Home['feeder'], phase: Home['phase']): Home[] =>
   homes.filter((h) => h.feeder === feeder && h.phase === phase)
+
+/** Isometric view direction, as in the Phase 1 renders. */
+export const ISO = new THREE.Vector3(1, 1, 1).normalize().multiplyScalar(80)
+/** Pixels per world unit = canvas width / (span × this). Raise it if the scene is cropped. */
+export const FIT = 1.25

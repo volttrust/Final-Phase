@@ -79,3 +79,55 @@ describe('patterns', () => {
     expect(st().patterns).toEqual({})
   })
 })
+
+describe('the vote', () => {
+  it('alone, then asking draws labeled arcs to n1, then the network result', () => {
+    st().expand('n1')
+    st().showVoteAlone('n1')
+    expect(st().vote).toBe('alone')
+    expect(st().runs.n1?.file).toBe('runs/n1/vote_alone.json')
+    st().askNeighbors('n1', ['n2', 'n3'], 'no change')
+    expect(st().vote).toBe('asking')
+    expect(st().view).toEqual({ kind: 'overview' })
+    expect(st().arcs).toEqual([
+      { from: 'n2', to: ['n1'], key: 'vote', label: 'no change' },
+      { from: 'n3', to: ['n1'], key: 'vote', label: 'no change' },
+    ])
+    st().clearArcs()
+    expect(st().vote).toBe('network')
+    expect(st().runs.n1).toEqual({ runId: 'vote-network', file: 'runs/n1/vote_network.json', status: 'done' })
+    expect(st().view).toEqual({ kind: 'expanded', neighborhoodId: 'n1' })
+  })
+
+  it('reset mid-vote leaves no network result behind', () => {
+    st().showVoteAlone('n1')
+    st().askNeighbors('n1', ['n2', 'n3'], 'no change')
+    st().reset('n1')
+    st().clearArcs()
+    expect(st().vote).toBe('idle')
+    expect(st().runs.n1).toBeNull()
+  })
+})
+
+describe('vote arcs', () => {
+  it('asking twice draws one set of arcs, and reset removes them', () => {
+    st().showVoteAlone('n1')
+    st().askNeighbors('n1', ['n2', 'n3'], 'no change')
+    st().askNeighbors('n1', ['n2', 'n3'], 'no change')
+    expect(st().arcs).toHaveLength(2)
+    st().reset('n1')
+    expect(st().arcs).toEqual([])
+  })
+})
+
+describe('the map intro', () => {
+  it('plays on load, a skip ends it, Map replays it from the overview', () => {
+    expect(st().intro).toBe('playing')
+    st().skipIntro()
+    expect(st().intro).toBe('done')
+    st().expand('n2')
+    st().replayIntro()
+    expect(st().intro).toBe('playing')
+    expect(st().view).toEqual({ kind: 'overview' })
+  })
+})

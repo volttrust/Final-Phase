@@ -6,6 +6,7 @@ import type { Neighborhood, Run } from '../types'
 import { AttackCard } from './AttackCard'
 import { ResultCard } from './ResultCard'
 import { SelectionCard } from './SelectionCard'
+import { VoteCard } from './VoteCard'
 import { WatchingCard } from './WatchingCard'
 
 export function SidePanel({
@@ -30,6 +31,7 @@ export function SidePanel({
     >
       <WatchingCard nb={nb} neighborhoods={neighborhoods} />
       <SelectionCard nb={nb} />
+      <VoteCard nb={nb} neighborhoods={neighborhoods} />
       <AttackCard nb={nb} />
       <ResultCard nb={nb} run={run} />
     </motion.aside>

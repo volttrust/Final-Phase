@@ -27,6 +27,7 @@ export const MOTION = {
   truthSeconds: 1.2,
   arcSeconds: 1.0,
   panelSeconds: 0.25,
+  introSeconds: 7,
 } as const
 
 export const REDUCED_MOTION =

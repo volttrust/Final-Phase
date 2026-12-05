@@ -2,17 +2,24 @@ import { useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { MOTION, REDUCED_MOTION } from '../theme'
-import type { Vec3 } from './layout'
+import { FIT, ISO, type Vec3 } from './layout'
 
-/** Isometric view direction, as in the Phase 1 renders. */
-const ISO = new THREE.Vector3(1, 1, 1).normalize().multiplyScalar(80)
-/** Pixels per world unit = canvas width / (span × this). Raise it if the scene is cropped. */
-const FIT = 1.25
-
-export function CameraRig({ target, span }: { target: Vec3; span: number }) {
+export function CameraRig({
+  target,
+  span,
+  paused = false,
+}: {
+  target: Vec3
+  span: number
+  paused?: boolean
+}) {
   const look = useRef(new THREE.Vector3(...target))
   const goal = useRef(new THREE.Vector3())
   useFrame((state, dt) => {
+    if (paused) {
+      look.current.set(...target) // hand-off starts from the current target, not a stale one
+      return
+    }
     const camera = state.camera as THREE.OrthographicCamera
     goal.current.set(...target)
     const zoom = state.size.width / (span * FIT)

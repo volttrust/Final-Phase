@@ -1,5 +1,5 @@
 import { S } from './strings.en'
-import type { Neighborhood, Run, UpstreamEvent } from './types'
+import type { Neighborhood, Run, TunisiaMap, UpstreamEvent } from './types'
 
 const BASE = `${import.meta.env.BASE_URL}fixtures/`
 
@@ -50,4 +50,12 @@ export async function getUpstreamEvent(): Promise<UpstreamEvent | null> {
   const res = await fetchFile(file)
   if (res.status === 404 || (res.ok && !isJson(res))) return null
   return parse<UpstreamEvent>(res, file)
+}
+
+/** null when the map was never exported: the app then starts without the intro. */
+export async function getTunisiaMap(): Promise<TunisiaMap | null> {
+  const file = 'tunisia.json'
+  const res = await fetchFile(file)
+  if (res.status === 404 || (res.ok && !isJson(res))) return null
+  return parse<TunisiaMap>(res, file)
 }

@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { QuadraticBezierLine } from '@react-three/drei'
+import { Html, QuadraticBezierLine } from '@react-three/drei'
 import type { Arc } from '../store'
 import { COLORS, MOTION, REDUCED_MOTION } from '../theme'
 import type { Neighborhood } from '../types'
@@ -38,6 +38,7 @@ export function PatternArcs({
       }),
     )
   }, [arcs, neighborhoods])
+  const labels = useMemo(() => arcs.flatMap((a) => a.to.map(() => a.label)), [arcs])
 
   useFrame((_, dt) => {
     t.current = REDUCED_MOTION ? 1 : Math.min(1, t.current + dt / MOTION.arcSeconds)
@@ -70,6 +71,13 @@ export function PatternArcs({
             <boxGeometry args={[1.6, 1, 0.15]} />
             <meshBasicMaterial color={COLORS.true} />
           </mesh>
+          {labels[i] && (
+            <Html center position={c.getPoint(0.5)}>
+              <span className="whitespace-nowrap rounded bg-white px-1.5 py-0.5 text-xs text-slate-700 shadow">
+                {labels[i]}
+              </span>
+            </Html>
+          )}
         </group>
       ))}
     </>

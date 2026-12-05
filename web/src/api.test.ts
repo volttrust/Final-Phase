@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getRun, getUpstreamEvent } from './api'
+import { getRun, getTunisiaMap, getUpstreamEvent } from './api'
 import type { Neighborhood, Run } from './types'
 
 const dir = new URL('../public/fixtures/', import.meta.url)
@@ -58,6 +58,11 @@ describe('api errors', () => {
     await expect(getUpstreamEvent()).resolves.toBeNull()
     answer('<!doctype html>', 200, 'text/html')
     await expect(getUpstreamEvent()).resolves.toBeNull()
+  })
+
+  it('treats a missing map as no intro', async () => {
+    answer('', 404, 'text/plain')
+    await expect(getTunisiaMap()).resolves.toBeNull()
   })
 
   it('names the file when it cannot be read', async () => {

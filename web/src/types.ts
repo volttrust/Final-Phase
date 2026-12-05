@@ -120,6 +120,20 @@ export interface Run {
   explanations: Record<string, Explanation>
   evidence: Record<string, EvidenceRow[]>
   pattern: Pattern | null
+  witness?: Witness
+}
+
+/** Each other neighborhood's shared per-unit voltage over the run window (the vote runs only). */
+export interface Witness {
+  t: string[]
+  [peer: string]: (number | null)[] | string[]
+}
+
+/** Tunisia's governorates for the map intro, projected to a plane (about 1000 units tall). */
+export interface TunisiaMap {
+  governorates: { name: string; iso: string; rings: [number, number][][] }[]
+  tunis: [number, number]
+  source: string
 }
 
 export interface UpstreamResult {

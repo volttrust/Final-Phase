@@ -3,9 +3,10 @@ import { OrthographicCamera } from '@react-three/drei'
 import { flaggedMeters } from '../lib/format'
 import { useTwin } from '../store'
 import { COLORS } from '../theme'
-import type { Neighborhood as NeighborhoodData, Run, UpstreamEvent } from '../types'
+import type { Neighborhood as NeighborhoodData, Run, TunisiaMap, UpstreamEvent } from '../types'
 import { CameraRig } from './CameraRig'
 import { EXPANDED_SPAN, NB_SPACING, PANEL_WIDTH, homesOnPole, neighborhoodOrigin, type Vec3 } from './layout'
+import { MapIntro } from './MapIntro'
 import { Neighborhood } from './Neighborhood'
 import { OverviewBadges } from './OverviewBadges'
 import { PatternArcs } from './PatternArcs'
@@ -14,9 +15,10 @@ interface Props {
   neighborhoods: NeighborhoodData[]
   runsData: Record<string, Run | null>
   upstream: UpstreamEvent | null
+  map: TunisiaMap | null
 }
 
-export function Twin({ neighborhoods, runsData, upstream }: Props) {
+export function Twin({ neighborhoods, runsData, upstream, map }: Props) {
   const view = useTwin((s) => s.view)
   const truth = useTwin((s) => s.truth)
   const upstreamOn = useTwin((s) => s.upstreamOn)
@@ -24,6 +26,8 @@ export function Twin({ neighborhoods, runsData, upstream }: Props) {
   const arcs = useTwin((s) => s.arcs)
   const select = useTwin((s) => s.select)
   const clearArcs = useTwin((s) => s.clearArcs)
+  const skipIntro = useTwin((s) => s.skipIntro)
+  const intro = useTwin((s) => (map && s.intro === 'playing' ? 'playing' : 'done'))
 
   const expandedId = view.kind === 'expanded' ? view.neighborhoodId : null
   const count = neighborhoods.length
@@ -40,7 +44,8 @@ export function Twin({ neighborhoods, runsData, upstream }: Props) {
         <OrthographicCamera makeDefault near={0.1} far={500} zoom={10} />
         <ambientLight intensity={1.4} />
         <directionalLight position={[20, 40, 10]} intensity={1.1} />
-        <CameraRig target={target} span={span} />
+        <CameraRig target={target} span={span} paused={intro === 'playing'} />
+        {map && intro === 'playing' && <MapIntro map={map} count={count} onDone={skipIntro} />}
         {neighborhoods.map((nb, i) => (
           <Neighborhood
             key={nb.id}
@@ -59,7 +64,7 @@ export function Twin({ neighborhoods, runsData, upstream }: Props) {
             }
           />
         ))}
-        {!expandedId && (
+        {!expandedId && intro === 'done' && (
           <OverviewBadges neighborhoods={neighborhoods} runsData={runsData} upstream={upstream} />
         )}
         {!expandedId && arcs.length > 0 && (

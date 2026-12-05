@@ -1,18 +1,21 @@
-import { Minimize2, RotateCcw, Zap } from 'lucide-react'
+import { Map as MapIcon, Minimize2, RotateCcw, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { useTwin } from '../store'
 import { S } from '../strings.en'
+import { REDUCED_MOTION } from '../theme'
 import type { Neighborhood } from '../types'
 
 export function TopBar({
   neighborhoods,
   upstreamAvailable,
   upstreamError,
+  mapAvailable,
 }: {
   neighborhoods: Neighborhood[]
   upstreamAvailable: boolean
   upstreamError: string | null
+  mapAvailable: boolean
 }) {
   const view = useTwin((s) => s.view)
   const expand = useTwin((s) => s.expand)
@@ -24,6 +27,8 @@ export function TopBar({
   const setStageMode = useTwin((s) => s.setStageMode)
   const upstreamOn = useTwin((s) => s.upstreamOn)
   const setUpstream = useTwin((s) => s.setUpstream)
+  const replayIntro = useTwin((s) => s.replayIntro)
+  const asking = useTwin((s) => s.vote === 'asking')
   const ids = neighborhoods.map((n) => n.id)
 
   return (
@@ -73,6 +78,19 @@ export function TopBar({
         </>
       )}
       <div className="ml-auto flex items-center gap-5">
+        {mapAvailable && !REDUCED_MOTION && view.kind === 'overview' && !asking && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={(e) => {
+              e.currentTarget.blur() // keep Space/Enter free to skip the intro
+              replayIntro()
+            }}
+          >
+            <MapIcon className="size-4" />
+            {S.intro.map}
+          </Button>
+        )}
         <label className="flex items-center gap-2">
           <Switch checked={truth} onCheckedChange={setTruth} />
           {S.showTruth}
