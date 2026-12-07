@@ -452,3 +452,220 @@ def test_true_series_none_without_ground_truth_file(A, tmp_path, monkeypatch):
     assert res["true_series"] is None
     assert "meters_true.parquet" in res["meta"]["true_series_note"]
     assert res["reported_series"]["t"]
+
+
+# ------------------------------------------------------------------ head_shift + clean-state guard
+HS_START, HS_PHASE = "2025-05-01 00:00", "F1-A"
+HS_K4 = ["M008", "M012", "M015", "M023"]          # a 4-home subset of F1-A (seed 42)
+
+
+def _hs(offset_v=11.0, variant="phase"):
+    return {"feeder_phase": HS_PHASE, "offset_v": offset_v, "variant": variant}
+
+
+def _alert_key(res):
+    return sorted((a["asset"], a["rule"], a["verdict"], str(a["t_start"]), str(a["t_end"]))
+                  for a in res["alerts"])
+
+
+def _f1a(D):
+    return [D.meters[j] for j in range(D.H) if D.feeder[j] == 0 and D.phase[j] == 0]
+
+
+@pytest.mark.slow
+def test_head_shift_is_order_independent(sim_data_dir):
+    """A hacked-head result does not depend on what ran before it - in particular on another
+    hacked-head inject that would have seeded the lazy clean baseline."""
+    try:
+        arena.load(sim_data_dir)
+        first = _alert_key(arena.inject(HS_K4[0], "coordinated_fdi", size=11.0, start=HS_START,
+                                        hours=6.0, colluders=HS_K4, head_shift=_hs()))
+        arena.load(sim_data_dir)
+        arena.inject(HS_K4[0], "coordinated_fdi", size=3.0, start=HS_START, hours=6.0,
+                     colluders=HS_K4, head_shift=_hs(3.0))           # seeds the baseline cache
+        arena.inject("M015", "bias_voltage", size=11.0, start=HS_START, hours=6.0)
+        second = _alert_key(arena.inject(HS_K4[0], "coordinated_fdi", size=11.0, start=HS_START,
+                                         hours=6.0, colluders=HS_K4, head_shift=_hs()))
+        assert first == second and len(first) > 0
+    finally:
+        arena.load(sim_data_dir)
+
+
+@pytest.mark.slow
+def test_inject_never_mutates_D_m_or_D_h(A):
+    D = arena._require()
+    m0 = {c: (id(a), a.copy()) for c, a in D.m.items()}
+    h0 = {c: (id(a), a.copy()) for c, a in D.h.items()}
+    arena.inject(HS_K4[0], "coordinated_fdi", size=11.0, start=HS_START, hours=6.0, colluders=HS_K4,
+                 head_shift=_hs(variant="feeder") | {"channels": ("voltage_v", "voltage_min_v")})
+    arena.inject(None, "coordinated_fdi", start=HS_START, hours=6.0, head_shift=_hs())
+    arena.inject(HS_K4[0], "coordinated_fdi", size=-9.0, start=HS_START, hours=6.0, colluders=HS_K4)
+    arena.reset()
+    for part, ref in (("m", m0), ("h", h0)):
+        chans = getattr(D, part)
+        assert set(chans) == set(ref)
+        for c, (i, a) in ref.items():
+            assert id(chans[c]) == i
+            np.testing.assert_array_equal(chans[c], a)
+
+
+@pytest.mark.slow
+def test_lying_head_alone_blames_honest_homes_and_whole_phase_lie_is_invisible(A):
+    """Head +11 V on F1-A and no home lying: the honest homes look wrong against it.
+    Head +11 V and all 8 F1-A homes +11 V: everything agrees, nothing is seen."""
+    D = arena._require()
+    r0 = arena.inject(None, "coordinated_fdi", start=HS_START, hours=6.0, head_shift=_hs())
+    assert arena.outcome(r0, []) == "honest blamed"
+    assert r0["meta"]["meter"] is None and r0["meta"]["head_shift"]["offset_v"] == 11.0
+    phase8 = _f1a(D)
+    assert len(phase8) == 8
+    r8 = arena.inject(phase8[0], "coordinated_fdi", size=11.0, start=HS_START, hours=6.0,
+                      colluders=phase8, head_shift=_hs())
+    arena.reset()
+    assert arena.outcome(r8, phase8) == "invisible"
+
+
+def test_outside_mutation_of_loaded_state_is_rejected(A):
+    """The loaded D.h / D.m cannot change behind the Arena's back: in-place writes raise,
+    and a replaced channel makes the next Arena call refuse."""
+    D = arena._require()
+    with pytest.raises(ValueError):
+        D.h["voltage_v"][0, 0, 0] += 1.0
+    with pytest.raises(ValueError):
+        D.m["voltage_v"][0, 0] += 1.0
+    saved = D.h["voltage_v"]
+    D.h["voltage_v"] = saved.copy()
+    try:
+        with pytest.raises(RuntimeError, match="changed after load"):
+            arena.inject("M015", "bias_voltage", size=11.0, start=HS_START, hours=6.0)
+    finally:
+        D.h["voltage_v"] = saved                   # same object again -> seal intact
+    arena.inject("M015", "bias_voltage", size=11.0, start=HS_START, hours=6.0)
+    arena.reset()
+
+
+def test_head_shift_validation(A):
+    with pytest.raises(ValueError, match="only allowed with head_shift"):
+        arena.inject(None, "coordinated_fdi", start=HS_START)
+    with pytest.raises(ValueError, match="variant"):
+        arena.inject(None, "coordinated_fdi", start=HS_START, head_shift=_hs(variant="all"))
+    with pytest.raises(ValueError, match="needs feeder_phase"):
+        arena.inject(None, "coordinated_fdi", start=HS_START, head_shift={"offset_v": 3.0})
+    with pytest.raises(ValueError, match="unknown head_shift keys"):
+        arena.inject(None, "coordinated_fdi", start=HS_START, head_shift=_hs() | {"size": 1})
+
+
+def test_use_iforest_true_is_refused(A):
+    for call in (lambda: arena.inject("M015", "bias_voltage", use_iforest=True),
+                 lambda: arena.probe(use_iforest=True)):
+        with pytest.raises(ValueError, match="Isolation Forest"):
+            call()
+
+
+# ---------------------------------------------------------------- B6: replay
+def test_replay_window_reaches_the_copied_day_other_windows_unchanged():
+    ipd, T = 96, 365 * 96
+    s, e = 200 * ipd + 17, 201 * ipd + 17                 # 24 h attack, off the batch grid
+    plain = arena._arena_window(s, e, T, ipd)
+    for a in ("bias_voltage", "coordinated_fdi", "stuck", "clock_skew"):
+        assert arena._arena_window(s, e, T, ipd, arena._window_pre(a, None, None, ipd)) == plain
+    w0, w1 = arena._arena_window(s, e, T, ipd, arena._window_pre("replay", 7, None, ipd))
+    assert w0 <= s - 7 * ipd and w0 % arena._BATCH_INTERVALS == 0
+    assert w1 == plain[1] and w1 - w0 <= 21 * ipd
+
+
+def test_injected_replay_is_named_replayed_with_evidence_in_en_fr(A, sim_data_dir):
+    """A day copied from a week earlier: the new alerts on the home are data_quality, one is
+    named 'replayed' with its B6 evidence, and the EN/FR template states the facts."""
+    start = "2025-06-11 00:00"
+    ok = [m for m, r in arena.testable_meters(start, 24.0, "replay", 7).items() if r == "ok"]
+    assert ok
+    r = arena.inject(ok[0], "replay", size=7, start=start, hours=24.0)
+    arena.reset()
+    mine = [a for a in r["alerts"] if a["asset"] == ok[0]]
+    assert mine and all(a["verdict"] == "data_quality" for a in mine)
+    rep = [a for a in mine if a["subtype"] == "replayed"]
+    assert rep
+    a = rep[0]
+    assert a["replayed_meter"] == ok[0] and a["replay_lag_days"] == 7
+    t0 = pd.Timestamp(start)
+    assert t0 <= pd.Timestamp(a["replay_start"]) < t0 + pd.Timedelta(hours=24)
+    assert all("replay_start" not in x for x in r["alerts"] if x["subtype"] != "replayed")
+    tier = {d["alert_id"]: d["tier"] for d in r["routing"]}[a["alert_id"]]
+    assert tier == "T3"                                     # accusatory: always a person
+
+    import sys
+    root = Path(__file__).resolve().parents[1]
+    sys.path[:0] = [str(root / "app")]
+    import explain as X
+    T = X.load_templates()
+    row = pd.Series({**a, **{k: pd.Timestamp(a[k]) for k in ("t_start", "t_end", "detected_at")}})
+    assert X.template_key(row) == "replayed"
+    cols = ["timestamp", "meter_id", "feeder", "phase", "voltage_v", "voltage_min_v", "current_a",
+            "active_power_kw", "reactive_power_kvar", "energy_import_kwh", "pv_power_kw"]
+    d = X.Data(pd.read_parquet(sim_data_dir / "meters.parquet", columns=cols),
+               pd.read_parquet(sim_data_dir / "feeder_head.parquet"),
+               pd.read_csv(sim_data_dir / "meters.csv"),
+               pd.read_csv(sim_data_dir / "alarms.csv", parse_dates=["timestamp"]), {"batch_hours": 12})
+    lag_txt = {"en": "7 days earlier", "fr": "7 jours plus tôt"}
+    for lang in ("en", "fr"):
+        out = X.explain(row, d, lang, T)
+        text = " ".join(out[k] for k in ("headline", "saw"))
+        assert ok[0] in out["headline"] and lag_txt[lang] in out["saw"], (lang, out)
+        assert pd.Timestamp(a["replay_start"]).strftime("%Y-%m-%d %H:%M") in out["saw"]
+        assert "n/a" not in text and "None" not in text, (lang, text)
+
+
+# ---------------------------------------------------------- routing
+def _confident_alerts(n, tag):
+    return [{"alert_id": f"{tag}{i}", "asset": "M001", "feeder": "F1", "verdict": "data_quality",
+             "subtype": "bias", "rule": "voltage_offset", "confidence": 0.95,
+             "rules_fired": ["voltage_offset"], "detectors_agree": True,
+             "t_start": "2025-06-01 00:00:00", "t_end": "2025-06-01 06:00:00"} for i in range(n)]
+
+
+def test_each_routing_call_has_its_own_circuit_breaker():
+    """Two batches of 15 confident alerts (breaker: 20 automatic actions per 10 min): the second
+    batch is untouched by the first, as a site seeing one attack would route it."""
+    first = [d["tier"] for d in arena._route_all(_confident_alerts(15, "a"), {"F1": 24})]
+    second = [d["tier"] for d in arena._route_all(_confident_alerts(15, "b"), {"F1": 24})]
+    assert first == second == ["T1"] * 15
+
+
+def _routing_alert(**kw):
+    a = {"alert_id": "AL1", "asset": "M001", "feeder": "F1", "phase": "B",
+         "verdict": "grid_event", "subtype": "undervoltage", "rule": "group_voltage_drop",
+         "rules_fired": ["group_voltage_drop"], "confidence": 0.9, "neighbors_affected": 0.417,
+         "t_start": "2025-06-01 00:00:00", "t_end": "2025-06-01 06:00:00"}
+    return a | kw
+
+
+def test_correlated_meters_come_from_neighbours_times_feeder_size():
+    r = arena._route_all([_routing_alert()], {"F1": 24})[0]
+    assert r["router_inputs"]["correlated_meters"] == 10          # round(0.417 * 24)
+    assert (r["tier"], r["rule"]) == ("T3", "correlated anomalies")
+    assert "correlated_meters" not in r["inputs_defaulted"]
+
+
+def test_missing_neighbours_is_a_listed_default_not_a_silent_zero():
+    r = arena._route_all([_routing_alert(neighbors_affected=None)], {"F1": 24})[0]
+    assert r["router_inputs"]["correlated_meters"] == 1           # the alert's own asset
+    assert "correlated_meters" in r["inputs_defaulted"]
+
+
+def test_conformal_uncertain_reaches_the_router():
+    """A4: an alert whose conformal set holds two verdicts is routed as uncertain, as on the
+    dashboard; without a set, 'uncertain' is listed as defaulted."""
+    sure = _routing_alert(verdict="data_quality", subtype="bias", rule="voltage_offset",
+                          rules_fired=["voltage_offset"], neighbors_affected=0.0, confidence=0.95)
+    unsure = sure | {"alert_id": "AL2", "prediction_set": ["data_quality", "grid_event"],
+                     "uncertain": True}
+    r_sure, r_unsure = arena._route_all([sure, unsure], {"F1": 24})
+    assert r_sure["router_inputs"]["uncertain"] is False and "uncertain" in r_sure["inputs_defaulted"]
+    assert r_unsure["router_inputs"]["uncertain"] is True
+    assert "uncertain" not in r_unsure["inputs_defaulted"]
+    assert r_sure["tier"] == "T1" and r_unsure["tier"] != "T1"
+
+
+def test_alert_novelty_is_none_not_a_fake_zero():
+    assert arena._alert_dict(_routing_alert())["novelty"] is None

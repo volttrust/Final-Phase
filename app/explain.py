@@ -174,6 +174,10 @@ def facts(a: pd.Series, d: Data, lang: str, T: dict, linked: pd.Series | None = 
         "oil": _num(a.get("oil_resid_c"), 1, lang) if pd.notna(a.get("oil_resid_c", np.nan)) else None,
         "batch_time": a.detected_at.strftime("%Y-%m-%d %H:%M") if pd.notna(a.get("detected_at")) else na,
         "rules": ", ".join(a.rules_fired) if isinstance(a.rules_fired, list) else str(a.rule),
+        "replayed_meter": a.get("replayed_meter") if isinstance(a.get("replayed_meter"), str) else a.asset,
+        "replay_lag": (str(int(a.replay_lag_days)) if pd.notna(a.get("replay_lag_days", np.nan)) else None),
+        "replay_start": (pd.Timestamp(a.replay_start).strftime("%Y-%m-%d %H:%M")
+                         if pd.notna(a.get("replay_start", pd.NaT)) else None),
     }
     out = {k: (na if v is None else v) for k, v in out.items()}
     # homes to check (energy gaps): ranked, never a single culprit

@@ -7,11 +7,17 @@ on the full year, cut a 7-21 day window around the attack, run the Phase 1
 detector on that window only, and keep the alerts the same clean window does
 not already raise.
 
-The Arena runs WITHOUT the Isolation Forest (`use_iforest=False` everywhere);
-it is exposed as a parameter but off by default.
+The Arena runs WITHOUT the Isolation Forest: `use_iforest=True` raises ValueError
+(the forest is trained on the full year's train split, and a window has none).
 
-State: load() keeps the clean dataset in memory (one load per process).
-inject() always attacks a fresh copy of the reported data, so D.m is never
+Routing: each alert goes to the router as the dashboard sends it
+(incidents.alert_record -> Event.from_verdict, meters_on_feeder = meters on the
+alert's feeder, the stored conformal thresholds for `uncertain`). Every inject
+gets a new in-memory router, so one run's circuit breaker never carries into the
+next. Inputs nothing fills are listed per alert in routing[i]["inputs_defaulted"].
+
+State: load() keeps the clean dataset in memory (one load per process) and makes
+it read-only; inject() always attacks a fresh copy, so D.m and D.h are never
 mutated. recheck() re-runs detection on the last injected state; reset()
 drops the injection. probe() previews a window on the current state.
 """
@@ -72,12 +78,13 @@ _DATA_DIR: Path | None = None
 _inj: dict | None = None          # current injected state for recheck()
 _clean_det: dict = {}             # (w0, w1, use_iforest) -> (clean alerts, clean window)
 _true_df: pd.DataFrame | None = None
-_router = None
 _year_alerts_df: pd.DataFrame | None = None   # clean full-year meter alerts (no IForest)
 _conf_table: dict | None = None               # calibrate.fit table (confidence_by_rule)
+_conformal: dict | None = None                # calibrate.fit_conformal thresholds (A4)
 
-_CONF_TABLE_DEFAULT = (Path(__file__).resolve().parents[2]
-                       / "results" / "fitted_models.json")
+_RESULTS = Path(__file__).resolve().parents[2] / "results"
+_CONF_TABLE_DEFAULT = _RESULTS / "fitted_models.json"
+_CONFORMAL_TABLE = _RESULTS / "conformal_table.json"
 
 
 # ------------------------------------------------------------------ public API
@@ -90,27 +97,34 @@ def load(data_dir: str | Path = "data", site=None,
     seed-42 table - the same table the stored fresh-seed run uses). Pass a
     path to use another table, or False-y empty string to keep hand-set priors.
     """
-    global _D, _R_clean, _DATA_DIR, _inj, _true_df, _router, _year_alerts_df, _conf_table
+    global _D, _R_clean, _DATA_DIR, _inj, _true_df, _year_alerts_df, _conf_table, _conformal
     _D = features.load(data_dir, site)
     _R_clean = None
     _DATA_DIR = Path(data_dir)
     _inj = None
     _true_df = None
-    _router = None
     _year_alerts_df = None
     _clean_det.clear()
+    _seal(_D)
     path = Path(confidence_table) if confidence_table else _CONF_TABLE_DEFAULT
     _conf_table = (json.loads(path.read_text()).get("confidence_by_rule")
                    if confidence_table != "" and path.exists() else None)
+    # the conformal thresholds were fitted on the default table's confidences; with
+    # another table or the hand-set priors they would not apply
+    _conformal = (json.loads(_CONFORMAL_TABLE.read_text())
+                  if _conf_table is not None and path == _CONF_TABLE_DEFAULT
+                  and _CONFORMAL_TABLE.exists() else None)
     return _D
 
 
 def inject(meter, attack: str, size=None, start=None, hours: float = 6.0, *,
-           use_iforest: bool = False, seed: int = 0, colluders=None, **params) -> dict:
+           use_iforest: bool = False, seed: int = 0, colluders=None,
+           head_shift: dict | None = None, **params) -> dict:
     """Inject `attack` on `meter` over `hours` starting at `start` and return the
     new alerts only (plus meta, series and routing - see module docstring).
 
-    meter: meter id ("M037") or 0-based column index.
+    meter: meter id ("M037") or 0-based column index; None only with head_shift
+        (the head lies and no home does).
     attack: one of the simulator's measurement attacks - reporting layer
         (stuck, replay, coordinated_fdi, spike, dropout, clock_skew), sensing
         layer (bias_voltage, drift/drift_voltage, drift_current, bias_ct_gain,
@@ -120,20 +134,42 @@ def inject(meter, attack: str, size=None, start=None, hours: float = 6.0, *,
         rate_pct_per_day, ...); for spike a channel name also works.
     start: timestamp (str/Timestamp) or interval index; None -> _DEFAULT_START.
     hours: attack duration in hours.
-    use_iforest: kept OFF by default - the Arena runs without the Isolation Forest.
+    use_iforest: must stay False - True raises ValueError (see module docstring).
     seed: rng seed for the randomized attacks (spike, noise, end_of_life).
     colluders: with coordinated_fdi, the exact meters that lie together (ids or indices;
         meter is added); default: up to 6 random meters on meter's feeder.
+    head_shift: a compromised substation (head) meter, applied to the injected COPY
+        only - the clean baseline always comes from the true head. A dict with
+          feeder_phase  "F1-A" etc.; default: the phase of `meter`
+          offset_v      volts added (coordinated_fdi's ramp: in and out over 4
+                        intervals across [start, start+hours))
+          variant       "phase" (that feeder-phase channel only, default) or
+                        "feeder" (all three phases of that feeder)
+          channels      head channels to shift, default ("voltage_v",)
+        Needs a real head (site.head_meter != "none").
     """
+    _use_iforest_guard(use_iforest)
     t0 = time.perf_counter()
     D = _require()
-    j = _meter_index(meter, D)
+    if meter is None and head_shift is None:
+        raise ValueError("meter=None is only allowed with head_shift (the head lies, no home does)")
+    j = None if meter is None else _meter_index(meter, D)
+    hs = _head_shift_spec(head_shift, D, j) if head_shift is not None else None
     attack = ALIASES.get(str(attack), str(attack))
     if attack not in ATTACKS:
         raise ValueError(f"unknown attack {attack!r}; choose from {sorted(ATTACKS)}")
     s, e = _attack_span(start, hours, D)
     rng = np.random.default_rng(seed)
-    D_inj = _apply_attack(D, attack, j, s, e, rng, size, params, colluders)
+    if j is None:
+        j = hs["homes"][0]
+        D_inj, liars = D, set()
+    else:
+        D_inj = _apply_attack(D, attack, j, s, e, rng, size, params, colluders)
+        liars = {j}
+        if attack == "coordinated_fdi" and colluders is not None and len(colluders):
+            liars |= {_meter_index(m, D) for m in colluders}
+    if hs is not None:
+        D_inj = dataclasses.replace(D_inj, h=_shifted_head(D_inj.h, hs, s, e))
 
     # physics residuals on the full year: the voltage/balance models are fitted
     # on the train split, so they need the whole timeline
@@ -142,19 +178,24 @@ def inject(meter, attack: str, size=None, start=None, hours: float = 6.0, *,
     t_res = time.perf_counter() - t_res
 
     ipd = _intervals_per_day(D)
-    w0, w1 = _arena_window(s, e, D.T, ipd)
+    w0, w1 = _arena_window(s, e, D.T, ipd, _window_pre(attack, size, params, ipd))
     meta = _meta(meter_id=D.meters[j], attack=attack, size=size, s=s, e=e,
                  hours=hours, w0=w0, w1=w1, D=D, use_iforest=use_iforest,
                  runtime=0.0, t_res=t_res)
+    if hs is not None:
+        meta["head_shift"] = {k: v for k, v in hs.items() if k not in ("homes", "fd", "ph")}
+        if not liars:
+            meta["meter"] = None
+    attacked = {D.meters[x] for x in liars}
     Dw, Rw = cut_window(D_inj, R_inj, w0, w1)
     det_i = detectors.detect(Dw, Rw, detectors.Params(), use_iforest=use_iforest)
     new = _new_alerts(det_i, w0, w1, use_iforest,
                       attack_span=(D.idx[s], D.idx[e - 1] + pd.Timedelta(minutes=15)),
-                      meter=D.meters[j])
+                      meters=attacked)
     global _inj
     _inj = {"D": D_inj, "R": R_inj, "w0": w0, "w1": w1, "meta": meta,
             "attack_span": (D.idx[s], D.idx[e - 1] + pd.Timedelta(minutes=15)),
-            "meter": D.meters[j]}
+            "meters": attacked, "j": j}
     result = _result(new, meta, D_inj, j, w0, w1, D)
     result["meta"]["runtime_seconds"] = round(time.perf_counter() - t0, 3)
     _inj["meta"] = result["meta"]
@@ -164,6 +205,7 @@ def inject(meter, attack: str, size=None, start=None, hours: float = 6.0, *,
 def recheck(*, use_iforest: bool = False) -> dict:
     """Re-run detection on the current injected state (same window as inject)
     and return only the new alerts. Raises if there is no injection."""
+    _use_iforest_guard(use_iforest)
     if _inj is None:
         raise RuntimeError("no injection - call inject() first")
     t0 = time.perf_counter()
@@ -171,9 +213,8 @@ def recheck(*, use_iforest: bool = False) -> dict:
     Dw, Rw = cut_window(st["D"], st["R"], st["w0"], st["w1"])
     det_i = detectors.detect(Dw, Rw, detectors.Params(), use_iforest=use_iforest)
     new = _new_alerts(det_i, st["w0"], st["w1"], use_iforest,
-                      attack_span=st["attack_span"], meter=st["meter"])
-    j = _D.meters.index(st["meta"]["meter"])
-    result = _result(new, dict(st["meta"]), st["D"], j, st["w0"], st["w1"], _D)
+                      attack_span=st["attack_span"], meters=st["meters"])
+    result = _result(new, dict(st["meta"]), st["D"], st["j"], st["w0"], st["w1"], _D)
     result["meta"]["runtime_seconds"] = round(time.perf_counter() - t0, 3)
     return result
 
@@ -187,6 +228,7 @@ def reset() -> None:
 def probe(start=None, hours: float = 6.0, *, use_iforest: bool = False) -> dict:
     """Run the windowed check on the current state (clean after reset()) and
     return the same result shape. On clean data this returns zero new alerts."""
+    _use_iforest_guard(use_iforest)
     t0 = time.perf_counter()
     D = _require()
     s, e = _attack_span(start, hours, D)
@@ -197,10 +239,10 @@ def probe(start=None, hours: float = 6.0, *, use_iforest: bool = False) -> dict:
     det = detectors.detect(Dw, Rw, detectors.Params(), use_iforest=use_iforest)
     if _inj is not None:
         new = _new_alerts(det, w0, w1, use_iforest,
-                          attack_span=_inj["attack_span"], meter=_inj["meter"])
+                          attack_span=_inj["attack_span"], meters=_inj["meters"])
     else:
         new = _new_alerts(det, w0, w1, use_iforest)
-    j = _D.meters.index(_inj["meta"]["meter"]) if _inj is not None else 0
+    j = _inj["j"] if _inj is not None else 0
     meta = _meta(meter_id=D.meters[j], attack="none", size=None, s=s, e=e, hours=hours,
                  w0=w0, w1=w1, D=D, use_iforest=use_iforest, runtime=0.0, t_res=0.0)
     result = _result(new, meta, D_cur, j, w0, w1, D)
@@ -250,8 +292,9 @@ EXPECTED_VERDICT = {a: "data_quality" for a in sorted(ATTACKS)}
 
 # attack -> (expected rule, expected subtype or None): the strict self-test
 # column. Only names verified by the arena smoke tests are filled in; None
-# means the correct rule/subtype does not exist yet (e.g. replay has no
-# dedicated rule), so judged_right_strict is False there by construction.
+# means the correct rule/subtype does not exist yet, so judged_right_strict
+# is False there by construction. A rule of None accepts any rule: a replay is
+# named 'replayed' on whichever data_quality alert it raises (B6).
 EXPECTED_RULE_STRICT = {a: None for a in sorted(ATTACKS)} | {
     "bias_voltage": ("voltage_offset", "bias"),
     "drift_voltage": ("voltage_offset", "drift"),
@@ -260,6 +303,7 @@ EXPECTED_RULE_STRICT = {a: None for a in sorted(ATTACKS)} | {
     "coordinated_fdi": ("group_voltage_rise", None),
     "dropout": ("dropout", None),
     "pv_reading_stuck": ("pv_reading_stuck", None),
+    "replay": (None, "replayed"),
 }
 
 SELFTEST_COLUMNS = ["start", "meter", "detected", "judged_right", "judged_right_strict",
@@ -395,7 +439,7 @@ def find_clean_moments(hours: float = 6.0, n: int = 10,
              "n_running": c["n_running"], "hours": hours} for c in picked]
 
 
-def testable_meters(start, hours: float = 6.0) -> dict:
+def testable_meters(start, hours: float = 6.0, attack: str | None = None, size=None) -> dict:
     """{meter_id: reason} for every home, WITHOUT running any injection.
 
     reason is `ok`, `no_collected_readings` (the home's readings are missing
@@ -405,7 +449,8 @@ def testable_meters(start, hours: float = 6.0) -> dict:
     so callers (e.g. the Operator screen) never offer a masked meter."""
     D = _require()
     s, e = _attack_span(start, hours, D)
-    w0, w1 = _arena_window(s, e, D.T, _intervals_per_day(D))
+    ipd = _intervals_per_day(D)
+    w0, w1 = _arena_window(s, e, D.T, ipd, _window_pre(ALIASES.get(str(attack), attack), size, None, ipd))
     ts, te = D.idx[s], D.idx[e - 1] + pd.Timedelta(minutes=15)
     clean_al, _, _ = _clean_window(w0, w1, False)
     out = {}
@@ -454,7 +499,7 @@ def self_test(start, hours: float = 6.0, attack: str = "bias_voltage", size=11.0
     strict = EXPECTED_RULE_STRICT.get(attack)
 
     # clean windowed alerts: the same baseline inject() subtracts (cached after first use)
-    reasons = testable_meters(ts, hours)
+    reasons = testable_meters(ts, hours, attack, size)
 
     rows = []
     for j, mid in zip(js, meters):
@@ -486,7 +531,7 @@ def self_test(start, hours: float = 6.0, attack: str = "bias_voltage", size=11.0
             row.update(detected=True,
                        judged_right=bool(expected is not None and a.get("verdict") == expected),
                        judged_right_strict=bool(
-                           strict is not None and a.get("rule") == strict[0]
+                           strict is not None and (strict[0] is None or a.get("rule") == strict[0])
                            and (strict[1] is None or a.get("subtype") == strict[1])),
                        verdict=a.get("verdict"), subtype=a.get("subtype"), rule=a.get("rule"),
                        confidence=a.get("confidence"))
@@ -576,7 +621,48 @@ def _cut(obj, s: int, e: int, T: int):
 def _require() -> Data:
     if _D is None:
         raise RuntimeError("arena not loaded - call arena.load(data_dir) first")
+    _check_sealed(_D)
     return _D
+
+
+def _use_iforest_guard(use_iforest) -> None:
+    if use_iforest:
+        raise ValueError(
+            "use_iforest=True is not supported in the Arena: the Isolation Forest is trained on "
+            "the train split of the full year, and a 7-21 day window has no train rows.")
+
+
+# The clean baseline (_residuals_clean, _clean_window, _year_alerts) is built lazily from
+# _D. If D.m or D.h changed before that, the "clean" baseline would contain the change and
+# the diff would hide its alerts. load() therefore seals the loaded state: every array is
+# read-only (in-place writes raise) and the identity of each is recorded, so a replaced or
+# added channel makes every Arena call raise. A hacked head is inject(head_shift=...).
+_SEAL: dict | None = None
+
+
+def _seal(D: Data) -> None:
+    global _SEAL
+    _SEAL = {}
+    for part in ("m", "h"):
+        chans = getattr(D, part)
+        for a in chans.values():
+            if isinstance(a, np.ndarray):
+                a.flags.writeable = False
+        _SEAL[part] = (id(chans), {c: id(a) for c, a in chans.items()})
+
+
+def _check_sealed(D: Data) -> None:
+    if _SEAL is None:
+        return
+    for part in ("m", "h"):
+        chans = getattr(D, part)
+        d_id, ids = _SEAL[part]
+        if id(chans) != d_id or {c: id(a) for c, a in chans.items()} != ids or any(
+                isinstance(a, np.ndarray) and a.flags.writeable for a in chans.values()):
+            raise RuntimeError(
+                f"arena: the loaded D.{part} was changed after load(); the clean baseline "
+                "would no longer be clean. Use inject(head_shift=...) for a hacked head, "
+                "or call arena.load() again.")
 
 
 def _residuals_clean() -> Residuals:
@@ -621,12 +707,29 @@ _BATCH_INTERVALS = 48        # 12 h in 15-min intervals; also a multiple of the
                              # 1 h / 4 h / 12 h batch sizes the detector uses
 
 
-def _arena_window(s: int, e: int, T: int, ipd: int) -> tuple[int, int]:
+def _window_pre(attack: str | None, size, params: dict | None, ipd: int) -> int:
+    """History the window must hold before the attack: a replay is recognized by comparing
+    with the copied day, so its window reaches back that many days plus one. 0 otherwise."""
+    if attack != "replay":
+        return 0
+    days = size if size is not None else (params or {}).get(
+        "replayed_from_days_before", _DEFAULT_PARAM["replay"])
+    return (int(days) + 1) * ipd
+
+
+def _arena_window(s: int, e: int, T: int, ipd: int, pre: int = 0) -> tuple[int, int]:
     """7-21 day window around the attack [s, e), at least ~1 day margin each side.
+
+    pre: intervals of history the window must also hold before s (replay only).
 
     w0 is snapped down to a multiple of 48 intervals so the detector's batch
     grid in the windowed run lands on the same wall-clock 00:00/12:00 boundaries
     as the full-year run - detected_at is then comparable across both."""
+    if pre:
+        w0, w1 = _arena_window(s, e, T, ipd)
+        w0 = min(w0, max(0, s - pre))
+        w0 -= int(w0 % _BATCH_INTERVALS)
+        return w0, min(w1, w0 + 21 * ipd)
     span = e - s
     total = span + 2 * ipd
     if total < 7 * ipd:
@@ -707,6 +810,62 @@ def _apply_attack(D: Data, attack: str, j: int, s: int, e: int, rng, size, param
     return features.rebuild_head(dataclasses.replace(D, m=new_m))
 
 
+HEAD_SHIFT_VARIANTS = ("phase", "feeder")
+_PHASE_FP = re.compile(r"^F(\d+)-([ABC])$")
+
+
+def _head_shift_spec(spec: dict, D: Data, j: int | None) -> dict:
+    """Validate inject(head_shift=...) and fill its defaults."""
+    if D.site is not None and not D.site.has_head:
+        raise ValueError("head_shift needs a real head meter (site.head_meter != 'none')")
+    spec = dict(spec)
+    unknown = set(spec) - {"feeder_phase", "offset_v", "variant", "channels"}
+    if unknown:
+        raise ValueError(f"unknown head_shift keys {sorted(unknown)}")
+    if "offset_v" not in spec:
+        raise ValueError("head_shift needs offset_v (volts)")
+    fp = spec.get("feeder_phase")
+    if fp is None:
+        if j is None:
+            raise ValueError("head_shift with no meter needs feeder_phase")
+        fp = f"F{int(D.feeder[j]) + 1}-{'ABC'[int(D.phase[j])]}"
+    mm = _PHASE_FP.match(str(fp))
+    if not mm:
+        raise ValueError(f"feeder_phase must look like 'F1-A', got {fp!r}")
+    fd, ph = int(mm.group(1)) - 1, "ABC".index(mm.group(2))
+    variant = spec.get("variant", "phase")
+    if variant not in HEAD_SHIFT_VARIANTS:
+        raise ValueError(f"variant must be one of {HEAD_SHIFT_VARIANTS}, got {variant!r}")
+    chans = tuple(spec.get("channels", ("voltage_v",)))
+    bad = [c for c in chans if c not in D.h]
+    if bad:
+        raise ValueError(f"unknown head channels {bad}; head has {sorted(D.h)}")
+    homes = [int(x) for x in np.flatnonzero((D.feeder == fd) & (D.phase == ph))]
+    if not homes:
+        raise ValueError(f"no homes on {fp}")
+    return {"feeder_phase": str(fp), "fd": fd, "ph": ph, "offset_v": float(spec["offset_v"]),
+            "variant": variant, "channels": chans, "homes": homes}
+
+
+def _ramp(n: int) -> np.ndarray:
+    """coordinated_fdi's ramp (sim/anomalies.apply_reporting): in and out over 4 intervals."""
+    return np.minimum(1, np.minimum(np.arange(1, n + 1), np.arange(n, 0, -1)) / 4)
+
+
+def _shifted_head(h: dict, hs: dict, s: int, e: int) -> dict:
+    """A new head dict with hs['channels'] shifted over [s, e); h is not modified."""
+    out = dict(h)
+    d = hs["offset_v"] * _ramp(e - s)
+    for c in hs["channels"]:
+        a = np.array(h[c], dtype=float, copy=True)
+        if hs["variant"] == "phase":
+            a[s:e, hs["fd"], hs["ph"]] += d
+        else:
+            a[s:e, hs["fd"], :] += d[:, None]
+        out[c] = a
+    return out
+
+
 def _fix_registers(m: dict, js, s: int, e: int, D: Data) -> None:
     """Sensing faults feed the energy registers (simulator: e = imp0 + cumsum of
     the reported interval energy). Reproduce that as a cumulative delta inside
@@ -731,14 +890,14 @@ def _clean_window(w0: int, w1: int, use_iforest: bool = False):
 
 
 def _new_alerts(det_i, w0: int, w1: int, use_iforest: bool,
-                attack_span: tuple | None = None, meter: str | None = None):
+                attack_span: tuple | None = None, meters: set | None = None):
     """Alerts in the injected run that the clean run of the same window does not have.
 
     Time-aware diff (was: "(asset, rule) pair absent from clean", which masked an
     injected detection whenever the same asset+rule already alerted anywhere in
     the 7-21 day window). An injected alert is NEW when either
       - its [t_start, t_end] overlaps the attack span [start, start+hours), or
-      - it starts after the injection start and is on the injected meter itself
+      - it starts after the injection start and is on an attacked meter itself
     AND no clean-run alert with the same (asset, rule) overlaps it in time.
     t_start/t_end are used (Timestamps; start_idx/end_idx are window-local).
     With attack_span=None (clean probe) every alert is a candidate, so a clean
@@ -763,7 +922,7 @@ def _new_alerts(det_i, w0: int, w1: int, use_iforest: bool,
         a0, a1 = pd.Timestamp(rec.t_start), pd.Timestamp(rec.t_end)
         if ts is not None:
             overlaps = a0 < te and a1 > ts
-            own_later = rec.asset == meter and a0 > ts
+            own_later = rec.asset in (meters or ()) and a0 > ts
             if not (overlaps or own_later):
                 continue
         if len(cal):
@@ -786,8 +945,10 @@ def _result(new: pd.DataFrame, meta: dict, D_rep: Data, j: int, w0: int, w1: int
     t0 = time.perf_counter()
     if _conf_table is not None and len(new):
         new = calibrate.apply(new, _conf_table)   # measured per-rule confidence, not the prior
+        if _conformal is not None:
+            new = calibrate.apply_conformal(new, _conf_table, _conformal)   # A4 'I don't know'
     alerts = [_alert_dict(rec) for rec in new.to_dict("records")]
-    routing = _route_all(alerts)
+    routing = _route_all(alerts, _feeder_sizes(D))
     runtime = time.perf_counter() - t0
     meta = dict(meta)
     meta["runtime_seconds"] = round(runtime, 3)
@@ -804,7 +965,9 @@ _ALERT_EXTRA = ("max_abs_voltage_resid_v", "max_abs_identity_resid", "voltage_sl
                 "iforest_score", "pv_ratio_to_peers", "pv_ratio_change_1d", "gap_kw",
                 "suspects", "oil_resid_c", "load_pu_max", "top_oil_estimate_c",
                 "linked_rule_alert", "shap", "shap_top", "pv_status", "pv_resolved_at",
-                "network_reference", "network_moved", "network_peers")
+                "network_reference", "network_moved", "network_peers",
+                "replayed_meter", "replay_lag_days", "replay_start",   # B6 evidence
+                "prediction_set", "uncertain")                           # A4 conformal set
 
 
 def _alert_dict(rec: dict) -> dict:
@@ -814,58 +977,89 @@ def _alert_dict(rec: dict) -> dict:
             "confidence", "confidence_hand_set", "neighbors_affected",
             "t_start", "t_end", "detected_at")}
     out["rules_fired"] = rules
-    out["novelty"] = 0.0          # no Isolation Forest in the Arena -> no novelty score
+    out["novelty"] = None         # not computed: the Isolation Forest is off in the Arena
     # no second independent detector exists yet: a single-rule alert is not a
     # disagreement, so detectors_agree stays True (False would force T3 "detectors disagree")
     out["detectors_agree"] = True
     for k in _ALERT_EXTRA:
         v = rec.get(k)
-        if v is not None and not (isinstance(v, float) and np.isnan(v)):
-            out[k] = _jsonable(v)
+        if v is None or v is pd.NaT or (np.isscalar(v) and not isinstance(v, str) and pd.isna(v)):
+            continue                                  # absent: no key (not a silent 0)
+        out[k] = int(v) if k == "replay_lag_days" else _jsonable(v)
     return out
 
 
-def _route_all(alerts: list) -> list:
+def _route_all(alerts: list, feeder_sizes: dict) -> list:
+    """Tier per alert. Each alert reaches the router as the dashboard's route_once sends it:
+    incidents.alert_record -> Event.from_verdict, meters_on_feeder = meters on its feeder."""
     if not alerts:
         return []
     try:
-        router, inst = _get_router()
+        router, incidents, inst = _new_router()
     except Exception as exc:  # routing is best-effort; never block the demo
         return [{"alert_id": a["alert_id"], "tier": None, "rule": None,
                  "error": f"router unavailable: {exc}"} for a in alerts]
     out = []
     for a in alerts:
-        ev = router.Event(
-            event_id=str(a["alert_id"]), category=str(a["verdict"]),
-            subtype=str(a.get("subtype") or ""), confidence=float(a.get("confidence") or 0.0),
-            novelty=0.0, detectors_agree=bool(a.get("detectors_agree", True)),
-            reasons=[f"rules_fired: {', '.join(a.get('rules_fired') or [])}"])
         try:
+            ev, defaulted = _event(router, incidents, a, feeder_sizes)
             d = inst.route(ev, data_window={"assets": [str(a["asset"])],
                                             "start": a.get("t_start"), "end": a.get("t_end")})
             out.append({"alert_id": a["alert_id"], "tier": d.tier, "rule": d.rule,
                         "tier_description": router.TIERS.get(d.tier, ""),
-                        "latency_ms": round(d.latency_ms, 3)})
+                        "latency_ms": round(d.latency_ms, 3),
+                        "router_inputs": {"correlated_meters": ev.correlated_meters,
+                                          "confidence": ev.confidence, "uncertain": ev.uncertain,
+                                          "novelty": ev.novelty, "detectors_agree": ev.detectors_agree},
+                        "inputs_defaulted": defaulted})
         except Exception as exc:
             out.append({"alert_id": a["alert_id"], "tier": None, "rule": None,
                         "error": str(exc)})
     return out
 
 
-def _get_router():
-    """(router module, Router instance) - escalation/ is a sys.path dir, not a package."""
-    global _router
-    if _router is None:
-        root = Path(__file__).resolve().parents[2]
-        esc = root / "escalation"
-        if str(esc) not in sys.path:
-            sys.path.insert(0, str(esc))
-        import router  # top-level module: escalation/ is not a package
-        from .provenance import detector_version
-        inst = router.Router(esc / "policy.yaml", db_path=":memory:",
-                             versions={"detector_version": detector_version()})
-        _router = (router, inst)
-    return _router
+# Router inputs the Arena cannot fill: Event.from_verdict keeps its default for each, and
+# every routing entry lists them under "inputs_defaulted" so no default is silent.
+ROUTER_INPUT_DEFAULTS = {
+    "novelty": "no novelty score: the Isolation Forest is off in the Arena",
+    "proposed_action": "no action proposer exists (default flag_reading)",
+    "detectors_agree": "no second independent detector exists yet (default True)",
+}
+
+
+def _feeder_sizes(D: Data) -> dict:
+    """{'F1': 24, ...}: meters per feeder label, as route_once counts them in meters.csv."""
+    return {f"F{k + 1}": int((D.feeder == k).sum()) for k in np.unique(D.feeder)}
+
+
+def _event(router, incidents, a: dict, sizes: dict):
+    """(Event, inputs_defaulted) for one Arena alert."""
+    row = pd.Series({**a, "neighbors_affected": np.nan if a.get("neighbors_affected") is None
+                     else a["neighbors_affected"]})
+    n_feeder = sizes.get(str(a.get("feeder")), 0)
+    ev = router.Event.from_verdict(incidents.alert_record(row), meters_on_feeder=n_feeder,
+                                   reasons=[f"rules_fired: {', '.join(a.get('rules_fired') or [])}"])
+    defaulted = sorted(ROUTER_INPUT_DEFAULTS)
+    if "uncertain" not in a:
+        defaulted.append("uncertain")            # no conformal table loaded
+    if a.get("neighbors_affected") is None or n_feeder == 0:
+        defaulted.append("correlated_meters")    # = number of assets (1)
+    return ev, defaulted
+
+
+def _new_router():
+    """(router module, incidents module, Router) - a new Router with an in-memory decision
+    log per call, so the circuit breaker only sees one inject's alerts, as a site seeing one
+    attack would. escalation/ is a sys.path dir, not a package."""
+    esc = Path(__file__).resolve().parents[2] / "escalation"
+    if str(esc) not in sys.path:
+        sys.path.insert(0, str(esc))
+    import incidents  # top-level modules: escalation/ is not a package
+    import router
+    from .provenance import detector_version
+    inst = router.Router(esc / "policy.yaml", db_path=":memory:",
+                         versions={"detector_version": detector_version()})
+    return router, incidents, inst
 
 
 def _series(kind: str, meter_id: str, w0: int, w1: int, D: Data, j: int | None = None) -> dict | None:

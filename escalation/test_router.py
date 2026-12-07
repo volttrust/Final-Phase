@@ -27,6 +27,7 @@ def r():
     (Event("f7", "data_quality", "under_reporting", 0.99), "T3"),
     (Event("f8", "data_quality", "over_reporting", 0.95), "T1"),
     (Event("g", "data_quality", "falsified", 0.99), "T3"),
+    (Event("g2", "data_quality", "replayed", 0.99), "T3"),   # B6: a replayed feed is an accusation
     (Event("h", "data_quality", "x", 0.99, novelty=0.9), "T3"),
     (Event("i", "data_quality", "x", 0.99, detectors_agree=False), "T3"),
     (Event("j", "grid_event", "outage", 0.99, proposed_action="load_shedding"), "T3"),

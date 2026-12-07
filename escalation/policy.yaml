@@ -1,10 +1,10 @@
 # VoltTrust escalation policy. Every decision log entry records `version`.
-version: "0.1.5"                    # 0.1.5: timeouts, undo window and breaker enforced (A2)
+version: "0.1.6"                    # 0.1.6: 'replayed' (B6) is accusatory, like falsified; 0.1.5: timeouts, undo window and breaker enforced (A2)
 scope: smart-metered-neighborhood
 
 hard_triggers:
   physical_actions: [isolate_section, load_shedding, der_curtailment]
-  accusatory_classes: [falsified, tampering, theft, under_reporting]   # under_reporting = bypass-theft signature
+  accusatory_classes: [falsified, replayed, tampering, theft, under_reporting]   # under_reporting = bypass-theft signature
   always_human_subtypes: [energy_gap, pv_aging_inspect]   # never automatic, whatever the confidence
   novelty_threshold: 0.8            # autoencoder novelty score in [0,1]
   correlated_meters: 5              # anomalies at >= N meters in window -> human

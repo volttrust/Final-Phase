@@ -462,6 +462,19 @@ explain:
     check:
       en: "Data path security; inspector visit."
       fr: "Sécurité de la chaîne de données ; visite d'un contrôleur."
+  replayed:
+    headline:
+      en: "Meter {replayed_meter} is sending old readings again, {band} confidence ({conf}%)."
+      fr: "Le compteur {replayed_meter} renvoie d'anciennes mesures, confiance {band} ({conf} %)."
+    saw:
+      en: "Since {replay_start} it reports, value for value, what it reported {replay_lag} days earlier."
+      fr: "Depuis {replay_start}, il transmet, valeur pour valeur, ce qu'il avait transmis {replay_lag} jours plus tôt."
+    why:
+      en: "Real readings never repeat an earlier day to the last digit. This points to a copied data feed; it is a lead to check, not proof."
+      fr: "De vraies mesures ne répètent jamais une journée passée au chiffre près. Cela indique un flux de données copié ; c'est une piste à vérifier, pas une preuve."
+    check:
+      en: "Data path security; inspector visit."
+      fr: "Sécurité de la chaîne de données ; visite d'un contrôleur."
   energy_gap:
     headline:
       en: "Energy missing on {feeder} phase {phase}, {band} confidence ({conf}%)."

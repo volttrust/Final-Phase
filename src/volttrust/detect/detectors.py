@@ -118,6 +118,12 @@ class Params:
     overload_oil_c: float = 105.0  # alarm: estimated top oil above this
     suspects_fallback: bool = True  # fill the list of homes to check with weaker evidence, marked as such
     gap: int = 2                   # merge flags separated by <= gap intervals
+    # replay naming (B6): a meter whose full reading equals its own reading exactly d whole days
+    # earlier, interval after interval. Clean train/val months never repeat a changing reading for
+    # more than 1 interval (both seeds), so 4 in a row (1 h) is far from chance.
+    replay_min_matches: int = 4    # changing readings identical to d days before, no mismatch between
+    replay_max_days: int = 7       # lags checked: 1..7 whole days
+    replay_lookback: int = 96      # an episode that ended up to 1 day before an alert still names it
 
 
 def _forward_fill_run(x: np.ndarray, n: int) -> np.ndarray:
@@ -671,6 +677,104 @@ def _name_voltage_subtypes(al: pd.DataFrame, D: Data, R: Residuals, P: Params,
         open_name[j], last_end[j] = name, int(al.at[i, "end_idx"])
 
 
+REPLAY_CHANNELS = ("voltage_v", "voltage_min_v", "voltage_max_v", "current_a", "active_power_kw",
+                   "reactive_power_kvar", "power_factor")
+# alerts with their own independent evidence keep their name
+REPLAY_KEEP_RULES = ("tamper_alarm", "dropout", "stuck")
+
+
+def replay_episodes(D: Data, P: Params) -> list[dict]:
+    """Runs where a meter reports, value for value, what it reported d whole days earlier.
+
+    Per meter and lag L = 96 d (d = 1..replay_max_days), each interval is
+      +  a changing match: all REPLAY_CHANNELS reported, equal to t - L, and not all equal to t - 1
+         (a frozen reading is 'stuck', not a replay);
+      -  a break: both reported and different;
+      0  neutral: a reading missing on either side, or a frozen match.
+    An episode is flagged at the interval where its count of changing matches since the last
+    break reaches replay_min_matches, and runs until the next break. Causal: interval t uses
+    readings up to t only. Returns dicts: meter (index), lag_days, first, flag, end (exclusive).
+    """
+    X = np.stack([D.m[c] for c in REPLAY_CHANNELS], -1)          # (T, H, C)
+    T, H = X.shape[:2]
+    fin = np.isfinite(X).all(-1)
+    frozen = np.zeros((T, H), bool)
+    frozen[1:] = fin[1:] & fin[:-1] & (X[1:] == X[:-1]).all(-1)
+    rows = np.arange(T)[:, None]
+    eps = []
+    for d in range(1, P.replay_max_days + 1):
+        L = 96 * d
+        if L >= T:
+            break
+        ok = np.zeros((T, H), bool)
+        eq = np.zeros((T, H), bool)
+        ok[L:] = fin[L:] & fin[:-L]
+        eq[L:] = ok[L:] & (X[L:] == X[:-L]).all(-1)
+        plus = eq & ~frozen
+        brk = ok & ~eq
+        if not plus.any():
+            continue
+        cum = np.cumsum(plus, 0)
+        last = np.maximum.accumulate(np.where(brk, rows, -1), 0)      # last break at or before t
+        base = np.where(last >= 0, np.take_along_axis(cum, np.clip(last, 0, None), 0), 0)
+        flagged = (cum - base) >= P.replay_min_matches
+        for j in np.flatnonzero(flagged.any(0)):
+            f = flagged[:, j]
+            for s, e in zip(*[np.flatnonzero(np.diff(np.r_[0, f.astype(np.int8), 0]) == v) for v in (1, -1)]):
+                lb = last[s, j]
+                first = lb + 1 + int(np.argmax(plus[lb + 1:s + 1, j]))
+                eps.append({"meter": int(j), "lag_days": d, "first": int(first), "flag": int(s), "end": int(e)})
+    return eps
+
+
+def _name_replays(al: pd.DataFrame, D: Data, P: Params, site) -> pd.DataFrame:
+    """Subtype 'replayed' on data_quality alerts explained by a replay episode (B6).
+
+    An alert on a meter, or a phase / feeder energy-gap alert whose homes include the meter,
+    is renamed when an episode on that meter began no later than the alert's start (within
+    P.gap), was flagged by the alert's detected_idx, and had not ended more than
+    replay_lookback intervals before the alert's start. Only subtype and three evidence
+    columns change; what fires, verdicts, confidences and timing do not.
+    """
+    al["replayed_meter"] = None
+    al["replay_lag_days"] = np.nan
+    al["replay_start"] = pd.NaT
+    eps = replay_episodes(D, P)
+    if not eps:
+        return al
+    batch = int((site.batch_hours if site is not None else 12) * 4)
+    col_of = {m: j for j, m in enumerate(D.meters)}
+    ph_of = np.array([f"F{f + 1}-{'ABC'[p]}" for f, p in zip(D.feeder, D.phase)])
+    fd_of = np.array([f"F{f + 1}" for f in D.feeder])
+    by_meter: dict[int, list] = {}
+    for e in eps:
+        by_meter.setdefault(e["meter"], []).append(e)
+    for i, a in al.iterrows():
+        if a.verdict != "data_quality" or a.rule in REPLAY_KEEP_RULES:
+            continue
+        asset = str(a.asset)
+        if asset in col_of:
+            cand = [col_of[asset]]
+        elif a.rule in PHASE_RULES:
+            cand = list(np.flatnonzero((ph_of == asset) | (fd_of == asset)))
+        else:
+            continue
+        s = int(a.start_idx)
+        det = min(detected_index(a.rule, s, D.T, batch), D.T - 1)
+        # the alert must start after the copied readings began (an alert already open when the
+        # replay started has another cause), and the episode must be flagged by detected_idx
+        hits = [e for j in cand for e in by_meter.get(j, [])
+                if e["first"] - P.gap <= s and e["flag"] <= det and e["end"] > s - P.replay_lookback]
+        if not hits:
+            continue
+        e = min(hits, key=lambda x: (x["flag"], x["meter"]))
+        al.at[i, "subtype"] = "replayed"
+        al.at[i, "replayed_meter"] = D.meters[e["meter"]]
+        al.at[i, "replay_lag_days"] = e["lag_days"]
+        al.at[i, "replay_start"] = D.idx[e["first"]]
+    return al
+
+
 def detect(D: Data, R: Residuals, P: Params | None = None, use_iforest: bool = True) -> Detection:
     with warnings.catch_warnings():
         # empty windows (nights, lost batches) are expected and give NaN, which every rule treats as "no flag"
@@ -810,6 +914,8 @@ def _detect(D: Data, R: Residuals, P: Params, use_iforest: bool) -> Detection:
         # (a step stays flat -> bias; a ramp keeps rising -> drift)
         if (al.rule == "voltage_offset").any():
             _name_voltage_subtypes(al, D, R, P, mf, ev, site)
+        # a meter repeating an earlier day value for value: 'replayed' (B6, label only)
+        al = _name_replays(al, D, P, site)
         al = _panel_dust_or_aging(al, ev, D, P)
         # when the alert reaches a person: at once for pushed alarms, else at the next profile batch.
         # Without a substation reading an outage is pushed by the homes' power-cut alarms.
