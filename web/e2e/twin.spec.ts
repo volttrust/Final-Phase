@@ -24,7 +24,8 @@ async function skipIntro(page: Page) {
   const label = page.getByText(INTRO)
   if (await label.isVisible()) {
     await page.keyboard.press('Escape')
-    await expect(label).toBeHidden()
+    // the first frames compile every shader and light the sky; in software WebGL that blocks for seconds
+    await expect(label).toBeHidden({ timeout: 20_000 })
   }
 }
 
@@ -46,7 +47,7 @@ test('overview → solar card → collusion → approve → minimise spreads the
   await page.goto('/')
   await skipIntro(page)
   await page.screenshot({ path: `test-results/overview-${test.info().project.name}.png` })
-  await page.getByRole('button', { name: new RegExp(n1.label) }).click()
+  await page.getByRole('button', { name: new RegExp(`^${n1.label}`) }).click()
 
   await openHome(page, solarHome!.meterId)
   await expect(page.getByText(`Rooftop solar · ${solarHome!.pvKwp.toFixed(1)} kWp`)).toBeVisible()
@@ -76,7 +77,7 @@ test('approving a grid event confirms no attack and sends no pattern', async ({ 
   await page.goto('/')
   await skipIntro(page)
   await expect(page).toHaveTitle('VoltTrust twin')
-  await page.getByRole('button', { name: new RegExp(n1.label) }).click()
+  await page.getByRole('button', { name: new RegExp(`^${n1.label}`) }).click()
   await openHome(page, gridStep!.meter)
   await injectAndWait(page, /^Supply step/, headlineOf(gridStep!.file))
   await expect(page.getByText(/readings? to check/)).toHaveCount(0)
@@ -86,7 +87,7 @@ test('approving a grid event confirms no attack and sends no pattern', async ({ 
   await page.keyboard.press('Escape')
 
   await page.getByRole('button', { name: 'Minimise' }).click()
-  await expect(page.getByRole('button', { name: new RegExp(n1.label) })).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp(`^${n1.label}`) })).toBeVisible()
   await expect(page.getByRole('button', { name: /Attack confirmed|Watching/ })).toHaveCount(0)
 })
 
@@ -94,7 +95,7 @@ test('truth view shows the simulator value; stage mode enlarges text', async ({ 
   test.skip(!bias, 'neighborhood 1 has no bias run in the fixtures')
   await page.goto('/')
   await skipIntro(page)
-  await page.getByRole('button', { name: new RegExp(n1.label) }).click()
+  await page.getByRole('button', { name: new RegExp(`^${n1.label}`) }).click()
   await openHome(page, bias!.meter)
   await injectAndWait(page, /^Bias/, headlineOf(bias!.file))
   await page.getByRole('switch', { name: 'Show the truth' }).click()
@@ -107,7 +108,7 @@ test('truth view shows the simulator value; stage mode enlarges text', async ({ 
 test('keyboard only: expand, find a home, read its card', async ({ page }) => {
   await page.goto('/')
   await skipIntro(page)
-  await page.getByRole('button', { name: new RegExp(n1.label) }).focus()
+  await page.getByRole('button', { name: new RegExp(`^${n1.label}`) }).focus()
   await page.keyboard.press('Enter')
   await page.getByPlaceholder('Find a home').focus()
   await page.keyboard.type(n1.homes[0].meterId)
@@ -124,11 +125,11 @@ test('reduced motion still completes the path', async ({ browser }) => {
   await page.goto('/')
   await expect(page.getByText('VoltTrust twin')).toBeVisible()
   await expect(page.getByText(INTRO)).toBeHidden() // reduced motion never plays the intro
-  await page.getByRole('button', { name: new RegExp(n1.label) }).click()
+  await page.getByRole('button', { name: new RegExp(`^${n1.label}`) }).click()
   await openHome(page, bias!.meter)
   await injectAndWait(page, /^Bias/, headlineOf(bias!.file), { pause: false })
   await page.getByRole('button', { name: 'Minimise' }).click()
-  await expect(page.getByRole('button', { name: new RegExp(n1.label) })).toBeVisible()
+  await expect(page.getByRole('button', { name: new RegExp(`^${n1.label}`) })).toBeVisible()
   await context.close()
 })
 
@@ -147,7 +148,7 @@ test('upstream event lights every neighborhood', async ({ page }) => {
 test('the vote: alone blames honest homes, asking the neighbors catches the liars', async ({ page }) => {
   await page.goto('/')
   await skipIntro(page)
-  await page.getByRole('button', { name: new RegExp(n1.label) }).click()
+  await page.getByRole('button', { name: new RegExp(`^${n1.label}`) }).click()
   await page.getByRole('button', { name: 'Show what Neighborhood 1 decides alone' }).click()
   await expect(page.getByText(headlineOf('runs/n1/vote_alone.json')).first()).toBeVisible({ timeout: 30_000 })
   await page.getByRole('button', { name: 'Ask the other neighborhoods' }).click()
@@ -157,13 +158,41 @@ test('the vote: alone blames honest homes, asking the neighbors catches the liar
   })
 })
 
-test('the map intro shows the label, any key skips it, Map replays it', async ({ page }) => {
+test('the globe waits for a click, flies to the twin; Map replays it and Escape skips', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText(INTRO)).toBeVisible()
-  await page.keyboard.press('Space')
-  await expect(page.getByText(INTRO)).toBeHidden()
+  await expect(page.getByText('Can you trust what the meter says?')).toBeVisible()
+  await expect(
+    page.getByText('144 smart meters in 3 simulated neighborhoods', { exact: false }),
+  ).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(page.getByText(INTRO)).toBeVisible() // nothing moves on its own
+  await page.mouse.click(960, 500)
+  await expect(page.getByText(INTRO)).toBeHidden({ timeout: 30_000 }) // the fly-in hands over to the twin
+  await expect(page.getByText('Can you trust what the meter says?')).toBeHidden()
   await page.getByRole('button', { name: 'Map' }).click()
   await expect(page.getByText(INTRO)).toBeVisible()
-  await page.keyboard.press('Space') // the Map button must not keep focus and replay the intro
-  await expect(page.getByText(INTRO)).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText(INTRO)).toBeHidden({ timeout: 20_000 })
+})
+
+test('opening and switching neighborhoods never slides the page sideways', async ({ page }) => {
+  await page.goto('/')
+  await skipIntro(page)
+  // the panel's home list scrolls its first row into view while the panel is still off-screen
+  await page.evaluate(() => {
+    const w = window as unknown as { maxScroll: number }
+    w.maxScroll = 0
+    const main = document.querySelector('main')!
+    const watch = () => {
+      w.maxScroll = Math.max(w.maxScroll, main.scrollLeft, document.scrollingElement?.scrollLeft ?? 0)
+      requestAnimationFrame(watch)
+    }
+    watch()
+  })
+  await page.getByRole('button', { name: new RegExp(`^${n1.label}`) }).click()
+  await expect(page.getByPlaceholder('Find a home')).toBeVisible()
+  await page.getByRole('button', { name: neighborhoods[1].label, exact: true }).click()
+  await page.waitForTimeout(600)
+  expect(await page.evaluate(() => (window as unknown as { maxScroll: number }).maxScroll)).toBe(0)
 })

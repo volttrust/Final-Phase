@@ -129,11 +129,17 @@ export interface Witness {
   [peer: string]: (number | null)[] | string[]
 }
 
-/** Tunisia's governorates for the map intro, projected to a plane (about 1000 units tall). */
-export interface TunisiaMap {
-  governorates: { name: string; iso: string; rings: [number, number][][] }[]
-  tunis: [number, number]
-  source: string
+/** Real Tunis streets and water around the districts (OpenStreetMap), in world units. */
+export interface TunisStreets {
+  roads: { w: number; pts: [number, number][] }[]
+  water: [number, number][][]
+  attribution: string
+}
+
+/** Real central-Tunis footprints around the districts (OpenStreetMap), in world units. */
+export interface TunisCity {
+  buildings: { h: number; ring: [number, number][] }[]
+  attribution: string
 }
 
 export interface UpstreamResult {

@@ -65,8 +65,20 @@ export const S = {
   },
   intro: {
     label: 'Simulated neighborhoods, placed near Tunis',
-    skip: 'Press any key or click to skip',
+    skip: 'Click or scroll to fly to Tunis · Esc to skip',
     map: 'Map',
+    credit: 'Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), contains modified Copernicus Sentinel data',
+    kicker: 'VoltTrust · Phase 2 · Digital twin',
+    headline: 'Can you trust what the meter says?',
+    lede: (meters: number, neighborhoods: number) =>
+      `${meters} smart meters in ${neighborhoods} simulated neighborhoods near Tunis. Some of them lie. Watch the grid catch them.`,
+    target: 'Target · Tunis',
+    stats: {
+      neighborhoods: 'Neighborhoods',
+      meters: 'Meters',
+      solar: 'Solar homes',
+      alerts: 'Alerts to review',
+    },
   },
   vote: {
     title: 'Five meters lie together',

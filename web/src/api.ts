@@ -1,5 +1,5 @@
 import { S } from './strings.en'
-import type { Neighborhood, Run, TunisiaMap, UpstreamEvent } from './types'
+import type { Neighborhood, Run, TunisCity, TunisStreets, UpstreamEvent } from './types'
 
 const BASE = `${import.meta.env.BASE_URL}fixtures/`
 
@@ -52,10 +52,18 @@ export async function getUpstreamEvent(): Promise<UpstreamEvent | null> {
   return parse<UpstreamEvent>(res, file)
 }
 
-/** null when the map was never exported: the app then starts without the intro. */
-export async function getTunisiaMap(): Promise<TunisiaMap | null> {
-  const file = 'tunisia.json'
+/** null when the city was never exported: the districts then stand on their own. */
+export async function getTunisCity(): Promise<TunisCity | null> {
+  const file = 'tunis_city.json'
   const res = await fetchFile(file)
   if (res.status === 404 || (res.ok && !isJson(res))) return null
-  return parse<TunisiaMap>(res, file)
+  return parse<TunisCity>(res, file)
+}
+
+/** null when the street map was never exported: the satellite ground then stays under the twin. */
+export async function getTunisStreets(): Promise<TunisStreets | null> {
+  const file = 'tunis_streets.json'
+  const res = await fetchFile(file)
+  if (res.status === 404 || (res.ok && !isJson(res))) return null
+  return parse<TunisStreets>(res, file)
 }

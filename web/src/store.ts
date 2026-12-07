@@ -43,7 +43,10 @@ export interface TwinData {
   patterns: Record<string, PatternState>
   arcs: Arc[]
   vote: VoteStage
-  intro: 'playing' | 'done'
+  /** playing: the globe covers the twin; revealing: it fades out over the live twin; done: gone. */
+  intro: 'playing' | 'revealing' | 'done'
+  /** The camera has finished gliding in from the globe (true when there was no intro). */
+  settled: boolean
 }
 
 export interface TwinActions {
@@ -60,6 +63,8 @@ export interface TwinActions {
   clearArcs: () => void
   showVoteAlone: (nid: string) => void
   skipIntro: () => void
+  revealIntro: () => void
+  settle: () => void
   replayIntro: () => void
   askNeighbors: (nid: string, peerIds: string[], label: string) => void
   reset: (nid: string) => void
@@ -77,6 +82,7 @@ export const initialData: TwinData = {
   arcs: [],
   vote: 'idle',
   intro: REDUCED_MOTION ? 'done' : 'playing',
+  settled: REDUCED_MOTION,
 }
 
 const decisionKey = (nid: string, runId: string) => `${nid}/${runId}`
@@ -143,6 +149,10 @@ export const useTwin = create<TwinData & TwinActions>()((set, get) => ({
   },
 
   skipIntro: () => set({ intro: 'done' }),
+
+  settle: () => set({ settled: true }),
+
+  revealIntro: () => set({ intro: 'revealing', settled: false }),
 
   replayIntro: () => {
     if (!REDUCED_MOTION) set({ intro: 'playing', view: { kind: 'overview' } })

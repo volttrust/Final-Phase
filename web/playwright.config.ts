@@ -4,7 +4,13 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: 'e2e',
   timeout: 90_000,
-  use: { baseURL: 'http://localhost:4183', trace: 'retain-on-failure' },
+  use: {
+    baseURL: 'http://localhost:4183',
+    trace: 'retain-on-failure',
+    // render on the real GPU when there is one (software WebGL is 5-10x slower and makes timings flaky);
+    // without a GPU, Chromium falls back to software rendering as before
+    launchOptions: { args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=default'] },
+  },
   webServer: {
     command: 'npm run build && npm run preview -- --port 4183 --strictPort',
     url: 'http://localhost:4183',

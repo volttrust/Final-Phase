@@ -120,6 +120,15 @@ describe('vote arcs', () => {
   })
 })
 
+describe('the globe intro', () => {
+  it('reveals the twin before it is done', () => {
+    st().revealIntro()
+    expect(st().intro).toBe('revealing')
+    st().skipIntro()
+    expect(st().intro).toBe('done')
+  })
+})
+
 describe('the map intro', () => {
   it('plays on load, a skip ends it, Map replays it from the overview', () => {
     expect(st().intro).toBe('playing')

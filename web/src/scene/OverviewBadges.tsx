@@ -6,6 +6,8 @@ import { upstreamLabel } from '../lib/format'
 import { confirmedHere, decisionFor, useTwin, watchingKeys } from '../store'
 import { S, patternLabel } from '../strings.en'
 import type { Neighborhood, Run, UpstreamEvent } from '../types'
+import { MOTION, REDUCED_MOTION } from '../theme'
+import { BOARD } from './boardLayout'
 import { neighborhoodOrigin } from './layout'
 
 const TONE: Record<Tone, string> = {
@@ -20,9 +22,13 @@ interface Props {
   neighborhoods: Neighborhood[]
   runsData: Record<string, Run | null>
   upstream: UpstreamEvent | null
+  /** Off in a neighborhood's own view. They come back once the camera has nearly pulled back out. */
+  shown: boolean
 }
 
-export function OverviewBadges({ neighborhoods, runsData, upstream }: Props) {
+const ARRIVE_MS = MOTION.cameraSeconds * 1000 * 0.8
+
+export function OverviewBadges({ neighborhoods, runsData, upstream, shown }: Props) {
   // fiber connects events after the first commit; an Html mounted before that sees its DOM target
   // change, re-creates its React root mid-render, and the old root's late unmount wipes the badge
   const connected = useThree((s) => Boolean(s.events.connected))
@@ -32,8 +38,21 @@ export function OverviewBadges({ neighborhoods, runsData, upstream }: Props) {
       {neighborhoods.map((nb, i) => {
         const [x, , z] = neighborhoodOrigin(i, neighborhoods.length)
         return (
-          <Html key={nb.id} position={[x, 0, z + 12]} center>
-            <NeighborhoodBadge nb={nb} run={runsData[nb.id] ?? null} upstream={upstream} />
+          <Html key={nb.id} position={[x, BOARD.lift, z + 12]} center>
+            {/* hidden, not just see-through, so a faded badge takes no clicks and leaves the accessibility tree */}
+            <div
+              style={{
+                opacity: shown ? 1 : 0,
+                visibility: shown ? 'visible' : 'hidden',
+                transition: REDUCED_MOTION
+                  ? 'none'
+                  : shown
+                    ? `opacity 300ms ease-out ${ARRIVE_MS}ms`
+                    : 'opacity 150ms ease-in, visibility 0s linear 150ms',
+              }}
+            >
+              <NeighborhoodBadge nb={nb} run={runsData[nb.id] ?? null} upstream={upstream} />
+            </div>
           </Html>
         )
       })}

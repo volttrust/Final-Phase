@@ -10,12 +10,10 @@ export function TopBar({
   neighborhoods,
   upstreamAvailable,
   upstreamError,
-  mapAvailable,
 }: {
   neighborhoods: Neighborhood[]
   upstreamAvailable: boolean
   upstreamError: string | null
-  mapAvailable: boolean
 }) {
   const view = useTwin((s) => s.view)
   const expand = useTwin((s) => s.expand)
@@ -78,7 +76,7 @@ export function TopBar({
         </>
       )}
       <div className="ml-auto flex items-center gap-5">
-        {mapAvailable && !REDUCED_MOTION && view.kind === 'overview' && !asking && (
+        {!REDUCED_MOTION && view.kind === 'overview' && !asking && (
           <Button
             size="sm"
             variant="ghost"

@@ -5,6 +5,7 @@ import { Html, QuadraticBezierLine } from '@react-three/drei'
 import type { Arc } from '../store'
 import { COLORS, MOTION, REDUCED_MOTION } from '../theme'
 import type { Neighborhood } from '../types'
+import { BOARD } from './boardLayout'
 import { neighborhoodOrigin } from './layout'
 
 /** A card flies along each arc once, then onDone() clears the arcs. */
@@ -31,9 +32,9 @@ export function PatternArcs({
         const [x0, , z0] = at(a.from)
         const [x1, , z1] = at(to)
         return new THREE.QuadraticBezierCurve3(
-          new THREE.Vector3(x0, 4, z0),
-          new THREE.Vector3((x0 + x1) / 2, 18, (z0 + z1) / 2),
-          new THREE.Vector3(x1, 4, z1),
+          new THREE.Vector3(x0, BOARD.lift + 4, z0),
+          new THREE.Vector3((x0 + x1) / 2, BOARD.lift + 18, (z0 + z1) / 2),
+          new THREE.Vector3(x1, BOARD.lift + 4, z1),
         )
       }),
     )
@@ -41,7 +42,9 @@ export function PatternArcs({
   const labels = useMemo(() => arcs.flatMap((a) => a.to.map(() => a.label)), [arcs])
 
   useFrame((_, dt) => {
-    t.current = REDUCED_MOTION ? 1 : Math.min(1, t.current + dt / MOTION.arcSeconds)
+    // the vote is the moment of the demo: give it time to be read; cap dt so slow frames don't skip it
+    const seconds = arcs.some((a) => a.key === 'vote') ? MOTION.voteArcSeconds : MOTION.arcSeconds
+    t.current = REDUCED_MOTION ? 1 : Math.min(1, t.current + Math.min(dt, 0.1) / seconds)
     curves.forEach((c, i) => cards.current[i]?.position.copy(c.getPoint(t.current)))
     if (t.current >= 1 && !done.current) {
       done.current = true
