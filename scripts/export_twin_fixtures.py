@@ -28,6 +28,7 @@ for _p in (ROOT / "src", ROOT / "app", ROOT / "escalation"):
         sys.path.insert(0, str(_p))
 
 import explain as ex   # noqa: E402  app/explain.py
+import incidents       # noqa: E402  escalation/incidents.py
 import router as esc   # noqa: E402  escalation/router.py
 
 NEIGHBORHOODS = [
@@ -52,7 +53,6 @@ READ_COLS = ["timestamp", "meter_id", "feeder", "phase", "voltage_v", "voltage_m
              "energy_import_kwh", "energy_export_kwh", "pv_power_kw"]
 LANG = "en"
 POLICY = ROOT / "escalation" / "policy.yaml"
-METERS_PER_FEEDER = 24
 
 
 # Phase 1 detector subtypes (src/volttrust/detect/detectors.py) that name an attack, not a grid event or a broken meter
@@ -117,7 +117,7 @@ def load_neighborhood(nb: dict) -> dict:
     data = ex.Data(pd.read_parquet(d / "meters.parquet", columns=READ_COLS),
                    pd.read_parquet(d / "feeder_head.parquet"), pd.read_csv(d / "meters.csv"),
                    pd.read_csv(d / "alarms.csv", parse_dates=["timestamp"]), site)
-    return {"data": data, "alerts": ex.read_alerts(r / "alerts.csv"),
+    return {"data": data, "alerts": ex.with_conformal(ex.read_alerts(r / "alerts.csv"), r / "conformal_sets.csv"),
             "events": pd.read_csv(d / "events.csv", parse_dates=["start", "end"]),
             "true": pd.read_parquet(d / "meters_true.parquet",
                                     columns=["timestamp", "meter_id", *SERIES_KEEP, "pv_power_kw"]),
@@ -177,17 +177,18 @@ def pick_event(events: pd.DataFrame, alerts: pd.DataFrame, anomaly_type: str) ->
     return None
 
 
-def route(alerts: list[dict]) -> list[dict]:
-    """Tier per alert, built the way the Phase 1 operator dashboard builds it. A fresh router per run, so
-    the automation circuit breaker of one run never carries into the next."""
+def route(rows: pd.DataFrame, meters: pd.DataFrame) -> list[dict]:
+    """Tier per alert, each sent to the router as the operator dashboard sends it (incidents.alert_record ->
+    Event.from_verdict, meters_on_feeder = meters on the alert's feeder). A fresh router per run, so the
+    automation circuit breaker of one run never carries into the next."""
     r = esc.Router(POLICY, ":memory:")
+    n_feeder = meters.feeder.value_counts().to_dict()
+    rows = rows.assign(neighbors_affected=pd.to_numeric(rows.neighbors_affected, errors="coerce"))
     out = []
-    for a in alerts:
-        rec = {"event_id": a["alert_id"], "verdict": a["verdict"], "subtype": a["subtype"],
-               "confidence": a["confidence"], "assets": [a["asset"]],
-               "evidence": {"neighbors_affected": a["neighbors_affected"]}}
-        d = r.route(esc.Event.from_verdict(rec, meters_on_feeder=METERS_PER_FEEDER))
-        out.append({"alert_id": a["alert_id"], "tier": d.tier, "rule": d.rule,
+    for _, a in rows.iterrows():
+        ev = esc.Event.from_verdict(incidents.alert_record(a), meters_on_feeder=int(n_feeder.get(a.feeder, 0)))
+        d = r.route(ev)
+        out.append({"alert_id": str(a.alert_id), "tier": d.tier, "rule": d.rule,
                     "tier_description": esc.TIERS.get(d.tier, "")})
     return out
 
@@ -213,7 +214,7 @@ def run_document(ev: pd.Series, nbd: dict, templates: dict) -> dict:
                      "size": size, "unit": unit,
                      "start": str(ev.start), "hours": min(hours, CAP_HOURS), "durationHours": round(hours, 1),
                      "window_start": str(idx[0]), "window_end": str(idx[-1]), "recorded": True},
-            "alerts": alerts, "routing": route(alerts),
+            "alerts": alerts, "routing": route(rows, nbd["data"].meters),
             "true_series": series_for(in_window(tr).set_index("timestamp"), idx),
             "reported_series": series_for(in_window(rd).set_index("timestamp"), idx),
             "cleaned_series": None,
@@ -301,7 +302,8 @@ def export_upstream(moment: pd.Timestamp, templates: dict) -> dict:
         for _, r in rows.iterrows():
             e = ex.explain(r, nbd["data"], LANG, templates, al)
             expl[str(r.alert_id)] = {k: e[k] for k in ("headline", "saw", "why", "check")} | {"notes": e["notes"]}
-        doc["neighborhoods"][nb["id"]] = {"alerts": alerts, "routing": route(alerts), "explanations": expl}
+        doc["neighborhoods"][nb["id"]] = {"alerts": alerts, "routing": route(rows, nbd["data"].meters),
+                                          "explanations": expl}
         print(f"{nb['id']} upstream: {len(alerts)} alerts, verdicts {sorted({a['verdict'] for a in alerts})}")
     return doc
 
@@ -336,7 +338,7 @@ def arena_run_document(res: dict, liars: list[str], head: str, nbd: dict, templa
             "size": VOTE["offset_v"], "unit": "V", "start": m["start"], "hours": VOTE["hours"],
             "durationHours": VOTE["hours"], "window_start": m["window_start"], "window_end": m["window_end"],
             "recorded": True, "head": head}
-    return {"meta": meta, "alerts": alerts, "routing": route(alerts),
+    return {"meta": meta, "alerts": alerts, "routing": route(al, nbd["data"].meters),
             "true_series": res["true_series"], "reported_series": res["reported_series"],
             "cleaned_series": None, "explanations": expl, "evidence": evid,
             "pattern": pattern_of("coordinated_fdi", VOTE["hours"], alerts)}
