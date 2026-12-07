@@ -48,6 +48,21 @@ def read_alerts(path: str | Path) -> pd.DataFrame:
     return al
 
 
+def with_conformal(al: pd.DataFrame, path: str | Path) -> pd.DataFrame:
+    """A4: add prediction_set (list) and uncertain (bool) from scripts/conformal_report.py's output.
+    Without the file every alert keeps its single verdict and uncertain=False."""
+    path = Path(path)
+    if path.exists():
+        cs = pd.read_csv(path, dtype={"prediction_set": str})
+        al = al.drop(columns=["prediction_set", "uncertain"], errors="ignore").merge(cs, on="alert_id", how="left")
+    else:
+        al = al.assign(prediction_set=None, uncertain=False)
+    al["prediction_set"] = [s.split(";") if isinstance(s, str) and s else [v]
+                            for s, v in zip(al.prediction_set, al.verdict)]
+    al["uncertain"] = al.uncertain.fillna(False).astype(str).str.lower().isin(["true", "1"])
+    return al
+
+
 def template_key(a: pd.Series) -> str:
     """Which explanation an alert gets."""
     if a.subtype == "energy_gap":
@@ -159,6 +174,10 @@ def facts(a: pd.Series, d: Data, lang: str, T: dict, linked: pd.Series | None = 
         "oil": _num(a.get("oil_resid_c"), 1, lang) if pd.notna(a.get("oil_resid_c", np.nan)) else None,
         "batch_time": a.detected_at.strftime("%Y-%m-%d %H:%M") if pd.notna(a.get("detected_at")) else na,
         "rules": ", ".join(a.rules_fired) if isinstance(a.rules_fired, list) else str(a.rule),
+        "replayed_meter": a.get("replayed_meter") if isinstance(a.get("replayed_meter"), str) else a.asset,
+        "replay_lag": (str(int(a.replay_lag_days)) if pd.notna(a.get("replay_lag_days", np.nan)) else None),
+        "replay_start": (pd.Timestamp(a.replay_start).strftime("%Y-%m-%d %H:%M")
+                         if pd.notna(a.get("replay_start", pd.NaT)) else None),
     }
     out = {k: (na if v is None else v) for k, v in out.items()}
     # homes to check (energy gaps): ranked, never a single culprit
@@ -217,6 +236,13 @@ def linked_rule_alert(a: pd.Series, alerts: pd.DataFrame) -> pd.Series | None:
     return o.iloc[0] if len(o) else None
 
 
+def network_note(a: pd.Series, lang: str, T: dict) -> str | None:
+    """The other neighborhoods' witness, when it is what judged this alert."""
+    if a.get("network_reference") != "network" or a.get("network_moved") in (True, "True"):
+        return None
+    return _fill(T["notes"]["network_witness"][lang], {"peers": int(a.get("network_peers", 0))})
+
+
 def explain(a: pd.Series, d: Data, lang: str, T: dict, alerts: pd.DataFrame | None = None) -> dict:
     """Four lines (headline, saw, why, check) plus any data-limit notes."""
     link = linked_rule_alert(a, alerts) if alerts is not None else None
@@ -233,10 +259,13 @@ def explain(a: pd.Series, d: Data, lang: str, T: dict, alerts: pd.DataFrame | No
         src = d.meters.set_index("meter_id").get("pv_source")
         if src is not None and src.get(a.asset) == "estimated":
             notes.append(T["notes"]["estimated_solar"][lang])
-    if site.get("head_meter") == "none" and a.rule in PHASE_RULES:
+    if site.get("head_meter") in ("none", "network") and a.rule in PHASE_RULES:
         notes.append(T["notes"]["no_head"][lang])
     if site.get("phase_source") == "inferred" and str(a.asset).startswith("M"):
         notes.append(T["notes"]["phase_unknown"][lang])
+    note = network_note(a, lang, T)
+    if note:
+        notes.append(note)
     out["notes"] = notes
     return out
 

@@ -1,0 +1,81 @@
+{
+ "method": "split conformal, one threshold per deciding rule (Mondrian); score = 1 - p(true verdict)",
+ "alpha": 0.1,
+ "target_coverage": 0.9,
+ "window": "val",
+ "min_group": 20,
+ "calibration_alerts": 559,
+ "alerts_per_rule": {
+  "dropout": 105,
+  "head_outage": 66,
+  "iforest": 65,
+  "power_identity": 55,
+  "balance_gap_phase_slow": 47,
+  "voltage_offset": 40,
+  "group_voltage_drop": 35,
+  "power_identity_persist": 21,
+  "pv_underperform": 19,
+  "head_sag": 18,
+  "head_mv_step": 16,
+  "balance_gap_phase": 16,
+  "register_jump": 12,
+  "voltage_spike": 11,
+  "stuck": 8,
+  "head_phase_loss": 7,
+  "head_frequency": 6,
+  "pv_over_report": 4,
+  "group_voltage_rise": 3,
+  "pv_inverter_trip": 2,
+  "pv_reading_stuck": 2,
+  "night_leakage": 1
+ },
+ "thresholds": {
+  "balance_gap_phase_slow": 0.146,
+  "dropout": 0.03,
+  "group_voltage_drop": 0.677696,
+  "head_outage": 0.912,
+  "iforest": 0.256,
+  "power_identity": 0.065,
+  "power_identity_persist": 0.03,
+  "voltage_offset": 0.164,
+  "_pooled": 0.446
+ },
+ "mistakes": {
+  "balance_gap_phase": {},
+  "balance_gap_phase_slow": {},
+  "dropout": {},
+  "group_voltage_drop": {
+   "data_quality": 8
+  },
+  "group_voltage_rise": {
+   "equipment_fault": 1
+  },
+  "head_frequency": {},
+  "head_mv_step": {
+   "data_quality": 4
+  },
+  "head_outage": {
+   "data_quality": 7
+  },
+  "head_phase_loss": {},
+  "head_sag": {},
+  "iforest": {
+   "equipment_fault": 1
+  },
+  "night_leakage": {},
+  "power_identity": {},
+  "power_identity_persist": {},
+  "pv_inverter_trip": {},
+  "pv_over_report": {},
+  "pv_reading_stuck": {},
+  "pv_underperform": {
+   "data_quality": 1
+  },
+  "register_jump": {},
+  "stuck": {},
+  "voltage_offset": {
+   "equipment_fault": 1
+  },
+  "voltage_spike": {}
+ }
+}

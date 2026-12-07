@@ -92,6 +92,14 @@ class SimConfig:
     meter_models: dict = field(default_factory=lambda: {"MA-100": 0.4, "MB-200": 0.35, "MC-300": 0.25})
     drift_prone_model: str = "MB-200"
     drift_prone_share: float = 0.7
+    # One extra supply step at a chosen time, for the digital twin's upstream event:
+    # {"start": "2025-10-14 12:00", "hours": 2.0, "rise_pu": 0.046}. None = off.
+    forced_supply_step: dict | None = None
+
+    # Neighborhoods on one shared MV line: the MV random walk and the upstream events (sags, MV
+    # undervoltage, tap swells, frequency excursions) come from this seed, identical in every
+    # neighborhood that uses it. None = this neighborhood's own supply, as in Phase 1.
+    network_seed: int | None = None
 
     def to_json(self, path: str | Path) -> None:
         Path(path).write_text(json.dumps(asdict(self), indent=2))

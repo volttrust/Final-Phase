@@ -1,0 +1,607 @@
+{
+ "start": "2025-10-14 12:00:00",
+ "hours": 2.0,
+ "risePu": 0.046,
+ "neighborhoods": {
+  "n1": {
+   "alerts": [
+    {
+     "alert_id": "AL01082",
+     "asset": "F2-A",
+     "feeder": "F2",
+     "phase": "A",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01083",
+     "asset": "F2-C",
+     "feeder": "F2",
+     "phase": "C",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01084",
+     "asset": "F1-A",
+     "feeder": "F1",
+     "phase": "A",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01085",
+     "asset": "F1-B",
+     "feeder": "F1",
+     "phase": "B",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01086",
+     "asset": "F2-B",
+     "feeder": "F2",
+     "phase": "B",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01087",
+     "asset": "F1-C",
+     "feeder": "F1",
+     "phase": "C",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    }
+   ],
+   "routing": [
+    {
+     "alert_id": "AL01082",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01083",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01084",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01085",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01086",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01087",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    }
+   ],
+   "explanations": {
+    "AL01082": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.7% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01083": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.7% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01084": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.7% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01085": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.7% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01086": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.7% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01087": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.7% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    }
+   }
+  },
+  "n2": {
+   "alerts": [
+    {
+     "alert_id": "AL01155",
+     "asset": "F2-B",
+     "feeder": "F2",
+     "phase": "B",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01156",
+     "asset": "F2-C",
+     "feeder": "F2",
+     "phase": "C",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01157",
+     "asset": "F1-A",
+     "feeder": "F1",
+     "phase": "A",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01158",
+     "asset": "F1-B",
+     "feeder": "F1",
+     "phase": "B",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01159",
+     "asset": "F1-C",
+     "feeder": "F1",
+     "phase": "C",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01160",
+     "asset": "F2-A",
+     "feeder": "F2",
+     "phase": "A",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    }
+   ],
+   "routing": [
+    {
+     "alert_id": "AL01155",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01156",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01157",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01158",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01159",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01160",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    }
+   ],
+   "explanations": {
+    "AL01155": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.1% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01156": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.1% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01157": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.2% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01158": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.2% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01159": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.2% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01160": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.1% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    }
+   }
+  },
+  "n3": {
+   "alerts": [
+    {
+     "alert_id": "AL01037",
+     "asset": "F2-B",
+     "feeder": "F2",
+     "phase": "B",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01038",
+     "asset": "F2-C",
+     "feeder": "F2",
+     "phase": "C",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01039",
+     "asset": "F1-C",
+     "feeder": "F1",
+     "phase": "C",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01040",
+     "asset": "F2-A",
+     "feeder": "F2",
+     "phase": "A",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01041",
+     "asset": "F1-A",
+     "feeder": "F1",
+     "phase": "A",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    },
+    {
+     "alert_id": "AL01042",
+     "asset": "F1-B",
+     "feeder": "F1",
+     "phase": "B",
+     "rule": "head_mv_step",
+     "subtype": "mv_voltage_step",
+     "verdict": "grid_event",
+     "confidence": 0.82,
+     "t_start": "2025-10-14 12:00:00",
+     "t_end": "2025-10-14 14:00:00",
+     "detected_at": "2025-10-15 00:00:00",
+     "rules_fired": [
+      "head_mv_step"
+     ],
+     "neighbors_affected": 1.0
+    }
+   ],
+   "routing": [
+    {
+     "alert_id": "AL01037",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01038",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01039",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01040",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01041",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    },
+    {
+     "alert_id": "AL01042",
+     "tier": "T3",
+     "rule": "correlated anomalies",
+     "tier_description": "human approval required"
+    }
+   ],
+   "explanations": {
+    "AL01037": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.3% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01038": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.3% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01039": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.3% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01040": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.3% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01041": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.3% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    },
+    "AL01042": {
+     "headline": "Supply voltage step, medium confidence (82%).",
+     "saw": "All three phases shifted by 4.3% at 2025-10-14 12:00.",
+     "why": "A shift on all phases at once comes from the MV side (tap change or upstream switching).",
+     "check": "Upstream switching log.",
+     "notes": [
+      "Based on data collected at 2025-10-15 00:00; up to 12 hours old."
+     ]
+    }
+   }
+  }
+ }
+}

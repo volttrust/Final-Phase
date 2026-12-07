@@ -118,6 +118,12 @@ class Params:
     overload_oil_c: float = 105.0  # alarm: estimated top oil above this
     suspects_fallback: bool = True  # fill the list of homes to check with weaker evidence, marked as such
     gap: int = 2                   # merge flags separated by <= gap intervals
+    # replay naming (B6): a meter whose full reading equals its own reading exactly d whole days
+    # earlier, interval after interval. Clean train/val months never repeat a changing reading for
+    # more than 1 interval (both seeds), so 4 in a row (1 h) is far from chance.
+    replay_min_matches: int = 4    # changing readings identical to d days before, no mismatch between
+    replay_max_days: int = 7       # lags checked: 1..7 whole days
+    replay_lookback: int = 96      # an episode that ended up to 1 day before an alert still names it
 
 
 def _forward_fill_run(x: np.ndarray, n: int) -> np.ndarray:
@@ -571,6 +577,204 @@ def detected_index(rule: str, s: int, T: int, batch: int, fast_ok: bool = True) 
     return min(-(-(s + 1) // batch) * batch, T)
 
 
+def _sse_ramp(t: np.ndarray, y: np.ndarray) -> float:
+    A = np.vstack([np.ones(len(y)), t - t[0]]).T
+    coef, *_ = np.linalg.lstsq(A, y, rcond=None)
+    return float(np.sum((y - A @ coef) ** 2))
+
+
+def _voltage_shape(t: np.ndarray, y: np.ndarray, onset: float,
+                   fend: float | None = None) -> str:
+    """'bias' or 'drift' for a voltage_offset alert, causal at detected_idx.
+
+    Three two-parameter fits of the residual over the causal window (~2.5 days
+    up to the first alert), onset changepoint fixed, lowest SSE wins - no
+    tuned threshold:
+      - step/box: level c0 outside [onset, fend], level c1 inside -> 'bias'
+        (a permanent offset keeps the flag on so fend = window end; a finite
+        attack like a 6 h bias ends, the flag drops, and the residual returns
+        to baseline - the box still fits it as one elevated level)
+      - onset-ramp: flat before onset, a + b*max(0, t-onset)   -> 'drift'
+        (attack started at the flag: the rise is all post-onset)
+      - global ramp: a + b*t everywhere                  -> 'drift' (the
+        residual was already trending before the flag)
+    fend defaults to the window end. Fewer than 8 usable samples or fewer
+    than 1 post-onset -> 'bias'."""
+    m = np.isfinite(y)
+    t, y = np.asarray(t, float)[m], np.asarray(y, float)[m]
+    order = np.argsort(t, kind="stable")
+    t, y = t[order], y[order]
+    pre, post = t < onset, t >= onset
+    if len(y) < 8 or pre.sum() < 8 or post.sum() < 1:
+        return "bias"
+    if fend is None:
+        fend = t[-1]
+    inner = post & (t <= fend)
+    outer = ~inner
+    c0, c1 = y[outer].mean(), y[inner].mean() if inner.any() else y[post].mean()
+    sse_step = float(np.sum((y[outer] - c0) ** 2) + np.sum((y[inner] - c1) ** 2))
+    x = np.maximum(0.0, t - onset)
+    A = np.vstack([np.ones(len(y)), x]).T
+    coef, *_ = np.linalg.lstsq(A, y, rcond=None)
+    sse_onset_ramp = float(np.sum((y - A @ coef) ** 2))
+    sse_global = _sse_ramp(t, y)
+    return "bias" if sse_step <= min(sse_onset_ramp, sse_global) else "drift"
+
+
+def _name_voltage_subtypes(al: pd.DataFrame, D: Data, R: Residuals, P: Params,
+                           mf: dict, ev: dict, site) -> None:
+    """Set subtype bias/drift on voltage_offset alerts, using only samples up to
+    detected_idx (when the alert first reaches the operator).
+
+    A long bias or drift raises a CHAIN of voltage_offset alerts on the same
+    meter, days apart: the offset flag flickers off during collection gaps and
+    threshold-hover, so each later alert's own ~2.5-day window sits entirely
+    after the true onset, where no clean baseline exists and a ramp wins the
+    SSE fit. The first alert of an offset episode is therefore named by
+    _voltage_shape as before, and later alerts inherit that name while the same
+    offset continues. An episode ends only on evidence: an interval where the
+    meter reported and its offset median was back at baseline (|med| <= thr,
+    the flag's own condition - missing readings are not evidence of an end).
+    Causal: the baseline check uses only intervals before the alert's start,
+    and names propagate from earlier alerts only.
+    """
+    batch = int((site.batch_hours if site is not None else 12) * 4)
+    col_of = {m: j for j, m in enumerate(D.meters)}
+    off = mf.get("voltage_offset")
+    med = ev.get("voltage_offset_v")
+    thr = np.maximum(P.v_offset_min, P.v_offset_sigma * R.sigma_v)[None, :]
+    clean = (np.isfinite(D.m["voltage_v"]) & np.isfinite(med)
+             & (np.abs(med) <= thr)) if med is not None else None
+    open_name, last_end = {}, {}
+    for i in al.index[al.rule == "voltage_offset"]:
+        j = col_of.get(al.at[i, "asset"])
+        if j is None:
+            continue
+        s = int(al.at[i, "start_idx"])
+        det = min(detected_index("voltage_offset", s, D.T, batch), D.T - 1)
+        last = det                       # causal limit: samples up to detected_idx
+        if last <= s:
+            continue
+        # same offset still open? inherit its name; else this alert opens an episode.
+        # overlapping alerts (last_end > s) are the same episode by construction.
+        same = (j in open_name and clean is not None
+                and (last_end[j] >= s or not clean[last_end[j]:s, j].any()))
+        if same:
+            al.loc[i, "subtype"] = open_name[j]
+            last_end[j] = max(last_end[j], int(al.at[i, "end_idx"]))
+            continue
+        onset, fend = s, last
+        if off is not None:
+            on = np.flatnonzero(off[s:last + 1, j])
+            if len(on):
+                onset, fend = s + int(on[0]), s + int(on[-1])
+        lo = max(0, s - 240)                     # ~2.5 days of history before the flag
+        xs = np.arange(lo, last + 1)
+        rv = R.r_v[xs, j]
+        y = np.where(np.abs(rv) > P.v_spike, np.nan, rv)
+        name = _voltage_shape(xs, y, float(onset), float(fend))
+        al.loc[i, "subtype"] = name
+        open_name[j], last_end[j] = name, int(al.at[i, "end_idx"])
+
+
+REPLAY_CHANNELS = ("voltage_v", "voltage_min_v", "voltage_max_v", "current_a", "active_power_kw",
+                   "reactive_power_kvar", "power_factor")
+# alerts with their own independent evidence keep their name
+REPLAY_KEEP_RULES = ("tamper_alarm", "dropout", "stuck")
+
+
+def replay_episodes(D: Data, P: Params) -> list[dict]:
+    """Runs where a meter reports, value for value, what it reported d whole days earlier.
+
+    Per meter and lag L = 96 d (d = 1..replay_max_days), each interval is
+      +  a changing match: all REPLAY_CHANNELS reported, equal to t - L, and not all equal to t - 1
+         (a frozen reading is 'stuck', not a replay);
+      -  a break: both reported and different;
+      0  neutral: a reading missing on either side, or a frozen match.
+    An episode is flagged at the interval where its count of changing matches since the last
+    break reaches replay_min_matches, and runs until the next break. Causal: interval t uses
+    readings up to t only. Returns dicts: meter (index), lag_days, first, flag, end (exclusive).
+    """
+    X = np.stack([D.m[c] for c in REPLAY_CHANNELS], -1)          # (T, H, C)
+    T, H = X.shape[:2]
+    fin = np.isfinite(X).all(-1)
+    frozen = np.zeros((T, H), bool)
+    frozen[1:] = fin[1:] & fin[:-1] & (X[1:] == X[:-1]).all(-1)
+    rows = np.arange(T)[:, None]
+    eps = []
+    for d in range(1, P.replay_max_days + 1):
+        L = 96 * d
+        if L >= T:
+            break
+        ok = np.zeros((T, H), bool)
+        eq = np.zeros((T, H), bool)
+        ok[L:] = fin[L:] & fin[:-L]
+        eq[L:] = ok[L:] & (X[L:] == X[:-L]).all(-1)
+        plus = eq & ~frozen
+        brk = ok & ~eq
+        if not plus.any():
+            continue
+        cum = np.cumsum(plus, 0)
+        last = np.maximum.accumulate(np.where(brk, rows, -1), 0)      # last break at or before t
+        base = np.where(last >= 0, np.take_along_axis(cum, np.clip(last, 0, None), 0), 0)
+        flagged = (cum - base) >= P.replay_min_matches
+        for j in np.flatnonzero(flagged.any(0)):
+            f = flagged[:, j]
+            for s, e in zip(*[np.flatnonzero(np.diff(np.r_[0, f.astype(np.int8), 0]) == v) for v in (1, -1)]):
+                lb = last[s, j]
+                first = lb + 1 + int(np.argmax(plus[lb + 1:s + 1, j]))
+                eps.append({"meter": int(j), "lag_days": d, "first": int(first), "flag": int(s), "end": int(e)})
+    return eps
+
+
+def _name_replays(al: pd.DataFrame, D: Data, P: Params, site) -> pd.DataFrame:
+    """Subtype 'replayed' on data_quality alerts explained by a replay episode (B6).
+
+    An alert on a meter, or a phase / feeder energy-gap alert whose homes include the meter,
+    is renamed when an episode on that meter began no later than the alert's start (within
+    P.gap), was flagged by the alert's detected_idx, and had not ended more than
+    replay_lookback intervals before the alert's start. Only subtype and three evidence
+    columns change; what fires, verdicts, confidences and timing do not.
+    """
+    al["replayed_meter"] = None
+    al["replay_lag_days"] = np.nan
+    al["replay_start"] = pd.NaT
+    eps = replay_episodes(D, P)
+    if not eps:
+        return al
+    batch = int((site.batch_hours if site is not None else 12) * 4)
+    col_of = {m: j for j, m in enumerate(D.meters)}
+    ph_of = np.array([f"F{f + 1}-{'ABC'[p]}" for f, p in zip(D.feeder, D.phase)])
+    fd_of = np.array([f"F{f + 1}" for f in D.feeder])
+    by_meter: dict[int, list] = {}
+    for e in eps:
+        by_meter.setdefault(e["meter"], []).append(e)
+    for i, a in al.iterrows():
+        if a.verdict != "data_quality" or a.rule in REPLAY_KEEP_RULES:
+            continue
+        asset = str(a.asset)
+        if asset in col_of:
+            cand = [col_of[asset]]
+        elif a.rule in PHASE_RULES:
+            cand = list(np.flatnonzero((ph_of == asset) | (fd_of == asset)))
+        else:
+            continue
+        s = int(a.start_idx)
+        det = min(detected_index(a.rule, s, D.T, batch), D.T - 1)
+        # the alert must start after the copied readings began (an alert already open when the
+        # replay started has another cause), and the episode must be flagged by detected_idx
+        hits = [e for j in cand for e in by_meter.get(j, [])
+                if e["first"] - P.gap <= s and e["flag"] <= det and e["end"] > s - P.replay_lookback]
+        if not hits:
+            continue
+        e = min(hits, key=lambda x: (x["flag"], x["meter"]))
+        al.at[i, "subtype"] = "replayed"
+        al.at[i, "replayed_meter"] = D.meters[e["meter"]]
+        al.at[i, "replay_lag_days"] = e["lag_days"]
+        al.at[i, "replay_start"] = D.idx[e["first"]]
+    return al
+
+
 def detect(D: Data, R: Residuals, P: Params | None = None, use_iforest: bool = True) -> Detection:
     with warnings.catch_warnings():
         # empty windows (nights, lost batches) are expected and give NaN, which every rule treats as "no flag"
@@ -706,9 +910,12 @@ def _detect(D: Data, R: Residuals, P: Params, use_iforest: bool) -> Detection:
 
     al = pd.DataFrame(alerts)
     if len(al):
-        # drift vs bias: a clear trend in the voltage residual means drift
-        is_off = al.rule == "voltage_offset"
-        al.loc[is_off & (al.voltage_slope_v_per_day.abs() > 0.15), "subtype"] = "drift"
+        # drift vs bias: decided at the first alert, on the residual since onset
+        # (a step stays flat -> bias; a ramp keeps rising -> drift)
+        if (al.rule == "voltage_offset").any():
+            _name_voltage_subtypes(al, D, R, P, mf, ev, site)
+        # a meter repeating an earlier day value for value: 'replayed' (B6, label only)
+        al = _name_replays(al, D, P, site)
         al = _panel_dust_or_aging(al, ev, D, P)
         # when the alert reaches a person: at once for pushed alarms, else at the next profile batch.
         # Without a substation reading an outage is pushed by the homes' power-cut alarms.
@@ -733,8 +940,35 @@ def _detect(D: Data, R: Residuals, P: Params, use_iforest: bool) -> Detection:
         al, timing = explain_forest(al, forest, if_score, D.meters)
     if len(al):
         al = link_rule_alerts(al)
+        al = network_evidence(al, D, P)
     flags = {**mf, **hf, **{f"tx_{k}": v for k, v in tx.items()}}
     return Detection(al, meter_rule, head_rule, tx_flag, flags, ev, if_score, timing)
+
+
+def network_evidence(al: pd.DataFrame, D: Data, P: Params) -> pd.DataFrame:
+    """Which reference judged each alert (the homes' median or the network prediction) and whether
+    the other neighborhoods' supply stepped too, with the same step test as a substation head."""
+    if getattr(D, "v_net", None) is None or not len(al):
+        return al
+    med = pd.Series(D.v_net).rolling(96, min_periods=24).median().shift(1).to_numpy()
+    with np.errstate(invalid="ignore"):
+        moved = np.abs(D.v_net - med) / med > P.head_step
+    used = D.head_from_network
+    known = D.phase_known if D.phase_known is not None else np.ones(len(D.meters), bool)
+    col = {m: j for j, m in enumerate(D.meters)}
+    ref, mv = [], []
+    for r in al.itertuples():
+        s, e = int(r.start_idx), int(r.end_idx)
+        j = col.get(r.asset)
+        if j is not None:
+            groups = used[s:e, D.feeder[j], D.phase[j]] if known[j] else used[s:e, D.feeder[j]]
+        elif isinstance(r.feeder, str) and r.feeder[1:].isdigit():
+            groups = used[s:e, int(r.feeder[1:]) - 1]
+        else:
+            groups = used[s:e]
+        ref.append("network" if groups.any() else "local")
+        mv.append(bool(moved[s:e].any()))
+    return al.assign(network_reference=ref, network_moved=mv, network_peers=len(D.site.peers))
 
 
 def _panel_dust_or_aging(al: pd.DataFrame, ev: dict, D: Data, P: Params) -> pd.DataFrame:
@@ -780,12 +1014,15 @@ def to_verdict_records(alerts: pd.DataFrame) -> list[dict]:
             evidence["shap"], evidence["shap_top"] = a.shap, a.shap_top
         if isinstance(getattr(a, "linked_rule_alert", None), dict):
             evidence["linked_rule_alert"] = a.linked_rule_alert
+        if isinstance(getattr(a, "network_reference", None), str):
+            evidence["network_witness"] = {"peers": int(a.network_peers), "network_moved": bool(a.network_moved),
+                                           "reference": a.network_reference}
         if a.rule in PHASE_RULES:
             # homes to check, ranked by the balance regression; the system names no culprit
             evidence["suspects"] = list(a.suspects)
         out.append({
             "event_id": a.alert_id, "t_start": str(a.t_start), "t_end": str(a.t_end),
-            "assets": [a.asset], "verdict": a.verdict, "subtype": a.subtype,
+            "assets": [a.asset], "verdict": a.verdict, "subtype": a.subtype, "rule": a.rule,
             "confidence": float(a.confidence),
             "evidence": evidence,
         })

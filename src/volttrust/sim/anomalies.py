@@ -124,7 +124,8 @@ class Scheduler:
         self.labels = Labels(self.T, self.H, topo.n_feeders)
 
     def window(self, dur: int, meters, lo: int = 0, hi: int | None = None, pad: int = 4,
-               heads=None, tx=False, tries: int = 400, hours=None, local_only=False) -> int | None:
+               heads=None, tx=False, tries: int = 400, hours=None, local_only=False,
+               rng: np.random.Generator | None = None) -> int | None:
         """Random start with no overlap. local_only=True lets a meter-level event overlap
         feeder- or transformer-wide events (a drifting sensor keeps drifting during a sag)."""
         hi = self.T if hi is None else hi
@@ -134,7 +135,7 @@ class Scheduler:
             a, b = max(lo, pad + 7 * DAY), min(hi, self.T - dur - pad)
             if b <= a:
                 return None
-            s = int(self.rng.integers(a, b))
+            s = int((rng or self.rng).integers(a, b))
             if hours is not None and self.idx[s].hour not in hours:
                 continue
             a, b = s - pad, s + dur + pad
@@ -183,7 +184,68 @@ class Scheduler:
 
 
 # ----------------------------------------------------------------------------- physical layer
-def schedule_physical(sch: Scheduler, phys: PhysicalInputs) -> None:
+UPSTREAM_TYPES = ("voltage_sag", "mv_undervoltage", "tap_swell", "frequency_excursion")
+
+
+def _all_heads(sch: Scheduler) -> list[tuple[int, int]]:
+    return [(f, p) for f in range(sch.topo.n_feeders) for p in range(3)]
+
+
+def _schedule_supply(sch: Scheduler, phys: PhysicalInputs, rng: np.random.Generator, scope: str) -> None:
+    """Sags, MV undervoltage and tap swells: changes of the supply that reach every meter."""
+    cfg, all_m, all_heads = sch.cfg, np.arange(sch.H), _all_heads(sch)
+    for _ in range(cfg.n_voltage_sag):
+        s = sch.window(1, all_m, heads=all_heads, rng=rng)
+        if s is None:
+            continue
+        depth = rng.uniform(0.15, 0.5)
+        phys.sag_depth[s] = depth
+        phys.v_src_scale[s] *= 1 - rng.uniform(0.002, 0.01)   # a ~1 s dip barely moves the 15-min mean
+        sch.add("voltage_sag", s, 1, all_m, all_heads, scope=scope,
+                params={"depth_of_min_voltage": depth}, channels=["voltage_min_v"])
+
+    for _ in range(cfg.n_mv_undervoltage):
+        dur = int(rng.integers(2, 13))
+        s = sch.window(dur, all_m, heads=all_heads, rng=rng)
+        if s is None:
+            continue
+        drop = rng.uniform(0.04, 0.09)
+        phys.v_src_scale[s:s + dur] *= 1 - drop
+        sch.add("mv_undervoltage", s, dur, all_m, all_heads, scope=scope,
+                params={"mv_drop_pu": drop}, channels=["voltage_v"])
+
+    for _ in range(cfg.n_tap_swell):
+        dur = int(rng.integers(4, 33))
+        s = sch.window(dur, all_m, heads=all_heads, hours=range(9, 15), rng=rng)
+        if s is None:
+            continue
+        rise = rng.uniform(0.04, 0.07)
+        phys.v_src_scale[s:s + dur] *= 1 + rise
+        sch.add("tap_swell", s, dur, all_m, all_heads, scope=scope,
+                params={"mv_rise_pu": rise}, channels=["voltage_v"])
+
+
+def _schedule_frequency(sch: Scheduler, phys: PhysicalInputs, rng: np.random.Generator, scope: str) -> None:
+    all_heads = _all_heads(sch)
+    for _ in range(sch.cfg.n_frequency_excursion):
+        dur = int(rng.integers(1, 3))
+        s = sch.window(dur, [], heads=all_heads, rng=rng)
+        if s is None:
+            continue
+        df = -rng.uniform(0.3, 0.7)
+        phys.freq_offset[s:s + dur] = df
+        sch.add("frequency_excursion", s, dur, [], all_heads, scope=scope,
+                params={"delta_hz": df}, channels=["frequency_hz"])
+
+
+def schedule_upstream(sch: Scheduler, phys: PhysicalInputs, rng: np.random.Generator) -> None:
+    """A shared MV line: the same upstream events, at the same times, in every neighborhood using
+    this generator. Call before any local event so placement depends on the generator alone."""
+    _schedule_supply(sch, phys, rng, scope="network")
+    _schedule_frequency(sch, phys, rng, scope="network")
+
+
+def schedule_physical(sch: Scheduler, phys: PhysicalInputs, upstream: bool = True) -> None:
     cfg, rng, topo = sch.cfg, sch.rng, sch.topo
     all_m = np.arange(sch.H)
     all_heads = [(f, p) for f in range(topo.n_feeders) for p in range(3)]
@@ -191,35 +253,8 @@ def schedule_physical(sch: Scheduler, phys: PhysicalInputs) -> None:
     def feeder_meters(f):
         return np.where(topo.feeder == f)[0]
 
-    for _ in range(cfg.n_voltage_sag):
-        s = sch.window(1, all_m, heads=all_heads)
-        if s is None:
-            continue
-        depth = rng.uniform(0.15, 0.5)
-        phys.sag_depth[s] = depth
-        phys.v_src_scale[s] *= 1 - rng.uniform(0.002, 0.01)   # a ~1 s dip barely moves the 15-min mean
-        sch.add("voltage_sag", s, 1, all_m, all_heads, scope="transformer",
-                params={"depth_of_min_voltage": depth}, channels=["voltage_min_v"])
-
-    for _ in range(cfg.n_mv_undervoltage):
-        dur = int(rng.integers(2, 13))
-        s = sch.window(dur, all_m, heads=all_heads)
-        if s is None:
-            continue
-        drop = rng.uniform(0.04, 0.09)
-        phys.v_src_scale[s:s + dur] *= 1 - drop
-        sch.add("mv_undervoltage", s, dur, all_m, all_heads, scope="transformer",
-                params={"mv_drop_pu": drop}, channels=["voltage_v"])
-
-    for _ in range(cfg.n_tap_swell):
-        dur = int(rng.integers(4, 33))
-        s = sch.window(dur, all_m, heads=all_heads, hours=range(9, 15))
-        if s is None:
-            continue
-        rise = rng.uniform(0.04, 0.07)
-        phys.v_src_scale[s:s + dur] *= 1 + rise
-        sch.add("tap_swell", s, dur, all_m, all_heads, scope="transformer",
-                params={"mv_rise_pu": rise}, channels=["voltage_v"])
+    if upstream:
+        _schedule_supply(sch, phys, rng, scope="transformer")
 
     for _ in range(cfg.n_outage):
         dur, pickup = int(rng.integers(2, 17)), 8
@@ -241,15 +276,8 @@ def schedule_physical(sch: Scheduler, phys: PhysicalInputs) -> None:
                 params={"outage_intervals": dur, "cold_load_pickup_intervals": pickup},
                 channels=["voltage_v", "current_a", "active_power_kw"])
 
-    for _ in range(cfg.n_frequency_excursion):
-        dur = int(rng.integers(1, 3))
-        s = sch.window(dur, [], heads=all_heads)
-        if s is None:
-            continue
-        df = -rng.uniform(0.3, 0.7)
-        phys.freq_offset[s:s + dur] = df
-        sch.add("frequency_excursion", s, dur, [], all_heads, scope="system",
-                params={"delta_hz": df}, channels=["frequency_hz"])
+    if upstream:
+        _schedule_frequency(sch, phys, rng, scope="system")
 
     for _ in range(cfg.n_phase_loss):
         dur = int(rng.integers(2, 13))

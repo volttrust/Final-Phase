@@ -58,6 +58,33 @@ ui:
   meters_word: {en: "meters", fr: "compteurs"}
   owner_sent: {en: "Message sent to the owner", fr: "Message envoyé au propriétaire"}
   undo: {en: "Undo", fr: "Annuler"}
+  uncertain_tag: {en: "uncertain", fr: "incertain"}
+  uncertain_title: {en: "Uncertain: more than one verdict possible", fr: "Incertain : plusieurs verdicts possibles"}
+  uncertain_body: {en: "The system cannot choose between: {verdicts}. A person decides.",
+                   fr: "Le système ne peut pas trancher entre : {verdicts}. Une personne décide."}
+  filter_uncertain: {en: "Only uncertain alerts", fr: "Seulement les alertes incertaines"}
+  col_alerts: {en: "Alerts", fr: "Alertes"}
+  queue_count_inc: {en: "{n} incidents ({a} alerts)", fr: "{n} incidents ({a} alertes)"}
+  assets_word: {en: "assets", fr: "équipements"}
+  more_alerts: {en: "(+{n} alerts, same cause)", fr: "(+{n} alertes, même cause)"}
+  incident_title: {en: "Incident {id}: {n} alerts on {feeder}, reviewed once",
+                   fr: "Incident {id} : {n} alertes sur {feeder}, examinées en une fois"}
+  incident_rule: {en: "Grouped because they share the feeder, the verdict and the cause, and overlap in time. Your decision applies to every alert in the incident.",
+                  fr: "Regroupées car elles ont le même départ, le même verdict et la même cause, et se chevauchent dans le temps. Votre décision s'applique à toutes les alertes de l'incident."}
+  incident_alerts: {en: "Alerts in this incident ({n})", fr: "Alertes de cet incident ({n})"}
+  incident_pick: {en: "Show the details of alert", fr: "Afficher le détail de l'alerte"}
+  cell_single: {en: "alone", fr: "seule"}
+  cell_agree: {en: "with other rules", fr: "avec d'autres règles"}
+  rule_conf_title: {en: "Rule confidence, learned from operators", fr: "Confiance de la règle, apprise des opérateurs"}
+  rule_conf_line: {en: "{rule}: {old} → {new} after {n} operator decisions ({a} approved, {o} overridden)",
+                   fr: "{rule} : {old} → {new} après {n} décisions d'opérateurs ({a} approuvées, {o} contredites)"}
+  rule_conf_none: {en: "{rule}: {c}, no operator decision yet", fr: "{rule} : {c}, aucune décision d'opérateur pour l'instant"}
+  rule_conf_moved: {en: "Confidence of {rule}: {old} → {new} ({a} approved, {o} overridden so far). It moves a little with each decision, never in one jump.",
+                    fr: "Confiance de {rule} : {old} → {new} ({a} approuvées, {o} contredites à ce jour). Elle bouge un peu à chaque décision, jamais d'un coup."}
+  rule_conf_next_person: {en: "Operators overrode this kind of alert twice: the next one goes to a person.",
+                          fr: "Les opérateurs ont contredit ce type d'alerte deux fois : la prochaine ira à une personne."}
+  undo_refused: {en: "Undo refused: more than {m} minutes since the action. Logged.",
+                 fr: "Annulation refusée : plus de {m} minutes depuis l'action. Enregistré."}
   pilot_mode: {en: "Pilot mode", fr: "Mode pilote"}
   pilot_group: {en: "Group", fr: "Groupe"}
   pilot_participant: {en: "Participant ID", fr: "Identifiant du participant"}
@@ -100,6 +127,10 @@ router_reasons:
   "correlated anomalies": {en: "several meters affected together", fr: "plusieurs compteurs touchés ensemble"}
   "impact above auto limit": {en: "impact above the automatic limit", fr: "impact au-delà de la limite automatique"}
   "automation circuit breaker": {en: "automation circuit breaker", fr: "coupe-circuit de l'automatisation"}
+  "operators overrode this kind of alert twice": {en: "operators overrode this kind of alert twice",
+                                                   fr: "les opérateurs ont contredit ce type d'alerte deux fois"}
+  "timeout: safe default": {en: "nobody answered in time; safe default applied (no action)",
+                            fr: "pas de réponse à temps ; option sûre appliquée (aucune action)"}
   confidence_at_least: {en: "confidence {c} ≥ {b}", fr: "confiance {c} ≥ {b}"}
   confidence_below: {en: "confidence {c} below review band", fr: "confiance {c} sous le seuil de revue"}
 
@@ -138,6 +169,8 @@ choices:
   approve: {en: "approve", fr: "approuver"}
   override: {en: "override", fr: "contredire"}
   escalate: {en: "escalate", fr: "escalader"}
+  undo_refused: {en: "undo refused (too late)", fr: "annulation refusée (trop tard)"}
+  "timeout: safe default": {en: "no answer in time: no action", fr: "pas de réponse à temps : aucune action"}
 
 na: {en: "n/a", fr: "n/d"}
 
@@ -429,6 +462,19 @@ explain:
     check:
       en: "Data path security; inspector visit."
       fr: "Sécurité de la chaîne de données ; visite d'un contrôleur."
+  replayed:
+    headline:
+      en: "Meter {replayed_meter} is sending old readings again, {band} confidence ({conf}%)."
+      fr: "Le compteur {replayed_meter} renvoie d'anciennes mesures, confiance {band} ({conf} %)."
+    saw:
+      en: "Since {replay_start} it reports, value for value, what it reported {replay_lag} days earlier."
+      fr: "Depuis {replay_start}, il transmet, valeur pour valeur, ce qu'il avait transmis {replay_lag} jours plus tôt."
+    why:
+      en: "Real readings never repeat an earlier day to the last digit. This points to a copied data feed; it is a lead to check, not proof."
+      fr: "De vraies mesures ne répètent jamais une journée passée au chiffre près. Cela indique un flux de données copié ; c'est une piste à vérifier, pas une preuve."
+    check:
+      en: "Data path security; inspector visit."
+      fr: "Sécurité de la chaîne de données ; visite d'un contrôleur."
   energy_gap:
     headline:
       en: "Energy missing on {feeder} phase {phase}, {band} confidence ({conf}%)."
@@ -559,6 +605,9 @@ notes:
   phase_unknown:
     en: "This home's phase is not confirmed; compared with its whole feeder."
     fr: "La phase de ce foyer n'est pas confirmée ; comparaison avec tout le départ."
+  network_witness:
+    en: "The {peers} other neighborhoods on the same supply line saw no change in their voltage, so this did not come from the grid. These homes were judged against the supply voltage those neighborhoods imply."
+    fr: "Les {peers} autres quartiers alimentés par la même ligne n'ont vu aucun changement de tension : cela ne vient donc pas du réseau. Ces foyers ont été jugés par rapport à la tension d'alimentation que ces quartiers impliquent."
 
 # ---- evidence table: one line per rule that fired ---------------------------
 rules:

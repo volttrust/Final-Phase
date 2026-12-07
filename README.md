@@ -69,6 +69,23 @@ To check everything works: `python -m pytest -q`.
 
 `python -m volttrust.detect.run --help` lists the equipment options: with or without a substation meter, with STEG's phase map or with phases inferred from the data, with or without a transformer oil sensor.
 
+### How to rebuild the governance results
+
+The governance results come from four scripts that read the detector's output, and each one reads what the one before it wrote. After you rerun the detector (step 3), rebuild all of them with one command (about 35 s):
+
+```bash
+python scripts/rebuild_governance.py
+```
+
+It runs, in this order, and stops at the first failure:
+
+1. `scripts/conformal_report.py`: the "I don't know" verdict (A4). Writes `results/conformal_sets.csv` and `results/conformal_report.csv`.
+2. `scripts/incidents_report.py`: incident grouping (B1). Writes `results/incidents.csv` and `results/incidents_report.csv`.
+3. `scripts/trusted_readings.py`: the trusted data stream (A3). Writes `results/trusted_readings.parquet` and `results/trusted_readings_report.csv`. It rebuilds the true readings with the simulator if `data/meters_true.parquet` is missing.
+4. `scripts/operator_learning.py`: confidence learning from operators (B2). Writes `results/operator_learning_report.csv`.
+
+The short `.md` explanations next to each report are written by hand and are not rebuilt.
+
 ---
 
 # Going deeper
