@@ -19,12 +19,12 @@ def test_install_is_off_unless_asked():
     assert demo.parse_args(["--install"]).install is True
 
 
-def test_help_names_both_urls(capsys):
+def test_help_names_every_url(capsys):
     with pytest.raises(SystemExit) as done:
         demo.parse_args(["--help"])
     assert done.value.code == 0
     out = capsys.readouterr().out
-    assert "http://localhost:8501" in out and "http://localhost:5173" in out
+    assert all(f"http://localhost:{port}" in out for port in (8501, 5173, 8502))
 
 
 @pytest.mark.parametrize("text, ok", [
@@ -102,6 +102,16 @@ def test_twin_runs_vite_on_its_printed_port_and_never_moves():
     assert cmd[cmd.index("--port") + 1] == "5173"
     assert twin.url == "http://localhost:5173"
     assert "--strictPort" in cmd                                    # a clash fails instead of moving to 5174
+
+
+def test_live_arena_runs_on_this_python_where_the_twin_proxies_it():
+    live = _by_name()["live Arena"]
+    cmd = list(live.cmd)
+    assert cmd[0] == sys.executable
+    assert Path(cmd[1]) == ROOT / "scripts" / "arena_server.py"
+    assert cmd[cmd.index("--port") + 1] == "8502" and live.url == "http://localhost:8502"
+    vite_config = (ROOT / "web" / "vite.config.ts").read_text(encoding="utf-8")
+    assert "'/live': 'http://127.0.0.1:8502'" in vite_config
 
 
 def _alive(pid):

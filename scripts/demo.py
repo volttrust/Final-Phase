@@ -1,13 +1,14 @@
-"""Start the VoltTrust demo with one command: the operator dashboard and the 3D twin.
+"""Start the VoltTrust demo with one command: the operator dashboard, the 3D twin and its live Arena.
 
     python scripts/demo.py --install    # installs only what is missing, then starts
     python scripts/demo.py              # starts, or says what is missing
 
     operator dashboard  http://localhost:8501   (Streamlit, app/dashboard.py)
     3D twin             http://localhost:5173   (Vite, web/)
+    live Arena          http://localhost:8502   (scripts/arena_server.py: the twin's back end, not a page)
 
 Needs Python 3.10+ and Node.js 20.19+ or 22.12+. --install runs `pip install -r requirements.txt`
-with this Python and `npm ci` in web/. Ctrl+C stops both.
+with this Python and `npm ci` in web/. Ctrl+C stops all three.
 """
 from __future__ import annotations
 
@@ -29,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 VITE = WEB / "node_modules" / "vite" / "bin" / "vite.js"
-DASHBOARD_PORT, TWIN_PORT = 8501, 5173
+DASHBOARD_PORT, TWIN_PORT, LIVE_PORT = 8501, 5173, 8502
 DASHBOARD_MODULES = ("streamlit", "pandas", "numpy", "pyarrow", "altair", "yaml", "sklearn")
 STARTUP_SECONDS = 120
 
@@ -100,6 +101,8 @@ def services(node: str) -> list[Service]:
                  "--server.headless", "true"), ROOT),
         Service("3D twin", TWIN_PORT,
                 (node, str(VITE), "--port", str(TWIN_PORT), "--strictPort", "--clearScreen", "false"), WEB),
+        Service("live Arena", LIVE_PORT,
+                (sys.executable, str(ROOT / "scripts" / "arena_server.py"), "--port", str(LIVE_PORT)), ROOT),
     ]
 
 
@@ -135,7 +138,7 @@ def stop(procs: list[subprocess.Popen]) -> None:
 
 
 def run(to_start: list[Service]) -> int:
-    print("Starting the " + " and the ".join(s.name for s in to_start) + "...", flush=True)
+    print("Starting the " + ", the ".join(s.name for s in to_start) + "...", flush=True)
     procs: list[tuple[Service, subprocess.Popen]] = []
     try:
         for s in to_start:
@@ -151,7 +154,7 @@ def run(to_start: list[Service]) -> int:
                 if not waiting:
                     width = max(len(s.name) for s in to_start)
                     print("\nVoltTrust demo is running:", *(f"  {s.name:<{width}}  {s.url}" for s in to_start),
-                          "Press Ctrl+C to stop both.\n", sep="\n", flush=True)
+                          "Press Ctrl+C to stop them all.\n", sep="\n", flush=True)
                 elif time.monotonic() - started > STARTUP_SECONDS:
                     return fail(f"No answer after {STARTUP_SECONDS} s from the {' and the '.join(sorted(waiting))}.")
             time.sleep(0.5)
