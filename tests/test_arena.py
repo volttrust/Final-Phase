@@ -14,6 +14,7 @@ import pytest
 
 from volttrust import arena
 from volttrust.detect import detectors, features
+from volttrust.sim import blind_attacks
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 ATTACK_START = "2025-10-14 00:00"     # known-good date from earlier tests
@@ -525,6 +526,112 @@ def test_lying_head_alone_blames_honest_homes_and_whole_phase_lie_is_invisible(A
     assert arena.outcome(r8, phase8) == "invisible"
 
 
+def _falsified_homes(D):
+    """Homes whose reported voltage the last inject() changed."""
+    v0, v1 = D.m["voltage_v"], arena._inj["D"].m["voltage_v"]
+    return sorted(D.meters[j] for j in range(D.H) if not np.array_equal(v0[:, j], v1[:, j], equal_nan=True))
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("meter, start, colluders, head_shift", [
+    ("M005", "2025-10-14 10:00", None, None),      # colluders drawn at random on M005's feeder
+    (HS_K4[0], HS_START, HS_K4, None),
+    (None, HS_START, None, _hs()),                  # the head lies, no home does
+])
+def test_attacked_meters_are_the_homes_the_attack_falsified(A, meter, start, colluders, head_shift):
+    """The homes a later alert counts as attacked, and meta['meters'], are exactly the homes
+    whose readings were falsified - random colluders included."""
+    D = arena._require()
+    res = arena.inject(meter, "coordinated_fdi", size=11.0, start=start, hours=6.0,
+                       colluders=colluders, head_shift=head_shift)
+    try:
+        falsified = _falsified_homes(D)
+        assert sorted(arena._inj["meters"]) == falsified
+        assert res["meta"].get("meters") == falsified
+    finally:
+        arena.reset()
+
+
+BLIND_START, BLIND_HOURS = "2025-10-14 05:00", 48.0
+
+
+REGISTERS = ("energy_import_kwh", "energy_export_kwh")
+
+
+def _changed_cells(D, Di, channels=None):
+    """(T, H) where the injected copy differs from the clean data: readings, collection or alarms."""
+    out = np.zeros((D.T, D.H), bool)
+    for c in channels or D.m:
+        a, b = D.m[c], Di.m[c]
+        out |= ~((a == b) | (np.isnan(a) & np.isnan(b)))
+    out |= Di.collected != D.collected
+    key = lambda al: {(int(r.t), int(r.meter), r.alarm) for r in al.dropna(subset=["meter"]).itertuples()}  # noqa: E731
+    for t, j, _ in key(Di.alarms) - key(D.alarms):
+        out[t, j] = True
+    return out
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("attack", sorted(blind_attacks.CATALOG))
+def test_blind_attack_changes_only_its_home_inside_the_span(A, attack):
+    """Registers of a sensing fault are left out: they keep their offset after it (next test)."""
+    D = arena._require()
+    res = arena.inject("M015", attack, start=BLIND_START, hours=BLIND_HOURS)
+    try:
+        sensing = blind_attacks.CATALOG[attack]["layer"] == "sensing"
+        changed = _changed_cells(D, arena._inj["D"], [c for c in D.m if not (sensing and c in REGISTERS)])
+        s, e = arena._attack_span(BLIND_START, BLIND_HOURS, D)
+        rows, cols = np.nonzero(changed)
+        assert len(rows), f"{attack} changed nothing"
+        assert set(cols.tolist()) == {D.meters.index("M015")}
+        assert rows.min() >= s and rows.max() < e
+        assert res["meta"]["meters"] == ["M015"]
+    finally:
+        arena.reset()
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("attack", ["theft_bypass", "bias_ct_gain", "neutral_diversion"])
+def test_a_sensing_fault_keeps_its_register_offset_after_it_ends(A, attack):
+    """The meter integrates what it measured, so when the fault ends its register goes on from the lower
+    count. Snapping back to the true count would be a register jump the attack never caused."""
+    D = arena._require()
+    j = D.meters.index("M015")
+    res = arena.inject("M015", attack, start=BLIND_START, hours=BLIND_HOURS)
+    try:
+        s, e = arena._attack_span(BLIND_START, BLIND_HOURS, D)
+        diff = arena._inj["D"].m["energy_import_kwh"][e:, j] - D.m["energy_import_kwh"][e:, j]
+        diff = diff[np.isfinite(diff)]
+        assert diff.size and np.allclose(diff, diff[0]) and diff[0] != 0
+        assert not [a for a in res["alerts"] if a["asset"] == "M015" and a["rule"] == "register_jump"]
+    finally:
+        arena.reset()
+
+
+@pytest.mark.slow
+def test_read_loss_drops_whole_collection_batches(A):
+    """The head-end loses whole 12-hour batches (00:00 and 12:00 edges), never part of one."""
+    D = arena._require()
+    j = D.meters.index("M015")
+    arena.inject("M015", "load_correlated_read_loss", start=BLIND_START, hours=72.0)
+    try:
+        lost = D.collected[:, j] & ~arena._inj["D"].collected[:, j]
+        edges = np.flatnonzero(np.diff(np.r_[0, lost.astype(np.int8), 0]))
+        assert len(edges) >= 2
+        assert all(int(x) % 48 == 0 for x in edges)
+        assert np.isnan(arena._inj["D"].m["voltage_v"][lost, j]).all()
+    finally:
+        arena.reset()
+
+
+def test_campaign_takes_blind_sizes_and_hours_from_the_catalogue():
+    for attack, c in blind_attacks.CATALOG.items():
+        assert attack in arena.ATTACKS
+        assert arena.CAMPAIGN_SIZES[attack] == (c["range"][0], c["default"], c["range"][1])
+        assert arena.DEFAULT_HOURS[attack] == float(c["hours"])
+        assert arena.EXPECTED_VERDICT[attack] == "data_quality"
+
+
 def test_outside_mutation_of_loaded_state_is_rejected(A):
     """The loaded D.h / D.m cannot change behind the Arena's back: in-place writes raise,
     and a replaced channel makes the next Arena call refuse."""
@@ -572,6 +679,24 @@ def test_replay_window_reaches_the_copied_day_other_windows_unchanged():
     w0, w1 = arena._arena_window(s, e, T, ipd, arena._window_pre("replay", 7, None, ipd))
     assert w0 <= s - 7 * ipd and w0 % arena._BATCH_INTERVALS == 0
     assert w1 == plain[1] and w1 - w0 <= 21 * ipd
+
+
+@pytest.mark.parametrize("lag_days", [8, 19, 20, 30, 60])
+def test_replay_window_holds_the_attack_whatever_the_lag(lag_days):
+    ipd, T = 96, 365 * 96
+    s, e = 280 * ipd + 40, 280 * ipd + 64                 # 6 h attack, off the batch grid
+    w0, w1 = arena._arena_window(s, e, T, ipd, arena._window_pre("replay", lag_days, None, ipd))
+    assert w0 <= s and e <= w1
+
+
+def test_replay_lag_beyond_the_detector_reach_does_not_stretch_the_window():
+    """The detector compares lags of 1..replay_max_days only: history further back is never read."""
+    ipd, T = 96, 365 * 96
+    s, e = 280 * ipd + 40, 280 * ipd + 64
+    reach = detectors.Params().replay_max_days
+    at_reach = arena._arena_window(s, e, T, ipd, arena._window_pre("replay", reach, None, ipd))
+    for lag_days in (reach + 1, 14, 30):
+        assert arena._arena_window(s, e, T, ipd, arena._window_pre("replay", lag_days, None, ipd)) == at_reach
 
 
 def test_injected_replay_is_named_replayed_with_evidence_in_en_fr(A, sim_data_dir):
