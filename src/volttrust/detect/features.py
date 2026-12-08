@@ -17,9 +17,10 @@ from . import phase as phase_id
 from ..network import witness
 from .site import Site
 
-CHANNELS = ["voltage_v", "voltage_min_v", "voltage_max_v", "current_a", "active_power_kw",
-            "reactive_power_kvar", "power_factor", "energy_import_kwh", "energy_export_kwh",
-            "pv_power_kw"]       # inverter production reading, NaN for homes without PV
+# the smart meter's 15-minute load profile; a real profile may carry only some of these
+METER_CHANNELS = ["voltage_v", "voltage_min_v", "voltage_max_v", "current_a", "active_power_kw",
+                  "reactive_power_kvar", "power_factor", "energy_import_kwh", "energy_export_kwh"]
+CHANNELS = METER_CHANNELS + ["pv_power_kw"]       # inverter production reading, NaN for homes without PV
 HEAD_CHANNELS = ["voltage_v", "voltage_min_v", "current_a", "active_power_kw", "reactive_power_kvar",
                  "frequency_hz"]
 
@@ -318,11 +319,10 @@ def _residuals(D: Data) -> Residuals:
     s_kva = V * I / 1000
     r_id = (np.abs(P) - s_kva * PF) / np.maximum(s_kva, 0.05)
 
-    # 3) register consistency
+    # 3) register consistency; dE is NaN after a missing register reading, so the legitimate
+    # catch-up after a gap is never judged
     dE = np.diff(m["energy_import_kwh"], axis=0, prepend=np.nan)
     r_reg = dE - np.clip(P, 0, None) * 0.25
-    prev_nan = np.isnan(np.roll(V, 1, axis=0))
-    r_reg[prev_nan] = np.nan                                   # catch-up after a gap is legitimate
 
     # 4) energy balance: head P = sum(meter P) + k * I_head^2, per feeder-phase, or per feeder when
     # a home's phase is not known yet. Missing readings are rebuilt from the energy registers.

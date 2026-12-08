@@ -97,6 +97,7 @@ def main(argv=None):
     pd.concat(per_rule).to_csv(out / "confidence_by_rule.csv", index=False)
     summary["confidence"] = conf_rep
     summary["site"] = site.to_dict()
+    summary["isolation_forest"] = det.iforest
     summary["param_overrides"] = json.loads(a.params)
     summary["phase_map"] = phase_report
     pv = evaluate.by_pv_source(res, al, D)
