@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getRun, getUpstreamEvent } from './api'
+import { getLiveStatus, getRun, getUpstreamEvent, injectLive } from './api'
 import type { Neighborhood, Run } from './types'
 
 const dir = new URL('../public/fixtures/', import.meta.url)
@@ -66,5 +66,48 @@ describe('api errors', () => {
     await expect(getRun('runs/n9/broken.json')).rejects.toThrow('runs/n9/broken.json is not valid JSON')
     answer('', 500, 'text/plain')
     await expect(getUpstreamEvent()).rejects.toThrow('Could not load upstream_event.json')
+  })
+})
+
+describe('live Arena', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const answer = (body: string, status = 200, type = 'application/json') =>
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(new Response(body, { status, headers: { 'content-type': type } })),
+    )
+  const status = { ready: true, error: null, neighborhood: 'n1', attacks: ['stuck'] }
+
+  it('reads the status, and null when the server is not running', async () => {
+    answer(JSON.stringify(status))
+    await expect(getLiveStatus()).resolves.toEqual(status)
+    answer('<!doctype html>', 200, 'text/html') // the dev server's index.html for an unknown path
+    await expect(getLiveStatus()).resolves.toBeNull()
+    answer('', 502, 'text/plain') // the proxy finds nothing on port 8502
+    await expect(getLiveStatus()).resolves.toBeNull()
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('offline')))
+    await expect(getLiveStatus()).resolves.toBeNull()
+  })
+
+  it('reads a live run by the key it returns, once', async () => {
+    const run = { meta: { meter: 'M001', attack: 'stuck', recorded: false } }
+    const calls: RequestInit[] = []
+    vi.stubGlobal('fetch', (_: string, init: RequestInit) => {
+      calls.push(init)
+      return Promise.resolve(
+        new Response(JSON.stringify(run), { headers: { 'content-type': 'application/json' } }),
+      )
+    })
+    const key = injectLive('n1', 'M001', 'stuck')
+    expect(key).not.toEqual(injectLive('n1', 'M001', 'stuck'))
+    await expect(getRun(key)).resolves.toEqual(run)
+    expect(calls).toHaveLength(2)
+    expect(JSON.parse(String(calls[0].body))).toEqual({ neighborhood: 'n1', meter: 'M001', attack: 'stuck' })
+  })
+
+  it("shows the server's reason, and a plain message when it stopped answering", async () => {
+    answer(JSON.stringify({ error: 'M001 has no clean moment' }), 409)
+    await expect(getRun(injectLive('n1', 'M001', 'stuck'))).rejects.toThrow('M001 has no clean moment')
+    answer('', 502, 'text/plain')
+    await expect(getRun(injectLive('n1', 'M001', 'stuck'))).rejects.toThrow('live Arena stopped answering')
   })
 })

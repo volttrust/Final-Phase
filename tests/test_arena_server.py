@@ -1,0 +1,115 @@
+"""The live Arena server for the 3D twin (scripts/arena_server.py)."""
+import importlib.util
+import json
+import sys
+import threading
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+_spec = importlib.util.spec_from_file_location("arena_server", ROOT / "scripts/arena_server.py")
+server = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(server)
+
+
+class FakeLive:
+    """Answers like server.LiveArena without loading a year."""
+    neighborhood = "n1"
+    attacks = ["bias_voltage", "stuck"]
+
+    def __init__(self, ready=True, error=None, testable=True):
+        self.ready, self.error, self.testable = ready, error, testable
+        self.calls = []
+
+    def inject(self, meter, attack):
+        self.calls.append((meter, attack))
+        if not self.testable:
+            raise server.NotTestable(f"{meter} has no quiet moment for {attack}")
+        return {"meta": {"meter": meter, "attack": attack, "recorded": False}}
+
+
+def _inject(live, body):
+    return server.respond(live, "POST", "/live/inject", json.dumps(body).encode())
+
+
+def test_status_says_whether_live_attacks_are_ready():
+    assert server.respond(FakeLive(ready=False), "GET", "/live/status", b"") == (
+        200, {"ready": False, "error": None, "neighborhood": "n1", "attacks": ["bias_voltage", "stuck"]})
+    status, body = server.respond(FakeLive(ready=False, error="missing file"), "GET", "/live/status", b"")
+    assert (status, body["ready"], body["error"]) == (200, False, "missing file")
+
+
+def test_inject_returns_the_live_run():
+    live = FakeLive()
+    status, body = _inject(live, {"neighborhood": "n1", "meter": "M001", "attack": "stuck"})
+    assert (status, body["meta"]["recorded"], live.calls) == (200, False, [("M001", "stuck")])
+
+
+@pytest.mark.parametrize("live, body, status", [
+    (FakeLive(ready=False), {"neighborhood": "n1", "meter": "M001", "attack": "stuck"}, 503),
+    (FakeLive(error="missing file"), {"neighborhood": "n1", "meter": "M001", "attack": "stuck"}, 503),
+    (FakeLive(), {"neighborhood": "n2", "meter": "M001", "attack": "stuck"}, 404),
+    (FakeLive(), {"neighborhood": "n1", "meter": "M001", "attack": "tap_swell"}, 422),
+    (FakeLive(), {"neighborhood": "n1", "attack": "stuck"}, 400),
+    (FakeLive(testable=False), {"neighborhood": "n1", "meter": "M001", "attack": "stuck"}, 409),
+])
+def test_inject_refuses_with_a_reason(live, body, status):
+    got, payload = _inject(live, body)
+    assert got == status and payload["error"]
+    assert live.calls == ([("M001", "stuck")] if status == 409 else [])
+
+
+def test_bad_json_and_unknown_paths():
+    assert server.respond(FakeLive(), "POST", "/live/inject", b"{not json")[0] == 400
+    assert server.respond(FakeLive(), "GET", "/nothing", b"")[0] == 404
+    assert server.respond(FakeLive(), "GET", "/live/inject", b"")[0] == 404
+
+
+def test_the_root_points_a_browser_to_the_twin():
+    status, body = server.respond(FakeLive(), "GET", "/", b"")
+    assert status == 200 and body["open_the_twin"] == "http://localhost:5173"
+
+
+def test_serves_over_http_on_localhost():
+    httpd = server.make_server(FakeLive(), port=0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}/live/"
+    try:
+        status = json.loads(urllib.request.urlopen(base + "status", timeout=5).read())
+        assert status["ready"] is True
+        req = urllib.request.Request(base + "inject", method="POST", headers={"Content-Type": "application/json"},
+                                     data=json.dumps({"neighborhood": "n1", "meter": "M002",
+                                                      "attack": "tap_swell"}).encode())
+        with pytest.raises(urllib.error.HTTPError) as err:
+            urllib.request.urlopen(req, timeout=5)
+        assert err.value.code == 422 and json.loads(err.value.read())["error"]
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def test_without_true_values_live_attacks_stay_off(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    live = server.LiveArena(data)
+    live.load()
+    assert not live.ready and "meters_true.parquet" in live.error
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(not (ROOT / "data/meters_true.parquet").exists(),
+                    reason="the run's true series reads the git-ignored data/meters_true.parquet")
+def test_a_live_run_has_the_recorded_run_shape(sim_data_dir):
+    live = server.LiveArena(sim_data_dir)
+    live.load()
+    assert live.ready, live.error
+    doc = live.inject("M001", "stuck")
+    recorded = json.loads((ROOT / "web/public/fixtures/runs/n1/blind_fake_outage_alarm.json").read_text())
+    assert set(doc) == set(recorded) and set(doc["meta"]) == set(recorded["meta"])
+    assert (doc["meta"]["meter"], doc["meta"]["attack"], doc["meta"]["recorded"]) == ("M001", "stuck", False)
+    assert doc["true_series"]["t"] == doc["reported_series"]["t"]
+    json.dumps(doc, allow_nan=False)

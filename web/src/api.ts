@@ -44,6 +44,53 @@ export function getRun(file: string): Promise<Run> {
   return p
 }
 
+export interface LiveStatus {
+  ready: boolean
+  error: string | null
+  neighborhood: string
+  attacks: string[]
+}
+
+const LIVE = `${import.meta.env.BASE_URL}live/`
+
+/** null when the live Arena is not running: the twin then offers its recorded runs only. */
+export async function getLiveStatus(): Promise<LiveStatus | null> {
+  try {
+    const res = await fetch(`${LIVE}status`)
+    return res.ok && isJson(res) ? ((await res.json()) as LiveStatus) : null
+  } catch {
+    return null
+  }
+}
+
+async function postLive(nid: string, meter: string, attack: string): Promise<Run> {
+  let res: Response
+  try {
+    res = await fetch(`${LIVE}inject`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ neighborhood: nid, meter, attack }),
+    })
+  } catch {
+    throw new Error(S.errors.liveDown)
+  }
+  const body = isJson(res) ? ((await res.json()) as Run | { error: string }) : null
+  if (!res.ok || !body || 'error' in body)
+    throw new Error(body && 'error' in body ? body.error : S.errors.liveDown)
+  return body
+}
+
+let liveRuns = 0
+
+/** Starts the attack through the detector now. The returned key reads the run with getRun, like a recorded file. */
+export function injectLive(nid: string, meter: string, attack: string): string {
+  const key = `live/${nid}/${meter}/${attack}/${++liveRuns}`
+  const p = postLive(nid, meter, attack)
+  runs.set(key, p)
+  p.catch(() => runs.delete(key))
+  return key
+}
+
 /** null when the shared supply step was never exported; any other failure is an error naming the file. */
 export async function getUpstreamEvent(): Promise<UpstreamEvent | null> {
   const file = 'upstream_event.json'
