@@ -119,3 +119,34 @@ def test_recorded_supply_step_is_a_grid_event(n1):
     doc = twin.run_document(ev, n1, twin.ex.load_templates())
     assert {a["verdict"] for a in doc["alerts"]} == {"grid_event"}
     assert doc["pattern"] is None
+
+
+@needs_data
+def test_an_arena_run_with_no_alert_is_still_a_valid_run(n1):
+    """An attack the detector does not see has no alerts, no routing and no pattern, not a crash."""
+    series = {"t": ["2025-10-14 00:00:00"], "voltage_v": [230.0], "active_power_kw": [0.4]}
+    res = {"alerts": [], "true_series": series, "reported_series": series,
+           "meta": {"start": "2025-10-14 00:00:00", "window_start": "2025-10-10 00:00:00",
+                    "window_end": "2025-10-17 23:45:00"}}
+    doc = twin.arena_run_document(res, "M015", ["M015"], "fake_outage_alarm", "blind_fake_outage_alarm",
+                                  None, None, 2.0, n1, twin.ex.load_templates())
+    assert (doc["alerts"], doc["routing"], doc["explanations"], doc["pattern"]) == ([], [], {}, None)
+    assert doc["meta"]["meter"] == "M015" and doc["meta"]["attack"] == "fake_outage_alarm"
+
+
+FIXTURES = ROOT / "web/public/fixtures"
+
+
+@pytest.mark.skipif(not list((FIXTURES / "runs/n1").glob("blind_*.json")),
+                    reason="run export_twin_fixtures.py --blind first")
+def test_every_blind_attack_has_a_recorded_run_in_the_menu():
+    from volttrust.sim import blind_attacks
+    n1_runs = json.loads((FIXTURES / "neighborhoods.json").read_text())["neighborhoods"][0]["runs"]
+    refs = {r["attack"]: r for r in n1_runs}
+    for attack in blind_attacks.CATALOG:
+        ref = refs[attack]
+        doc = json.loads((FIXTURES / ref["file"]).read_text())
+        assert doc["meta"]["attack"] == attack and ref["meter"] in doc["meta"]["meters"]
+        assert set(doc["explanations"]) == {a["alert_id"] for a in doc["alerts"]}
+        assert len(doc["routing"]) == len(doc["alerts"])
+        assert doc["meta"]["start"] in doc["reported_series"]["t"]
