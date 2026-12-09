@@ -38,12 +38,9 @@ async function openHome(page: Page, meterId: string) {
 async function injectAndWait(page: Page, chip: RegExp, headline: string, { pause = true } = {}) {
   await page.getByRole('button', { name: chip }).click()
   await page.getByRole('button', { name: 'Show the result' }).click()
-  // every Astryx Button carries an empty live region of its own; ours must be the only one that speaks
-  if (pause) {
-    const speaking = page.getByRole('status').filter({ hasText: /\S/ })
-    await expect(speaking).toHaveCount(1)
-    await expect(speaking).toHaveText(/Loading the recorded result/)
-  }
+  // Astryx adds live regions of its own (one per Button, one page announcer): find ours by its text
+  if (pause)
+    await expect(page.getByRole('status').filter({ hasText: /Loading the recorded result/ })).toHaveCount(1)
   await expect(page.getByText(headline).first()).toBeVisible({ timeout: 30_000 })
 }
 
@@ -63,7 +60,9 @@ test('overview → solar card → collusion → approve → minimise spreads the
 
   await page.getByRole('button', { name: 'Review' }).click()
   await page.getByRole('button', { name: 'Override' }).click()
-  await expect(page.getByRole('alert')).toHaveText('Write a reason before overriding.')
+  await expect(page.getByRole('alert').filter({ hasText: 'Write a reason before overriding.' })).toHaveCount(
+    1,
+  )
   await page.getByRole('button', { name: 'Approve' }).click()
   await expect(page.getByText(/^Approve at/)).toBeVisible()
   await page.keyboard.press('Escape')

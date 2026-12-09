@@ -39,7 +39,6 @@ export const S = {
     waiting: 'The verdict appears here once an attack runs.',
   },
   selection: {
-    title: 'Selection',
     search: 'Find a home (M001…)',
     none: 'Click a home or a pole, or pick a home from the list.',
     noMatch: 'No home with that number.',
