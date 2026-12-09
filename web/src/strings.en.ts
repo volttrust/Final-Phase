@@ -60,12 +60,13 @@ export const S = {
     phase: (f: string, phase: string) => `Feeder ${f.slice(1)}, phase ${phase}`,
   },
   attack: {
-    title: 'Attack',
     inject: 'Show the result',
     running: 'Loading the recorded result…',
     computing: 'Running the detector on this home now…',
-    recordedNote:
-      "Recorded attacks from this neighborhood's simulated year, as Phase 1 judged them. Start the live Arena (python scripts/demo.py) to attack any home now.",
+    recordedNote: "Recorded attacks from this neighborhood's simulated year, as Phase 1 judged them.",
+    liveHint: 'Start the live Arena (python scripts/demo.py) to attack any home now.',
+    modeRecorded: 'Recorded',
+    modeLive: 'Live',
     liveNote:
       'Live: pick one home and any data attack. It runs through the detector now, at a quiet moment in the test months. The supply step stays recorded.',
     notPreRun: 'No recorded attack of this kind on this home',
