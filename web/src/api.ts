@@ -1,5 +1,16 @@
 import { S } from './strings.en'
-import type { Neighborhood, Run, TunisCity, TunisStreets, UpstreamEvent } from './types'
+import type {
+  DecisionResult,
+  IncidentDetail,
+  Neighborhood,
+  OpsChoice,
+  OpsQueue,
+  OpsStatus,
+  Run,
+  TunisCity,
+  TunisStreets,
+  UpstreamEvent,
+} from './types'
 
 const BASE = `${import.meta.env.BASE_URL}fixtures/`
 
@@ -114,3 +125,43 @@ export async function getTunisStreets(): Promise<TunisStreets | null> {
   if (res.status === 404 || (res.ok && !isJson(res))) return null
   return parse<TunisStreets>(res, file)
 }
+
+const OPS = `${import.meta.env.BASE_URL}ops/`
+
+const errorOf = (body: unknown): string | null =>
+  body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : null
+
+/** null when the operator back end is not running (a static build, or no python scripts/demo.py). */
+export async function getOpsStatus(): Promise<OpsStatus | null> {
+  try {
+    const res = await fetch(`${OPS}status`)
+    return res.ok && isJson(res) ? ((await res.json()) as OpsStatus) : null
+  } catch {
+    return null
+  }
+}
+
+async function ops<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(OPS + path, init)
+  } catch {
+    throw new Error(S.ops.down)
+  }
+  const body: unknown = isJson(res) ? await res.json() : null
+  const error = errorOf(body)
+  if (!res.ok || body === null || error) throw new Error(error ?? S.ops.down)
+  return body as T
+}
+
+export const getQueue = (nid: string) => ops<OpsQueue>(`${nid}/queue`)
+
+export const getIncident = (nid: string, id: string, alert: string | null) =>
+  ops<IncidentDetail>(`${nid}/incidents/${id}${alert ? `?alert=${encodeURIComponent(alert)}` : ''}`)
+
+export const decideIncident = (nid: string, id: string, choice: OpsChoice, reason: string) =>
+  ops<DecisionResult>(`${nid}/incidents/${id}/decision`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ operator: S.ops.operator, choice, reason }),
+  })
