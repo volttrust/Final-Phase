@@ -624,6 +624,16 @@ def test_read_loss_drops_whole_collection_batches(A):
         arena.reset()
 
 
+def test_a_home_counts_as_found_at_the_phase_when_it_is_among_the_three_to_check():
+    phase = {"asset": "F1-A", "rule": "balance_gap_phase",
+             "suspects": [{"meter": m} for m in ("M008", "M015", "M023", "M031")]}
+    home = {"asset": "M015", "rule": "stuck", "suspects": [{"meter": "M015"}]}
+    assert arena._in_suspects([phase], "M015")
+    assert not arena._in_suspects([phase], "M031")            # fourth on the list: not checked first
+    assert not arena._in_suspects([home], "M015")             # only phase alerts name homes to check
+    assert not arena._in_suspects([{"asset": "F1-A", "rule": "balance_gap_phase"}], "M015")
+
+
 def test_campaign_takes_blind_sizes_and_hours_from_the_catalogue():
     for attack, c in blind_attacks.CATALOG.items():
         assert attack in arena.ATTACKS

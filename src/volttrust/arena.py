@@ -315,7 +315,7 @@ SELFTEST_COLUMNS = ["start", "meter", "detected", "judged_right", "judged_right_
                     "verdict", "subtype", "rule", "confidence", "expected_verdict",
                     "time_to_first_alert_h",
                     "time_to_first_alert_tstart_h",
-                    "spill", "phase_alerts", "phase_only", "reason_not_testable"]
+                    "spill", "phase_alerts", "phase_only", "in_suspects", "reason_not_testable"]
 
 _METER_ASSET = re.compile(r"^M\d+$")
 
@@ -444,6 +444,13 @@ def find_clean_moments(hours: float = 6.0, n: int = 10,
              "n_running": c["n_running"], "hours": hours} for c in picked]
 
 
+def _in_suspects(alerts: list, meter_id: str) -> bool:
+    """The home is among the first homes to check of a phase alert (the energy-gap check names
+    detectors.N_SUSPECTS homes and never accuses one)."""
+    return any(meter_id in [s.get("meter") for s in (a.get("suspects") or [])[:detectors.N_SUSPECTS]]
+               for a in alerts if not _METER_ASSET.match(str(a.get("asset", ""))))
+
+
 def testable_meters(start, hours: float = 6.0, attack: str | None = None, size=None) -> dict:
     """{meter_id: reason} for every home, WITHOUT running any injection.
 
@@ -514,7 +521,7 @@ def self_test(start, hours: float = 6.0, attack: str = "bias_voltage", size=11.0
                "verdict": None, "subtype": None, "rule": None, "confidence": None,
                "expected_verdict": expected, "time_to_first_alert_h": np.nan,
                "time_to_first_alert_tstart_h": np.nan,
-               "spill": 0, "phase_alerts": "", "phase_only": False,
+               "spill": 0, "phase_alerts": "", "phase_only": False, "in_suspects": False,
                "reason_not_testable": "ok"}
         reason = reasons.get(mid, "ok")
         if reason != "ok":
@@ -531,6 +538,7 @@ def self_test(start, hours: float = 6.0, attack: str = "bias_voltage", size=11.0
         row["spill"] = len(others)
         row["phase_alerts"] = ";".join(phase)
         row["phase_only"] = bool(phase) and not own
+        row["in_suspects"] = _in_suspects(new, mid)
         if own:
             a = own[0]
             row.update(detected=True,
