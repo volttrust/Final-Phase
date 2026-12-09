@@ -101,7 +101,13 @@ export function IncidentView({ nid, incidentId }: { nid: string; incidentId: str
         )}
       </div>
       {/* keyed: a new incident starts with no "Logged" banner from the previous one */}
-      <DecisionCard key={detail.id} nid={nid} detail={detail} onDecided={() => setVersion((v) => v + 1)} />
+      <DecisionCard
+        key={detail.id}
+        nid={nid}
+        detail={detail}
+        stale={loaded?.key !== key}
+        onDecided={() => setVersion((v) => v + 1)}
+      />
     </article>
   )
 }

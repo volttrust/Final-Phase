@@ -27,10 +27,13 @@ import { DecisionButtons } from '../DecisionButtons'
 export function DecisionCard({
   nid,
   detail,
+  stale,
   onDecided,
 }: {
   nid: string
   detail: IncidentDetail
+  /** another incident is loading: this one is still shown, dimmed, but takes no decision */
+  stale: boolean
   onDecided: () => void
 }) {
   const [result, setResult] = useState<DecisionResult | null>(null)
@@ -81,7 +84,7 @@ export function DecisionCard({
           reasonRequired={(c) => c === 'override' || c === 'undo'}
           reasonLabel={S.ops.reason}
           needReasonText={S.ops.needReason}
-          disabled={sending}
+          disabled={sending || stale}
           onDecide={decide}
         />
         {error && (

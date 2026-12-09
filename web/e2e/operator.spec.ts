@@ -46,6 +46,23 @@ test('operator view: queue, incident, decision, log, and back through the twin',
   await expect(page.getByRole('heading', { name: HEADLINE })).toBeVisible()
 })
 
+test('the decision buttons wait while the next incident loads', async ({ page }) => {
+  await mockDesk(page)
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route('**/ops/n1/incidents/AL00100*', async (r) => {
+    await held
+    await r.fulfill({ json: { ...DETAIL, id: 'AL00100' } })
+  })
+  await openOperator(page)
+  await expect(page.getByRole('heading', { name: HEADLINE })).toBeVisible()
+  await page.getByRole('button', { name: /Supply step on feeder 2/ }).click()
+  // the last incident stays on screen, dimmed: it must not take a decision meant for the one being opened
+  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeDisabled()
+  release()
+  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeEnabled()
+})
+
 test('filters narrow the queue; uncertain incidents say so', async ({ page }) => {
   await mockDesk(page)
   await openOperator(page)
