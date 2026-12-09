@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
@@ -21,6 +21,8 @@ import { VerdictTag } from './Queue'
 import { SignalChart } from './SignalChart'
 
 const METER = /^M\d+$/
+// opening an incident routes and logs it: walking the queue with the arrow keys must not open every row it passes
+const OPEN_DELAY_MS = 300
 
 /**
  * One incident as the operator reads it: what happened on the left, who decides and the log on the right.
@@ -33,19 +35,28 @@ export function IncidentView({ nid, incidentId }: { nid: string; incidentId: str
   const [version, setVersion] = useState(0)
   const key = `${nid}/${incidentId}/${alert ?? ''}#${version}`
   const [loaded, setLoaded] = useState<{ key: string; detail?: IncidentDetail; error?: string } | null>(null)
+  const shown = useRef<string | null>(null)
 
   useEffect(() => {
     let stale = false
-    getIncident(nid, incidentId, alert).then(
-      (detail) => {
-        if (!stale) setLoaded({ key, detail })
-      },
-      (e: unknown) => {
-        if (!stale) setLoaded({ key, error: e instanceof Error ? e.message : String(e) })
-      },
+    const show = (next: { key: string; detail?: IncidentDetail; error?: string }) => {
+      if (stale) return
+      shown.current = next.key
+      setLoaded(next)
+    }
+    // the first incident, a decision's reload and another alert of the same incident open at once
+    const moving = shown.current !== null && !shown.current.startsWith(`${nid}/${incidentId}/`)
+    const timer = window.setTimeout(
+      () =>
+        getIncident(nid, incidentId, alert).then(
+          (detail) => show({ key, detail }),
+          (e: unknown) => show({ key, error: e instanceof Error ? e.message : String(e) }),
+        ),
+      moving ? OPEN_DELAY_MS : 0,
     )
     return () => {
       stale = true
+      window.clearTimeout(timer)
     }
   }, [key, nid, incidentId, alert])
 

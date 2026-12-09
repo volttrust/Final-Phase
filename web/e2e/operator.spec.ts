@@ -63,6 +63,29 @@ test('the decision buttons wait while the next incident loads', async ({ page })
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeEnabled()
 })
 
+test('walking the queue with the arrow keys opens only the incident it stops on', async ({ page }) => {
+  await mockDesk(page)
+  const opened: string[] = []
+  page.on('request', (r) => {
+    const m = /ops\/n1\/incidents\/(AL\d+)/.exec(r.url())
+    if (m && r.method() === 'GET') opened.push(m[1])
+  })
+  await openOperator(page)
+  await expect(page.getByRole('heading', { name: HEADLINE })).toBeVisible()
+  const queue = page.getByRole('complementary', { name: 'Incidents' })
+  await queue.getByRole('button', { name: new RegExp(HEADLINE) }).focus()
+  // opening an incident logs it: one passed on the way must not be opened. The page's clock stands still
+  // between the two presses, so a slow machine cannot stretch the pause between them.
+  const now = Date.now()
+  await page.clock.install({ time: now })
+  await page.clock.pauseAt(now + 1000)
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowUp')
+  await page.clock.runFor(1000)
+  expect(opened).not.toContain('AL00100')
+  await expect(page.getByRole('heading', { name: HEADLINE })).toBeVisible()
+})
+
 test('filters narrow the queue; uncertain incidents say so', async ({ page }) => {
   await mockDesk(page)
   await openOperator(page)
