@@ -462,6 +462,19 @@ explain:
     check:
       en: "Data path security; inspector visit."
       fr: "Sécurité de la chaîne de données ; visite d'un contrôleur."
+  false_alarm:
+    headline:
+      en: "Meter {asset} reported a power cut that its own readings contradict, {band} confidence ({conf}%)."
+      fr: "Le compteur {asset} a signalé une coupure que ses propres mesures contredisent, confiance {band} ({conf} %)."
+    saw:
+      en: "At {t_start} it pushed a power-cut alarm, but its lowest voltage over the next 45 minutes never dropped."
+      fr: "À {t_start}, il a envoyé une alarme de coupure, mais sa tension minimale n'a pas baissé pendant les 45 minutes suivantes."
+    why:
+      en: "A real cut takes the voltage to zero. A false alarm can send a crew for nothing; it is a lead to check, not proof."
+      fr: "Une vraie coupure fait tomber la tension à zéro. Une fausse alarme peut envoyer une équipe pour rien ; c'est une piste à vérifier, pas une preuve."
+    check:
+      en: "Do not dispatch on this alarm alone; check the meter's alarm channel."
+      fr: "Ne pas intervenir sur cette seule alarme ; vérifier le canal d'alarme du compteur."
   replayed:
     headline:
       en: "Meter {replayed_meter} is sending old readings again, {band} confidence ({conf}%)."
@@ -622,6 +635,7 @@ rules:
   dropout: {en: "Missing readings, other meters fine", fr: "Mesures absentes, autres compteurs normaux"}
   stuck: {en: "Identical readings in a row", fr: "Mesures identiques successives"}
   tamper_alarm: {en: "Tamper alarm from the meter", fr: "Alarme de fraude du compteur"}
+  alarm_contradicted: {en: "Power-cut alarm, voltage stayed up", fr: "Alarme de coupure, tension maintenue"}
   power_identity_persist: {en: "Power vs V × I × PF, held", fr: "Puissance vs V × I × FP, persistant"}
   power_identity: {en: "Power vs V × I × PF", fr: "Puissance vs V × I × FP"}
   voltage_spike: {en: "Voltage vs expected", fr: "Tension vs attendue"}

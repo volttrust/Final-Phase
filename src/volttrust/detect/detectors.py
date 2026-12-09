@@ -34,6 +34,7 @@ RULES = [
     ("dropout",               "data_quality",     "dropout",               0.99),
     ("stuck",                 "data_quality",     "stuck",                 0.95),
     ("tamper_alarm",          "data_quality",     "tampering",             0.80),
+    ("alarm_contradicted",    "data_quality",     "false_alarm",           0.85),
     ("power_identity_persist", "data_quality",    "tampering",             0.90),
     ("power_identity",        "data_quality",     "spike",                 0.85),
     ("voltage_spike",         "data_quality",     "spike",                 0.90),
@@ -112,6 +113,7 @@ class Params:
     pv_recovery: float = 0.08      # a 1-day jump back up by this much confirms dust
     pv_aging_days: int = 60        # no recovery within this many days -> aging, inspect
     tamper_hold: int = 4           # intervals a tamper alarm keeps its meter flagged
+    alarm_check: int = 3           # intervals after a power-cut alarm its own minimum voltage must stay up to contradict it
     collection_gap_share: float = 0.5  # this share of meters missing at once = collection gap, not dropout
     overload_pu: float = 1.0       # notice: load above 100% of the rating ...
     overload_hours: float = 1.0    # ... for more than 1 h
@@ -213,6 +215,19 @@ def meter_flags(D: Data, R: Residuals, P: Params) -> tuple[dict, dict]:
         for t, j in zip(a.t.astype(int), a.meter.astype(int)):
             tam[t:t + P.tamper_hold, j] = True
     f["tamper_alarm"] = tam
+
+    # a pushed power-cut alarm the meter's own readings contradict: a real cut takes the voltage to
+    # zero, so a minimum voltage that never drops means the alarm is false (blind red team, B7)
+    fake = np.zeros_like(miss)
+    if D.alarms is not None and len(D.alarms):
+        vmin = m["voltage_min_v"]
+        a = D.alarms[D.alarms.alarm == "power_cut"]
+        for t, j in zip(a.t.astype(int), a.meter.astype(int)):
+            w = vmin[t:t + P.alarm_check, j]
+            w = w[np.isfinite(w)]
+            if w.size and (w > 50).all():
+                fake[t:t + P.alarm_check, j] = True
+    f["alarm_contradicted"] = fake
 
     # frozen: every channel the meter sends repeats its previous reading
     eq = np.ones_like(miss)
