@@ -97,6 +97,8 @@ export function AttackCard({ nb }: { nb: Neighborhood }) {
           />
         </div>
         <Text color="secondary">{liveHere ? S.attack.liveNote : S.attack.recordedNote}</Text>
+        {!liveHere && !stageMode && <Text color="secondary">{S.attack.liveHint}</Text>}
+        {!sel && <Text weight="medium">{S.attack.pickFirst}</Text>}
       </div>
       {ATTACK_GROUPS.map((g) => (
         <div key={g.title} className="flex flex-col gap-1.5">
@@ -159,11 +161,6 @@ export function AttackCard({ nb }: { nb: Neighborhood }) {
         <p role="alert" className="text-red-700">
           {error}
         </p>
-      )}
-      {!liveHere && !stageMode && (
-        <Text type="supporting" color="secondary">
-          {S.attack.liveHint}
-        </Text>
       )}
     </>
   )

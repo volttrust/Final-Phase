@@ -9,7 +9,7 @@ import { COLORS, PIXEL_RATIO } from '../theme'
 import type { Neighborhood as NeighborhoodData, Run, TunisCity, UpstreamEvent } from '../types'
 import { CameraRig } from './CameraRig'
 import { City } from './City'
-import { EXPANDED_SPAN, NB_SPACING, PANEL_WIDTH, neighborhoodOrigin, type Vec3 } from './layout'
+import { EXPANDED_SPAN, NB_SPACING, neighborhoodOrigin, type Vec3 } from './layout'
 import { Lighting } from './Lighting'
 import { Neighborhood } from './Neighborhood'
 import { OverviewBadges } from './OverviewBadges'
@@ -48,8 +48,9 @@ export function Twin({ neighborhoods, runsData, upstream, city }: Props) {
   return (
     <div
       // full width even with the panel open: the panel slides over it and the camera frames around it,
-      // so opening and closing never resizes the view (a resize jumps the scene, a lag leaves a blank strip)
-      className="absolute bottom-0 left-0 right-0 top-14 transition-[background-color] duration-250 motion-reduce:transition-none"
+      // so opening and closing never resizes the view (a resize jumps the scene, a lag leaves a blank strip).
+      // isolate: drei's Html labels carry z-indices in the millions; this keeps them under the panels and console
+      className="isolate absolute bottom-0 left-0 right-0 top-14 transition-[background-color] duration-250 motion-reduce:transition-none"
       style={{ background: truth ? COLORS.navy : COLORS.dayBackground }}
     >
       {/* nothing is drawn while the opaque globe covers the twin: one renderer at a time */}
@@ -68,7 +69,7 @@ export function Twin({ neighborhoods, runsData, upstream, city }: Props) {
         <Suspense fallback={null}>
           <City city={city} count={count} truth={truth} />
         </Suspense>
-        <CameraRig target={target} span={span} inset={expandedId ? PANEL_WIDTH : 0} />
+        <CameraRig target={target} span={span} panel={expandedId !== null} />
         <Precompile />
         <OnBoards>
           <Rise>

@@ -9,7 +9,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { cn } from '@/lib/utils'
 import { riseItem, staggerList } from '../lib/reveal'
 import { activeStep } from '../lib/steps'
-import { PANEL_WIDTH } from '../scene/layout'
+import { PANEL_CSS_WIDTH } from '../scene/layout'
 import { useTwin } from '../store'
 import { S } from '../strings.en'
 import { MOTION, REDUCED_MOTION } from '../theme'
@@ -45,13 +45,13 @@ export function SidePanel({
     <motion.aside
       ref={aside}
       aria-label={nb.label}
-      initial={{ x: PANEL_WIDTH + 20 }}
+      initial={{ x: '105%' }}
       animate={{ x: 0 }}
-      exit={{ x: PANEL_WIDTH + 20 }}
+      exit={{ x: '105%' }}
       transition={{ duration: MOTION.panelSeconds }}
-      style={{ width: PANEL_WIDTH }}
+      style={{ width: PANEL_CSS_WIDTH }}
       className={cn(
-        'absolute right-0 bottom-0 top-14 z-10 overflow-y-auto border-l border-slate-200/80 bg-white/95 p-4 shadow-[-12px_0_32px_-16px_rgb(10_43_69/0.25)] backdrop-blur-md',
+        'absolute right-0 bottom-0 top-14 z-10 overflow-y-auto border-l border-slate-200/80 bg-white/95 px-6 py-5 shadow-[-12px_0_32px_-16px_rgb(10_43_69/0.25)] backdrop-blur-md',
         stageMode ? 'text-lg' : 'text-sm',
       )}
     >
@@ -61,7 +61,7 @@ export function SidePanel({
         variants={staggerList}
         initial="hidden"
         animate="show"
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-5"
       >
         <motion.div variants={riseItem}>
           <PanelHeader nb={nb} />

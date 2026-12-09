@@ -1,5 +1,6 @@
 import { S } from '../strings.en'
 import type { IncidentRow, SignalData, Verdict } from '../types'
+import type { BadgeVariant } from '@astryxdesign/core/Badge'
 import type { Band } from './format'
 
 export interface QueueFilter {
@@ -12,11 +13,47 @@ export const ALL_VERDICTS: Verdict[] = ['grid_event', 'equipment_fault', 'data_q
 export const ALL_BANDS: Band[] = ['high', 'medium', 'low']
 export const NO_FILTER: QueueFilter = { verdicts: ALL_VERDICTS, bands: ALL_BANDS, uncertainOnly: false }
 
-/** The edge colour of a queue row; the row also names its verdict, so colour is never the only signal. */
-export const VERDICT_TONE: Record<Verdict, string> = {
-  grid_event: 'bg-sky-500',
-  equipment_fault: 'bg-amber-500',
-  data_quality: 'bg-red-400',
+/**
+ * One hue per verdict, the same in the queue's edge, the filter buttons and every verdict badge; the
+ * verdict is always named too, so colour is never the only signal.
+ */
+export const VERDICT_TONE: Record<Verdict, { fill: string; badge: BadgeVariant }> = {
+  grid_event: { fill: 'bg-sky-500', badge: 'blue' },
+  equipment_fault: { fill: 'bg-amber-500', badge: 'orange' },
+  data_quality: { fill: 'bg-rose-500', badge: 'red' },
+}
+
+const CONFIDENCE_TAIL = /,\s*(?:high|medium|low) confidence \(\d+(?:\.\d+)?\s?%\)\.?$/i
+
+/** The headline without its trailing "…, medium confidence (82%)": the console shows confidence as a meter. */
+export const withoutConfidence = (headline: string): string => headline.replace(CONFIDENCE_TAIL, '')
+
+const SHORT_TIME = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** "2025-05-10T06:00" → "10 May, 06:00"; the queue reads by day and hour, the year is the same throughout. */
+export const queueTime = (t: string): string => SHORT_TIME.format(new Date(t))
+
+/**
+ * Names for an incident's alerts: the asset, plus the start time when two alerts share an asset, plus the
+ * alert id if even that repeats, so no two buttons read the same.
+ */
+export function alertLabels(alerts: { id: string; asset: string; tStart: string }[]): Record<string, string> {
+  const count = (key: (a: (typeof alerts)[number]) => string) => {
+    const n = new Map<string, number>()
+    for (const a of alerts) n.set(key(a), (n.get(key(a)) ?? 0) + 1)
+    return (a: (typeof alerts)[number]) => n.get(key(a)) ?? 0
+  }
+  const byAsset = count((a) => a.asset)
+  const timed = (a: (typeof alerts)[number]) => `${a.asset} · ${a.tStart.slice(11, 16)}`
+  const byTime = count(timed)
+  return Object.fromEntries(
+    alerts.map((a) => [a.id, byAsset(a) < 2 ? a.asset : byTime(a) < 2 ? timed(a) : `${a.asset} · ${a.id}`]),
+  )
 }
 
 /** The dashboard's filters: verdict, confidence band, and "uncertain only". */

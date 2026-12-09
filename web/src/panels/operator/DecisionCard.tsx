@@ -9,7 +9,7 @@ import { Table } from '@astryxdesign/core/Table'
 import type { TableColumn } from '@astryxdesign/core/Table'
 import { Text } from '@astryxdesign/core/Text'
 import { decideIncident } from '../../api'
-import { pct } from '../../lib/format'
+import { band, pct } from '../../lib/format'
 import { riseItem } from '../../lib/reveal'
 import { useArrive } from '../../lib/useArrive'
 import { S } from '../../strings.en'
@@ -22,6 +22,7 @@ import type {
   RuleConfidence,
 } from '../../types'
 import { DecisionButtons } from '../DecisionButtons'
+import { Confidence } from './Confidence'
 
 /** Who decides and why, what operators taught the rules so far, the decision itself, and the log. */
 export function DecisionCard({
@@ -65,7 +66,7 @@ export function DecisionCard({
           </Text>
           <span className="flex items-center gap-1.5">
             <Badge variant="info" label={detail.routing.tier} />
-            <Text>{detail.routing.tierText}</Text>
+            <Text weight="medium">{detail.routing.tierText}</Text>
           </span>
           <Text color="secondary">{detail.routing.reason}</Text>
         </div>
@@ -103,19 +104,27 @@ export function DecisionCard({
 
 function RuleConfidenceList({ items }: { items: RuleConfidence[] }) {
   return (
-    <div className="flex flex-col gap-1">
-      <Text weight="semibold">{S.ops.ruleConfidence}</Text>
+    <div className="flex flex-col gap-2">
+      <Text type="supporting" color="secondary">
+        {S.ops.ruleConfidence}
+      </Text>
       {items.map((x) => {
         const rule = `${x.rule} (${x.cell})`
+        const decided = x.approved + x.overridden > 0
+        const now = decided ? x.confidence : x.table
         return (
-          <div key={rule}>
-            <Text color="secondary">
-              {x.approved + x.overridden
-                ? S.ops.confLine(rule, pct(x.table), pct(x.confidence), x.approved, x.overridden)
-                : S.ops.confNone(rule, pct(x.table))}
+          <div key={rule} className="flex flex-col gap-1">
+            <span className="flex items-center justify-between gap-3">
+              <code className="min-w-0 truncate text-[13px] text-slate-700" translate="no">
+                {rule}
+              </code>
+              <Confidence value={now} band={band(now)} />
+            </span>
+            <Text type="supporting" color="secondary">
+              {decided ? S.ops.confLine(pct(x.table), x.approved, x.overridden) : S.ops.confNone}
             </Text>
             {x.nextGoesToPerson && (
-              <div className="mt-1">
+              <div>
                 <Badge variant="warning" label={S.ops.nextGoesToPerson} />
               </div>
             )}

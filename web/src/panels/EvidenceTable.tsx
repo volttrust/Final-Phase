@@ -9,8 +9,17 @@ type EvidenceData = { rule: string; measured: string; allowed: string }
 
 const COLUMNS: TableColumn<EvidenceData>[] = [
   { key: 'rule', header: S.review.rule },
-  { key: 'measured', header: S.review.measured },
-  { key: 'allowed', header: S.review.allowed },
+  // every row is a check that fired: the measured value is over what is allowed
+  {
+    key: 'measured',
+    header: S.review.measured,
+    renderCell: (r) => <span className="font-semibold text-rose-700 tabular-nums">{r.measured}</span>,
+  },
+  {
+    key: 'allowed',
+    header: S.review.allowed,
+    renderCell: (r) => <span className="text-slate-500 tabular-nums">{r.allowed}</span>,
+  },
 ]
 
 /** The checks that fired: what was measured against what is allowed. */

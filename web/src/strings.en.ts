@@ -51,6 +51,7 @@ export const S = {
     noMatch: 'No incident matches these filters.',
     uncertainOnly: 'Uncertain only',
     uncertain: 'Uncertain',
+    confidence: (band: string) => `${band} confidence`,
     uncertainTitle: 'The system cannot choose',
     uncertainBody: (verdicts: string) => `It hesitates between ${verdicts}. A person decides.`,
     more: (n: number) => `(+${n} more)`,
@@ -70,13 +71,14 @@ export const S = {
     chart: 'Raw signal around the alert',
     shap: 'What weighed most in the score',
     suspects: 'Homes to check first',
-    weak: 'weak evidence',
+    suspect: (n: number, meter: string, weak: boolean) => `${n}. ${meter}${weak ? ' · weak evidence' : ''}`,
+    locateHome: (meter: string) => `Show ${meter} in the twin`,
     noSuspects: 'No home stands out.',
     decide: 'Decide',
     ruleConfidence: 'Confidence of the rules behind it',
-    confLine: (rule: string, old: string, now: string, a: number, o: number) =>
-      `${rule}: ${old} → ${now} after ${a + o} operator decisions (${a} approved, ${o} overridden)`,
-    confNone: (rule: string, c: string) => `${rule}: ${c}, no operator decision yet`,
+    confLine: (old: string, a: number, o: number) =>
+      `From ${old}, after ${a + o} operator decisions (${a} approved, ${o} overridden)`,
+    confNone: 'No operator decision yet',
     moved: (rule: string, old: string, now: string, a: number, o: number) =>
       `Confidence of ${rule}: ${old} → ${now} (${a} approved, ${o} overridden so far). It moves a little with each decision, never in one jump.`,
     nextGoesToPerson: 'Operators overrode this kind of alert twice: the next one goes to a person.',
@@ -132,7 +134,9 @@ export const S = {
     running: 'Loading the recorded result…',
     computing: 'Running the detector on this home now…',
     recordedNote: "Recorded attacks from this neighborhood's simulated year, as Phase 1 judged them.",
-    liveHint: 'Start the live Arena (python scripts/demo.py) to attack any home now.',
+    liveHint:
+      'Greyed attacks never happened to this home in that year. To try any attack on any home, start the live Arena (python scripts/demo.py); this badge then turns to Live.',
+    pickFirst: 'Pick a home first: its attacks unlock here.',
     modeRecorded: 'Recorded',
     modeLive: 'Live',
     liveNote:
