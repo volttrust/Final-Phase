@@ -134,3 +134,30 @@ def test_every_neighborhood_gets_a_desk_and_n1_shares_the_dashboard_log():
     assert list(specs) == ["n1", "n2", "n3"]
     assert specs["n1"]["state"] == server.STATE
     assert specs["n2"]["state"] == server.STATE / "n2"
+
+
+def test_other_sites_cannot_drive_the_server():
+    """A page on another site can POST text/plain cross-origin without a preflight, and a rebound DNS name
+    reaches 127.0.0.1 with its own Host: neither may inject an attack or write a decision."""
+    live = FakeLive()
+    httpd = server.make_server(live, port=0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+    body = json.dumps({"neighborhood": "n1", "meter": "M002", "attack": "bias_voltage"}).encode()
+
+    def code(path, method="GET", data=None, headers=None):
+        req = urllib.request.Request(base + path, method=method, data=data, headers=headers or {})
+        try:
+            return urllib.request.urlopen(req, timeout=5).status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    try:
+        assert code("/live/inject", "POST", body, {"Content-Type": "text/plain"}) == 415
+        assert code("/live/inject", "POST", body, {"Content-Type": "application/json", "Host": "evil.example"}) == 403
+        assert code("/live/status", headers={"Host": "evil.example:8502"}) == 403
+        assert code("/live/status", headers={"Host": "localhost:5173"}) == 200   # through the twin's Vite proxy
+        assert live.calls == []
+    finally:
+        httpd.shutdown()
+        httpd.server_close()

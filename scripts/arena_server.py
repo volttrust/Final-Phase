@@ -137,11 +137,27 @@ def respond(live, method: str, path: str, body: bytes, desks=None) -> tuple[int,
         return 400, {"error": str(e)}
 
 
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
+
+
+def refuse(method: str, host: str | None, content_type: str | None) -> tuple[int, dict] | None:
+    """Only this machine's pages may drive the server. A rebound DNS name reaches 127.0.0.1 under its own
+    Host; another site's page can POST text/plain without a CORS preflight, but not application/json."""
+    name = (host or "").rsplit(":", 1)[0] if not (host or "").endswith("]") else host
+    if name.lower() not in LOCAL_HOSTS:
+        return 403, {"error": "This server answers pages on this machine only."}
+    if method == "POST" and (content_type or "").split(";")[0].strip().lower() != "application/json":
+        return 415, {"error": "Send the request as application/json."}
+    return None
+
+
 def make_server(live, port: int = PORT, desks=None) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         def _answer(self, method: str) -> None:
             n = int(self.headers.get("Content-Length") or 0)
-            status, payload = respond(live, method, self.path, self.rfile.read(n) if n else b"", desks)
+            body = self.rfile.read(n) if n else b""
+            status, payload = refuse(method, self.headers.get("Host"), self.headers.get("Content-Type")) or respond(
+                live, method, self.path, body, desks)
             data = json.dumps(payload, allow_nan=False).encode()
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
