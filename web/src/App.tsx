@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from 're
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { getNeighborhoods, getTunisCity, getUpstreamEvent } from './api'
 import { IntroOverlay } from './panels/IntroOverlay'
+import { OperatorConsole } from './panels/operator/OperatorConsole'
 import { introStats } from './lib/introStats'
 
 // loaded only for the intro, so the twin itself stays light
@@ -33,6 +34,7 @@ export default function App() {
   const webgl = useMemo(() => hasWebgl(), [])
   const runs = useTwin((s) => s.runs)
   const view = useTwin((s) => s.view)
+  const mode = useTwin((s) => s.mode)
   const stageMode = useTwin((s) => s.stageMode)
   const skipIntro = useTwin((s) => s.skipIntro)
   const intro = useTwin((s) => s.intro)
@@ -109,7 +111,7 @@ export default function App() {
         />
         <StegBanner total={neighborhoods.length} />
         <AnimatePresence>
-          {expanded && (
+          {expanded && mode === 'twin' && (
             // one panel for every neighborhood: switching swaps its contents, it doesn't slide out and back
             <SidePanel
               key="panel"
@@ -118,6 +120,9 @@ export default function App() {
               neighborhoods={neighborhoods}
             />
           )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {mode === 'operator' && <OperatorConsole key="console" neighborhoods={neighborhoods} />}
         </AnimatePresence>
       </main>
     </MotionConfig>

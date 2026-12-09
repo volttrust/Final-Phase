@@ -4,7 +4,7 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { Switch } from '@astryxdesign/core/Switch'
 import { Text } from '@astryxdesign/core/Text'
 import { cn } from '@/lib/utils'
-import { useTwin } from '../store'
+import { useTwin, type Mode } from '../store'
 import { S } from '../strings.en'
 import { REDUCED_MOTION } from '../theme'
 import type { Neighborhood } from '../types'
@@ -18,6 +18,10 @@ export function TopBar({
   upstreamAvailable: boolean
   upstreamError: string | null
 }) {
+  const mode = useTwin((s) => s.mode)
+  const setMode = useTwin((s) => s.setMode)
+  const deskNid = useTwin((s) => s.desk.nid)
+  const openDesk = useTwin((s) => s.openDesk)
   const view = useTwin((s) => s.view)
   const expand = useTwin((s) => s.expand)
   const minimise = useTwin((s) => s.minimise)
@@ -31,21 +35,29 @@ export function TopBar({
   const replayIntro = useTwin((s) => s.replayIntro)
   const asking = useTwin((s) => s.vote === 'asking')
   const ids = neighborhoods.map((n) => n.id)
+  const nbItems = neighborhoods.map((n) => <SegmentedControlItem key={n.id} value={n.id} label={n.label} />)
 
   return (
     <header className="absolute inset-x-0 top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md">
-      <span className="mr-2 flex items-center gap-2">
+      <span className="mr-1 flex items-center gap-2">
         <span aria-hidden className="grid size-7 place-items-center rounded-md bg-navy text-true">
           <Zap className="size-4" />
         </span>
         <Text weight="semibold">{S.appTitle}</Text>
       </span>
-      {view.kind === 'expanded' ? (
+      <SegmentedControl label={S.mode.label} size="sm" value={mode} onChange={(v) => setMode(v as Mode)}>
+        <SegmentedControlItem value="twin" label={S.mode.twin} />
+        <SegmentedControlItem value="operator" label={S.mode.operator} />
+      </SegmentedControl>
+      <span aria-hidden className="h-6 w-px bg-slate-200" />
+      {mode === 'operator' ? (
+        <SegmentedControl label={S.neighborhoods} size="sm" value={deskNid} onChange={openDesk}>
+          {nbItems}
+        </SegmentedControl>
+      ) : view.kind === 'expanded' ? (
         <>
           <SegmentedControl label={S.neighborhoods} size="sm" value={view.neighborhoodId} onChange={expand}>
-            {neighborhoods.map((n) => (
-              <SegmentedControlItem key={n.id} value={n.id} label={n.label} />
-            ))}
+            {nbItems}
           </SegmentedControl>
           <Button
             size="sm"
@@ -89,7 +101,7 @@ export function TopBar({
         </>
       )}
       <div className="ml-auto flex items-center gap-3">
-        {!REDUCED_MOTION && view.kind === 'overview' && !asking && (
+        {mode === 'twin' && !REDUCED_MOTION && view.kind === 'overview' && !asking && (
           <Button
             size="sm"
             variant="ghost"
@@ -101,15 +113,17 @@ export function TopBar({
             }}
           />
         )}
-        {/* the demo's reveal: when on, the switch sits on a pill in the truth colour */}
-        <span
-          className={cn(
-            'rounded-full px-2.5 py-1 transition-colors duration-[175ms]',
-            truth ? 'bg-true/40' : 'bg-transparent',
-          )}
-        >
-          <Switch size="sm" label={S.showTruth} value={truth} onChange={setTruth} />
-        </span>
+        {/* the truth is the simulator's, a twin-only reveal: an operator never has it */}
+        {mode === 'twin' && (
+          <span
+            className={cn(
+              'rounded-full px-2.5 py-1 transition-colors duration-[175ms]',
+              truth ? 'bg-true/40' : 'bg-transparent',
+            )}
+          >
+            <Switch size="sm" label={S.showTruth} value={truth} onChange={setTruth} />
+          </span>
+        )}
         <Switch size="sm" label={S.stageMode} value={stageMode} onChange={setStageMode} />
       </div>
     </header>

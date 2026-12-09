@@ -102,6 +102,7 @@ export const S = {
     down: 'The operator back end stopped answering.',
     loading: (label: string) => `Loading ${label}'s year…`,
     unknown: (nid: string) => `No operator desk for ${nid}.`,
+    busy: 'Loading', // a progress bar's hidden name; the visible message names what is loading
   },
   selection: {
     incident: 'Homes in the incident',
