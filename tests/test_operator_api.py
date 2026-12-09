@@ -92,3 +92,72 @@ def test_unknown_incident_choice_or_operator_is_refused(fresh):
         fresh.decide(INCIDENT, "op-demo", "delete")
     with pytest.raises(ops.Refused):
         fresh.decide(INCIDENT, "", "approve")
+
+
+class FakeDesk:
+    """Answers like OperatorDesk without loading a year."""
+
+    def __init__(self):
+        self.calls = []
+
+    def queue(self):
+        return {"incidents": [], "nAlerts": 0}
+
+    def incident(self, incident_id, alert_id=None):
+        self.calls.append(("incident", incident_id, alert_id))
+        if incident_id != INCIDENT:
+            raise ops.UnknownIncident(incident_id)
+        return {"id": incident_id}
+
+    def decide(self, incident_id, operator, choice, reason=""):
+        self.calls.append(("decide", incident_id, operator, choice, reason))
+        if choice == "override" and not reason:
+            raise ops.Refused("Write a reason before overriding.")
+        return {"logged": choice}
+
+
+class FakeDesks(ops.Desks):
+    """Desks with fake desks already in place; nothing is read from disk."""
+
+    def __init__(self, ready=("n1",), errors=None):
+        super().__init__({"n1": {"label": "Neighborhood 1"}, "n2": {"label": "Neighborhood 2"}})
+        self.desks = {nid: FakeDesk() for nid in ready}
+        self.errors = dict(errors or {})
+
+
+def call(desks, method, path, body=None):
+    return ops.respond(desks, method, path, b"" if body is None else json.dumps(body).encode())
+
+
+def test_status_lists_each_neighborhood():
+    status, body = call(FakeDesks(errors={"n2": "FileNotFoundError: meters.parquet"}), "GET", "/ops/status")
+    assert status == 200
+    assert body["neighborhoods"] == [
+        {"id": "n1", "label": "Neighborhood 1", "ready": True, "error": None},
+        {"id": "n2", "label": "Neighborhood 2", "ready": False, "error": "FileNotFoundError: meters.parquet"}]
+
+
+def test_queue_waits_for_its_neighborhood():
+    assert call(FakeDesks(), "GET", "/ops/n1/queue") == (200, {"incidents": [], "nAlerts": 0})
+    status, body = call(FakeDesks(), "GET", "/ops/n2/queue")
+    assert (status, body["error"]) == (503, "Neighborhood 2 is still loading.")
+    assert call(FakeDesks(), "GET", "/ops/n9/queue")[0] == 404
+
+
+def test_incident_passes_the_focused_alert():
+    desks = FakeDesks()
+    assert call(desks, "GET", f"/ops/n1/incidents/{INCIDENT}?alert=AL00222")[0] == 200
+    assert desks.desks["n1"].calls == [("incident", INCIDENT, "AL00222")]
+    assert call(desks, "GET", "/ops/n1/incidents/AL99999")[0] == 404
+
+
+def test_decisions_and_refusals():
+    desks = FakeDesks()
+    path = f"/ops/n1/incidents/{INCIDENT}/decision"
+    ok = call(desks, "POST", path, {"operator": "op-demo", "choice": "approve", "reason": ""})
+    assert ok == (200, {"logged": "approve"})
+    status, body = call(desks, "POST", path, {"operator": "op-demo", "choice": "override"})
+    assert (status, body["error"]) == (400, "Write a reason before overriding.")
+    assert ops.respond(desks, "POST", path, b"not json")[0] == 400
+    assert call(desks, "POST", path, ["a list"])[0] == 400
+    assert call(desks, "GET", path)[0] == 404

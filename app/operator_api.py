@@ -281,3 +281,58 @@ class OperatorDesk:
             "snapshot": {"file": Path(ref["path"]).name, "sha256": ref["sha256"]},
             "logOk": bool(r.verify_log()),
         }
+
+
+class Desks:
+    """Every neighborhood's desk, loaded one after another in the background; status() says which are ready.
+
+    specs: {nid: {"label", "data", "results", "state"}} (scripts/arena_server.py builds them)."""
+
+    def __init__(self, specs: dict[str, dict]):
+        self.specs = specs
+        self.desks: dict[str, OperatorDesk] = {}
+        self.errors: dict[str, str] = {}
+
+    def load(self) -> None:
+        for nid, s in self.specs.items():
+            try:
+                self.desks[nid] = OperatorDesk(s["data"], s["results"], s["state"])
+            except Exception as e:   # reported through /ops/status; the other neighborhoods still load
+                self.errors[nid] = f"{type(e).__name__}: {e}"
+
+    def status(self) -> dict:
+        return {"neighborhoods": [{"id": nid, "label": s["label"], "ready": nid in self.desks,
+                                   "error": self.errors.get(nid)} for nid, s in self.specs.items()]}
+
+
+def respond(desks: Desks, method: str, path: str, body: bytes) -> tuple[int, dict]:
+    """GET /ops/status · GET /ops/<nid>/queue · GET /ops/<nid>/incidents/<id>[?alert=<alert id>]
+    · POST /ops/<nid>/incidents/<id>/decision {"operator", "choice", "reason"}"""
+    url = urlsplit(path)
+    parts = url.path.strip("/").split("/")[1:]   # after "ops"
+    if method == "GET" and parts == ["status"]:
+        return 200, desks.status()
+    nid, rest = (parts[0], parts[1:]) if parts else ("", [])
+    if nid not in desks.specs:
+        return 404, {"error": f"no {method} {url.path}"}
+    desk = desks.desks.get(nid)
+    if desk is None:
+        return 503, {"error": desks.errors.get(nid) or f"{desks.specs[nid]['label']} is still loading."}
+    try:
+        if method == "GET" and rest == ["queue"]:
+            return 200, desk.queue()
+        if method == "GET" and len(rest) == 2 and rest[0] == "incidents":
+            return 200, desk.incident(rest[1], parse_qs(url.query).get("alert", [None])[0])
+        if method == "POST" and len(rest) == 3 and rest[0] == "incidents" and rest[2] == "decision":
+            req = json.loads(body or b"{}")
+            if not isinstance(req, dict):
+                return 400, {"error": "The request is not a JSON object."}
+            return 200, desk.decide(rest[1], str(req.get("operator", "")), str(req.get("choice", "")),
+                                    str(req.get("reason", "")))
+    except UnknownIncident as e:
+        return 404, {"error": f"No incident {e.args[0]} in {desks.specs[nid]['label']}."}
+    except (Refused, json.JSONDecodeError) as e:
+        return 400, {"error": str(e)}
+    except Exception as e:   # answer with what broke instead of dropping the connection
+        return 500, {"error": f"{type(e).__name__}: {e}"}
+    return 404, {"error": f"no {method} {url.path}"}
