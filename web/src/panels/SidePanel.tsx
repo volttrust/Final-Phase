@@ -37,7 +37,7 @@ export function SidePanel({
   useLayoutEffect(() => {
     if (aside.current) aside.current.scrollTop = 0
   }, [nb.id])
-  useScrollToVerdict(aside, verdict, nb.id, runState?.status ?? null)
+  useScrollToVerdict(aside, verdict, nb.id, runState?.status ?? null, run !== null)
 
   return (
     <motion.aside
@@ -114,23 +114,30 @@ function PanelHeader({ nb }: { nb: Neighborhood }) {
 
 /**
  * The verdict lands below the fold. When a run of the open neighborhood goes from running to done,
- * scroll its step to the top of the panel; switching to a neighborhood whose run is already done does not.
+ * scroll its step to the top of the panel once the run's data has arrived (App loads it after the run is
+ * done, and the panel is too short to scroll that far before); switching to a neighborhood whose run is
+ * already done does not.
  */
 function useScrollToVerdict(
   aside: RefObject<HTMLElement | null>,
   target: RefObject<HTMLElement | null>,
   nid: string,
   status: 'running' | 'done' | null,
+  ready: boolean,
 ) {
   const last = useRef({ nid, status })
+  const armed = useRef(false)
   useEffect(() => {
     const prev = last.current
     last.current = { nid, status }
-    if (prev.nid !== nid || prev.status !== 'running' || status !== 'done') return
+    if (prev.nid !== nid || status !== 'done') armed.current = false
+    else if (prev.status === 'running') armed.current = true
+    if (!armed.current || !ready) return
+    armed.current = false
     const a = aside.current
     const t = target.current
     if (!a || !t) return
     const top = t.getBoundingClientRect().top - a.getBoundingClientRect().top + a.scrollTop - 48 // keep the step label in view
     a.scrollTo({ top, behavior: REDUCED_MOTION ? 'auto' : 'smooth' })
-  }, [aside, target, nid, status])
+  }, [aside, target, nid, status, ready])
 }
