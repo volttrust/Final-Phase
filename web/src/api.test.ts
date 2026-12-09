@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getLiveStatus, getRun, getUpstreamEvent, injectLive } from './api'
+import { decideIncident, getLiveStatus, getOpsStatus, getRun, getUpstreamEvent, injectLive } from './api'
 import type { Neighborhood, Run } from './types'
 
 const dir = new URL('../public/fixtures/', import.meta.url)
@@ -109,5 +109,42 @@ describe('live Arena', () => {
     await expect(getRun(injectLive('n1', 'M001', 'stuck'))).rejects.toThrow('M001 has no clean moment')
     answer('', 502, 'text/plain')
     await expect(getRun(injectLive('n1', 'M001', 'stuck'))).rejects.toThrow('live Arena stopped answering')
+  })
+})
+
+describe('operator desk', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('reads a missing back end as not running', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    expect(await getOpsStatus()).toBeNull()
+  })
+
+  it("passes the desk's refusal on as the error", async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: 'Write a reason before overriding or undoing.' }), {
+          status: 400,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    )
+    await expect(decideIncident('n1', 'AL00221', 'override', '')).rejects.toThrow(
+      'Write a reason before overriding or undoing.',
+    )
+  })
+
+  it('names the operator on every decision', async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ logged: 'approve' }), {
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetch)
+    await decideIncident('n1', 'AL00221', 'approve', '')
+    const [url, init] = fetch.mock.calls[0] as [string, RequestInit]
+    expect(url).toMatch(/ops\/n1\/incidents\/AL00221\/decision$/)
+    expect(JSON.parse(String(init.body))).toEqual({ operator: 'op-demo', choice: 'approve', reason: '' })
   })
 })

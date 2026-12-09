@@ -1,4 +1,4 @@
-import { Card, CardContent } from '@/components/ui/card'
+import { Banner } from '@astryxdesign/core/Banner'
 import { useTwin } from '../store'
 import { S, patternLabel } from '../strings.en'
 import type { Neighborhood } from '../types'
@@ -12,16 +12,16 @@ export function WatchingCard({ nb, neighborhoods }: { nb: Neighborhood; neighbor
   if (!items.length) return null
   const label = (id: string) => neighborhoods.find((n) => n.id === id)?.label ?? id
   return (
-    <Card className="border-true">
-      <CardContent className="space-y-2 pt-4">
-        {items.map(({ key, from }) => (
-          <p key={`${key}-${from}`}>
-            <span className="font-semibold">{S.badge.watching(patternLabel(key))}</span>
-            <br />
-            <span className="text-slate-600">{S.watchingFrom(label(from))}</span>
-          </p>
-        ))}
-      </CardContent>
-    </Card>
+    <div className="flex flex-col gap-2">
+      {items.map(({ key, from }) => (
+        <Banner
+          key={`${key}-${from}`}
+          status="info"
+          title={S.badge.watching(patternLabel(key))}
+          description={S.watchingFrom(label(from))}
+          collapsible={false}
+        />
+      ))}
+    </div>
   )
 }

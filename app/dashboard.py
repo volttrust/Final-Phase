@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import time
 import sys
 from pathlib import Path
@@ -28,7 +27,8 @@ from volttrust import provenance  # noqa: E402
 import incidents  # noqa: E402
 from explain import (Data, band, evidence, explain, headline_only, load_templates,  # noqa: E402
                      owner_message, read_alerts, signal_frame, with_conformal)
-from router import Event, Router, SnapshotStore  # noqa: E402
+from router import Event, Router  # noqa: E402
+from operator_api import READ_COLS, route_once, tier_reason  # noqa: E402
 
 RESULTS, DATA = ROOT / "results", ROOT / "data"
 STATE = Path(os.environ.get("VOLTTRUST_STATE", ROOT / "app" / "state"))   # decision log + snapshots (not committed)
@@ -36,9 +36,6 @@ POLICY = ROOT / "escalation" / "policy.yaml"
 PILOT_ITEMS = ROOT / "app" / "pilot_alerts.csv"   # item, set, alert_id only (never the answer key)
 PILOT_ANSWERS = Path(os.environ.get("VOLTTRUST_PILOT_ANSWERS", STATE / "pilot_answers.csv"))
 PILOT_COLUMNS = ["participant", "group", "lang", "item", "explanation_shown", "call", "action", "seconds", "clarity"]
-READ_COLS = ["timestamp", "meter_id", "feeder", "phase", "voltage_v", "voltage_min_v", "voltage_max_v",
-             "current_a", "active_power_kw", "reactive_power_kvar", "power_factor",
-             "energy_import_kwh", "energy_export_kwh", "pv_power_kw"]
 
 st.set_page_config(page_title="VoltTrust", page_icon="⚡", layout="wide")
 
@@ -105,43 +102,6 @@ def show_learning(r: Router, event_id: str) -> None:
                                              new=pct(x["new"], lang), a=x["approved"], o=x["overridden"]))
         if x.get("next_goes_to_person"):
             st.warning(ui["rule_conf_next_person"])
-
-
-def route_once(r: Router, inc: pd.Series, members: pd.DataFrame, d: Data, reason: str) -> dict:
-    """B1: the AI decision for this incident, routed and logged once (one row listing all its
-    alerts) the first time it is opened, with the data window of all its alerts and a snapshot
-    of the raw readings."""
-    last = r.last_decision(inc.incident_id, "ai")
-    if last and (last["payload"].get("incident") or inc.n_alerts == 1):
-        return last
-    win = incidents.merge_windows([provenance.data_window(a, d.meters) for _, a in members.iterrows()])
-    snap = provenance.snapshot_bytes(provenance.snapshot_frame(win, d.readings, d.head))
-    ref = SnapshotStore(STATE / "snapshots").save(inc.incident_id, snap)
-    n_feeder = int((d.meters.feeder == inc.feeder).sum())
-    # hard-trigger inputs are passed on when the alert rows have them (incidents.alert_record);
-    # Event.from_verdict keeps a safe default for any that are missing
-    events = [Event.from_verdict(incidents.alert_record(a), meters_on_feeder=n_feeder, reasons=[reason])
-              for _, a in members.iterrows()]
-    r.route_incident(inc.incident_id, events, assets=list(inc.assets), data_window=win, snapshot_ref=ref)
-    return r.last_decision(inc.incident_id, "ai")
-
-
-def tier_reason(rule: str, T: dict, lang: str) -> str:
-    rr = T["router_reasons"]
-    if rule.endswith("; never silent"):
-        return tier_reason(rule.removesuffix("; never silent"), T, lang) + (" ; " if lang == "fr" else "; ") + rr["never silent"][lang]
-    if rule in rr:
-        return rr[rule][lang]
-    m = re.match(r"confidence ([\d.]+) >= ([\d.]+)", rule)
-    if m:
-        c, b = m.groups()
-        s = rr["confidence_at_least"][lang].format(c=c, b=b)
-        return s.replace(".", ",") if lang == "fr" else s
-    m = re.match(r"confidence ([\d.]+) below", rule)
-    if m:
-        s = rr["confidence_below"][lang].format(c=m.group(1))
-        return s.replace(".", ",") if lang == "fr" else s
-    return rule
 
 
 # ---- sidebar ------------------------------------------------------------------
@@ -387,7 +347,7 @@ with right:
     # escalation tier and the operator's decision
     r = router(versions)
     lead = pd.concat([pd.Series({"alert_id": inc.lead_alert}), by_alert.loc[inc.lead_alert]])
-    dec = route_once(r, inc, members, d, explain(lead, d, "en", T, al)["saw"])
+    dec = route_once(r, inc, members, d, explain(lead, d, "en", T, al)["saw"], STATE / "snapshots")
     r.expire_timeouts()   # unanswered T3 alerts past their timeout fall back to the safe default
     with c2:
         st.markdown(f"**{ui['tier']}**")

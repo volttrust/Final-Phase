@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@astryxdesign/core/Button'
+import { Card } from '@astryxdesign/core/Card'
+import { Heading } from '@astryxdesign/core/Heading'
+import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { getRun } from '../api'
 import { VOTE } from '../lib/vote'
 import { useTwin } from '../store'
@@ -34,36 +36,32 @@ export function VoteCard({ nb, neighborhoods }: { nb: Neighborhood; neighborhood
   const peers = neighborhoods.filter((n) => n.id !== nb.id).map((n) => n.id)
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{S.vote.title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2">
+    <Card padding={3}>
+      <div className="flex flex-col gap-2">
+        <Heading level={3}>{S.vote.title}</Heading>
         {vote !== 'alone' && vote !== 'network' && vote !== 'asking' && (
-          <Button className="w-full" variant="secondary" onClick={showAlone}>
-            {S.vote.show}
-          </Button>
+          <Button variant="secondary" width="100%" label={S.vote.show} onClick={() => void showAlone()} />
         )}
         {vote === 'alone' && run?.runId === VOTE.alone.runId && (
           <Button
-            className="w-full"
-            disabled={loading}
+            variant="primary"
+            width="100%"
+            label={S.vote.ask}
+            isDisabled={loading}
             onClick={() => askNeighbors(nb.id, peers, S.vote.noChange)}
-          >
-            {S.vote.ask}
-          </Button>
+          />
         )}
         {(loading || vote === 'asking') && (
-          <p role="status" className="animate-pulse motion-reduce:animate-none">
-            {loading ? S.attack.running : S.vote.asking}
-          </p>
+          <div role="status">
+            <ProgressBar isIndeterminate label={loading ? S.attack.running : S.vote.asking} />
+          </div>
         )}
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-red-700">
             {error}
           </p>
         )}
-      </CardContent>
+      </div>
     </Card>
   )
 }

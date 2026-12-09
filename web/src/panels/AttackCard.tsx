@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Zap } from 'lucide-react'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Button } from '@astryxdesign/core/Button'
+import { ProgressBar } from '@astryxdesign/core/ProgressBar'
+import { StatusDot } from '@astryxdesign/core/StatusDot'
+import { Text } from '@astryxdesign/core/Text'
+import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton'
 import { getLiveStatus, getRun, injectLive, type LiveStatus } from '../api'
 import { attackDetail } from '../lib/format'
 import { useTwin } from '../store'
@@ -31,9 +36,11 @@ function useLiveStatus(): LiveStatus | null {
   return status
 }
 
+/** Step 2: pick an attack the selected home has a recorded run for (or any, when the live Arena runs). */
 export function AttackCard({ nb }: { nb: Neighborhood }) {
   const sel = useTwin((s) => s.selection[nb.id] ?? null)
   const run = useTwin((s) => s.runs[nb.id] ?? null)
+  const stageMode = useTwin((s) => s.stageMode)
   const startRun = useTwin((s) => s.startRun)
   const finishRun = useTwin((s) => s.finishRun)
   const cancelRun = useTwin((s) => s.cancelRun)
@@ -80,57 +87,84 @@ export function AttackCard({ nb }: { nb: Neighborhood }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{S.attack.title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-[length:inherit] text-slate-500">
-          {liveHere ? S.attack.liveNote : S.attack.recordedNote}
+    <>
+      <div className="flex flex-col gap-1.5">
+        <div>
+          <Badge
+            variant={liveHere ? 'success' : 'neutral'}
+            label={liveHere ? S.attack.modeLive : S.attack.modeRecorded}
+            icon={liveHere ? <StatusDot variant="success" isPulsing label={S.attack.modeLive} /> : undefined}
+          />
+        </div>
+        <Text color="secondary">{liveHere ? S.attack.liveNote : S.attack.recordedNote}</Text>
+      </div>
+      {ATTACK_GROUPS.map((g) => (
+        <div key={g.title} className="flex flex-col gap-1.5">
+          <Text type="supporting" color="secondary">
+            {g.title}
+          </Text>
+          <ToggleButtonGroup
+            label={g.title}
+            type="single"
+            size="sm"
+            isDisabled={running}
+            value={chosen && g.attacks.some((a) => a.id === chosen) ? chosen : null}
+            onChange={(v) => {
+              if (typeof v === 'string') setChosenAttack(v)
+            }}
+          >
+            {g.attacks.map((a) => {
+              const r = recordedFor(a.id)
+              const ok = canLive(a.id) || Boolean(r)
+              return (
+                <ToggleButton
+                  key={a.id}
+                  value={a.id}
+                  label={a.label}
+                  isDisabled={!ok}
+                  tooltip={ok ? undefined : S.attack.notPreRun}
+                >
+                  {a.label}
+                  {r && !canLive(a.id) && (
+                    <Text type="supporting" color="secondary">
+                      {' '}
+                      {attackDetail(r)}
+                    </Text>
+                  )}
+                </ToggleButton>
+              )
+            })}
+          </ToggleButtonGroup>
+        </div>
+      ))}
+      {sel && !available.length && !(liveHere && home) && <Text color="secondary">{S.attack.notPreRun}</Text>}
+      <Button
+        variant="primary"
+        size="lg"
+        width="100%"
+        icon={<Zap className="size-4" />}
+        label={S.attack.inject}
+        isDisabled={!chosen || running}
+        onClick={() => {
+          if (chosen) void inject(chosen)
+        }}
+      />
+      {/* one status region only (no Button isLoading): the e2e suite reads it with getByRole('status') */}
+      {running && (
+        <div role="status">
+          <ProgressBar isIndeterminate label={liveRunning ? S.attack.computing : S.attack.running} />
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-red-700">
+          {error}
         </p>
-        {ATTACK_GROUPS.map((g) => (
-          <div key={g.title}>
-            <p className="text-[length:inherit] uppercase tracking-wide text-slate-500">{g.title}</p>
-            <div className="mt-1 flex flex-wrap gap-1">
-              {g.attacks.map((a) => {
-                const r = recordedFor(a.id)
-                const ok = canLive(a.id) || Boolean(r)
-                const isChosen = chosen === a.id
-                return (
-                  <Button
-                    key={a.id}
-                    size="sm"
-                    variant={isChosen ? 'default' : ok ? 'secondary' : 'outline'}
-                    aria-pressed={isChosen}
-                    disabled={!ok || running}
-                    title={ok ? undefined : S.attack.notPreRun}
-                    onClick={() => ok && setChosenAttack(a.id)}
-                  >
-                    {a.label}
-                    {r && !canLive(a.id) && <span className="opacity-70">{attackDetail(r)}</span>}
-                  </Button>
-                )
-              })}
-            </div>
-          </div>
-        ))}
-        {sel && !available.length && !(liveHere && home) && (
-          <p className="text-slate-500">{S.attack.notPreRun}</p>
-        )}
-        <Button className="w-full" disabled={!chosen || running} onClick={() => chosen && inject(chosen)}>
-          {S.attack.inject}
-        </Button>
-        {running && (
-          <p role="status" className="animate-pulse motion-reduce:animate-none">
-            {liveRunning ? S.attack.computing : S.attack.running}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {error}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      )}
+      {!liveHere && !stageMode && (
+        <Text type="supporting" color="secondary">
+          {S.attack.liveHint}
+        </Text>
+      )}
+    </>
   )
 }

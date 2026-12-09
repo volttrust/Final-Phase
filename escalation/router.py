@@ -420,18 +420,25 @@ class Router:
                 raise ValueError(f"log keeps meter numbers only, got asset id {a!r}")
         payload = {**payload, **self.versions, "data_window": data_window,
                    "snapshot_ref": snapshot_ref}
-        row = self.db.execute("SELECT hash FROM decision_log ORDER BY id DESC LIMIT 1").fetchone()
-        prev = row[0] if row else "GENESIS"
-        ts = self.clock()
-        body = json.dumps([ts, event_id, actor, tier, rule, self.policy["version"], payload, prev],
-                          sort_keys=True, default=str)
-        h = hashlib.sha256(body.encode()).hexdigest()
-        self.db.execute(
-            "INSERT INTO decision_log (ts,event_id,actor,tier,rule,policy_version,payload,prev_hash,hash)"
-            " VALUES (?,?,?,?,?,?,?,?,?)",
-            (ts, event_id, actor, tier, rule, self.policy["version"],
-             json.dumps(payload, sort_keys=True, default=str), prev, h),
-        )
+        # another process (the dashboard and the twin's back end share one log) must not append
+        # between our read of the last hash and our insert: hold the write lock across both
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.db.execute("SELECT hash FROM decision_log ORDER BY id DESC LIMIT 1").fetchone()
+            prev = row[0] if row else "GENESIS"
+            ts = self.clock()
+            body = json.dumps([ts, event_id, actor, tier, rule, self.policy["version"], payload, prev],
+                              sort_keys=True, default=str)
+            h = hashlib.sha256(body.encode()).hexdigest()
+            self.db.execute(
+                "INSERT INTO decision_log (ts,event_id,actor,tier,rule,policy_version,payload,prev_hash,hash)"
+                " VALUES (?,?,?,?,?,?,?,?,?)",
+                (ts, event_id, actor, tier, rule, self.policy["version"],
+                 json.dumps(payload, sort_keys=True, default=str), prev, h),
+            )
+        except BaseException:
+            self.db.rollback()
+            raise
         self.db.commit()
 
     def verify_log(self) -> bool:

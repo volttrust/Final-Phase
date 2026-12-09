@@ -113,3 +113,51 @@ def test_a_live_run_has_the_recorded_run_shape(sim_data_dir):
     assert (doc["meta"]["meter"], doc["meta"]["attack"], doc["meta"]["recorded"]) == ("M001", "stuck", False)
     assert doc["true_series"]["t"] == doc["reported_series"]["t"]
     json.dumps(doc, allow_nan=False)
+
+
+def test_ops_paths_go_to_the_operator_desk(monkeypatch):
+    seen = []
+
+    def fake(desks, method, path, body):
+        seen.append((desks, method, path))
+        return 200, {"ok": True}
+
+    monkeypatch.setattr(server.ops, "respond", fake)
+    desks = object()
+    assert server.respond(FakeLive(), "GET", "/ops/status", b"", desks) == (200, {"ok": True})
+    assert seen == [(desks, "GET", "/ops/status")]
+    assert server.respond(FakeLive(), "GET", "/ops/status", b"")[0] == 503   # started without desks
+
+
+def test_every_neighborhood_gets_a_desk_and_n1_shares_the_dashboard_log():
+    specs = server.desk_specs()
+    assert list(specs) == ["n1", "n2", "n3"]
+    assert specs["n1"]["state"] == server.STATE
+    assert specs["n2"]["state"] == server.STATE / "n2"
+
+
+def test_other_sites_cannot_drive_the_server():
+    """A page on another site can POST text/plain cross-origin without a preflight, and a rebound DNS name
+    reaches 127.0.0.1 with its own Host: neither may inject an attack or write a decision."""
+    live = FakeLive()
+    httpd = server.make_server(live, port=0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{httpd.server_address[1]}"
+    body = json.dumps({"neighborhood": "n1", "meter": "M002", "attack": "bias_voltage"}).encode()
+
+    def code(path, method="GET", data=None, headers=None):
+        req = urllib.request.Request(base + path, method=method, data=data, headers=headers or {})
+        try:
+            return urllib.request.urlopen(req, timeout=5).status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    try:
+        assert code("/live/inject", "POST", body, {"Content-Type": "text/plain"}) == 415
+        assert code("/live/inject", "POST", body, {"Content-Type": "application/json", "Host": "evil.example"}) == 403
+        assert code("/live/status", headers={"Host": "evil.example:8502"}) == 403
+        assert code("/live/status", headers={"Host": "localhost:5173"}) == 200   # through the twin's Vite proxy
+        assert live.calls == []
+    finally:
+        httpd.shutdown()
+        httpd.server_close()

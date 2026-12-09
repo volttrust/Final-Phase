@@ -251,3 +251,35 @@ def test_uncertain_reason_reads_more_than_one_verdict_in_both_languages():
     t = yaml.safe_load((Path(__file__).parents[1] / "app" / "templates.yaml").read_text(encoding="utf-8"))
     assert t["router_reasons"]["conformal set uncertain"] == {
         "en": "more than one verdict possible", "fr": "plusieurs verdicts possibles"}
+
+
+def test_two_writers_on_one_log_never_fork_the_chain(tmp_path):
+    """Streamlit and the twin's console are two processes on one log: a row written by one between the
+    other's read of the last hash and its insert must not leave two rows chained to the same parent."""
+    import threading
+
+    db = tmp_path / "decision_log.sqlite"
+    a = Router(POLICY, db)
+    a.log("seed", "ai", "T1", "seed", {})
+    errors = []
+
+    def rival():   # its own connection, as the other process has
+        try:
+            Router(POLICY, db).log("from-b", "ai", "T1", "b", {})
+        except Exception as e:
+            errors.append(e)
+
+    other = threading.Thread(target=rival)
+
+    def clock_with_a_rival_write():
+        # Router.log asks the time after it has read the last hash: let the other writer in right here
+        other.start()
+        other.join(timeout=1.0)
+        return 1.0
+
+    a.clock = clock_with_a_rival_write
+    a.log("from-a", "ai", "T1", "a", {})
+    other.join()
+    assert not errors
+    assert len(a.history("from-b")) == 1
+    assert a.verify_log()

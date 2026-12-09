@@ -154,3 +154,125 @@ export interface UpstreamEvent {
   risePu: number
   neighborhoods: Record<string, UpstreamResult>
 }
+
+/** The operator desk (scripts/arena_server.py → app/operator_api.py). */
+export interface OpsNeighborhood {
+  id: string
+  label: string
+  ready: boolean
+  error: string | null
+}
+
+export interface OpsStatus {
+  neighborhoods: OpsNeighborhood[]
+}
+
+/** One queue row: an incident is one cause on one feeder, possibly many alerts (B1). */
+export interface IncidentRow {
+  id: string
+  feeder: string | null
+  verdict: Verdict
+  subtype: string
+  verdicts: Verdict[] // more than one when the conformal set is uncertain
+  uncertain: boolean
+  confidence: number
+  band: 'high' | 'medium' | 'low'
+  tStart: string // YYYY-MM-DDTHH:MM
+  tEnd: string
+  detectedAt: string | null
+  nAlerts: number
+  assets: string[]
+  meters: string[]
+  headline: string
+}
+
+export interface OpsQueue {
+  incidents: IncidentRow[]
+  nAlerts: number
+}
+
+export interface SignalData {
+  channel: string
+  unit: string
+  t: string[]
+  series: Record<string, (number | null)[]>
+  span: [string, string]
+}
+
+export interface IncidentFocus {
+  id: string
+  asset: string
+  tStart: string
+  tEnd: string
+  detectedAt: string | null
+  verdict: Verdict
+  verdicts: Verdict[]
+  uncertain: boolean
+  confidence: number
+  band: 'high' | 'medium' | 'low'
+  explanation: Explanation
+  evidence: EvidenceRow[]
+  signal: SignalData
+  shap: { signal: string; value: number | null }[] | null
+  suspects: { meter: string; weak: boolean }[] | null
+}
+
+export interface MemberAlert {
+  id: string
+  asset: string
+  tStart: string
+  verdict: Verdict
+  verdicts: Verdict[]
+  uncertain: boolean
+  confidence: number
+}
+
+export interface RuleConfidence {
+  rule: string
+  cell: string
+  table: number
+  confidence: number
+  approved: number
+  overridden: number
+  nextGoesToPerson: boolean
+}
+
+export interface LogHistory {
+  rows: { at: string; actor: string; action: string; reason: string }[]
+  versions: string
+  window: { meters: number; start: string; end: string }
+  snapshot: { file: string; sha256: string }
+  logOk: boolean
+}
+
+export interface IncidentDetail {
+  id: string
+  feeder: string | null
+  nAlerts: number
+  alerts: MemberAlert[]
+  focus: IncidentFocus
+  routing: { tier: string; tierText: string; reason: string }
+  ruleConfidence: RuleConfidence[]
+  ownerMessage: string | null
+  canUndo: boolean
+  history: LogHistory
+}
+
+export type OpsChoice = 'approve' | 'override' | 'escalate' | 'undo'
+
+export interface Learning {
+  rule: string
+  cell: string
+  old: number
+  new: number
+  approved: number
+  overridden: number
+  nextGoesToPerson: boolean
+}
+
+export interface DecisionResult {
+  logged: string // the choice, or "undo_refused"
+  learning: Learning[]
+  undoWindowMinutes: number
+  history: LogHistory
+}

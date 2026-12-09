@@ -34,6 +34,7 @@ export function Twin({ neighborhoods, runsData, upstream, city }: Props) {
   const arcs = useTwin((s) => s.arcs)
   const clearArcs = useTwin((s) => s.clearArcs)
   const intro = useTwin((s) => s.intro)
+  const mode = useTwin((s) => s.mode)
   const settled = useTwin((s) => s.settled)
 
   const expandedId = view.kind === 'expanded' ? view.neighborhoodId : null
@@ -54,7 +55,8 @@ export function Twin({ neighborhoods, runsData, upstream, city }: Props) {
       {/* nothing is drawn while the opaque globe covers the twin: one renderer at a time */}
       <Canvas
         dpr={PIXEL_RATIO}
-        frameloop={intro === 'playing' ? 'never' : 'always'}
+        // the operator console covers the twin: stop drawing it but keep it loaded, so coming back is instant
+        frameloop={intro === 'playing' || mode === 'operator' ? 'never' : 'always'}
         shadows={{ enabled: true, autoUpdate: false }}
         // checking every shader for errors makes each compile wait for the GPU: the hand-off stalled on it
         onCreated={({ gl }) => {

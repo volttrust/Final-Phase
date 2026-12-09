@@ -3,8 +3,9 @@ import { VOTE } from './lib/vote'
 import { REDUCED_MOTION } from './theme'
 
 export type View = { kind: 'overview' } | { kind: 'expanded'; neighborhoodId: string }
+export type Mode = 'twin' | 'operator'
 export interface Selection {
-  kind: 'home' | 'pole' | 'phase'
+  kind: 'home' | 'pole' | 'phase' | 'incident'
   ids: string[]
 }
 export type Choice = 'approve' | 'override' | 'escalate'
@@ -47,6 +48,10 @@ export interface TwinData {
   intro: 'playing' | 'revealing' | 'done'
   /** The camera has finished gliding in from the globe (true when there was no intro). */
   settled: boolean
+  /** twin: the 3D scene and its panel; operator: the incident console (the scene stays loaded, not drawn). */
+  mode: Mode
+  /** The console's neighborhood and the incident it has open. */
+  desk: { nid: string; incidentId: string | null }
 }
 
 export interface TwinActions {
@@ -55,6 +60,10 @@ export interface TwinActions {
   setTruth: (on: boolean) => void
   setStageMode: (on: boolean) => void
   setUpstream: (on: boolean) => void
+  setMode: (mode: Mode) => void
+  openDesk: (nid: string) => void
+  openIncident: (incidentId: string | null) => void
+  locate: (nid: string, meters: string[]) => void
   select: (nid: string, sel: Selection | null) => void
   startRun: (nid: string, runId: string, file: string) => void
   finishRun: (nid: string, runId: string) => void
@@ -83,6 +92,8 @@ export const initialData: TwinData = {
   vote: 'idle',
   intro: REDUCED_MOTION ? 'done' : 'playing',
   settled: REDUCED_MOTION,
+  mode: 'twin',
+  desk: { nid: 'n1', incidentId: null },
 }
 
 const decisionKey = (nid: string, runId: string) => `${nid}/${runId}`
@@ -110,6 +121,27 @@ export const useTwin = create<TwinData & TwinActions>()((set, get) => ({
   setTruth: (on) => set({ truth: on }),
   setStageMode: (on) => set({ stageMode: on }),
   setUpstream: (on) => set({ upstreamOn: on }),
+
+  setMode: (mode) => {
+    const v = get().view
+    // the console opens on the neighborhood the twin was showing
+    const moved = mode === 'operator' && v.kind === 'expanded' && v.neighborhoodId !== get().desk.nid
+    set({ mode, ...(moved ? { desk: { nid: v.neighborhoodId, incidentId: null } } : {}) })
+  },
+
+  openDesk: (nid) => {
+    if (nid !== get().desk.nid) set({ desk: { nid, incidentId: null } })
+  },
+
+  openIncident: (incidentId) => set({ desk: { ...get().desk, incidentId } }),
+
+  locate: (nid, meters) =>
+    set({
+      mode: 'twin',
+      view: { kind: 'expanded', neighborhoodId: nid },
+      selection: { ...get().selection, [nid]: { kind: 'incident', ids: meters } },
+    }),
+
   select: (nid, sel) => set({ selection: { ...get().selection, [nid]: sel } }),
 
   startRun: (nid, runId, file) => set({ runs: { ...get().runs, [nid]: { runId, file, status: 'running' } } }),

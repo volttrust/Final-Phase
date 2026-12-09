@@ -35,7 +35,21 @@ export const MOTION = {
   voteArcSeconds: 2.5,
   panelSeconds: 0.25,
   introSeconds: 7,
+  staggerSeconds: 0.04, // between panel sections as they appear
+  revealSeconds: 0.41, // Astryx --duration-medium: the chart wipe
 } as const
+
+type Bezier = [number, number, number, number]
+
+/**
+ * Astryx motion tokens (neutral theme), mirrored for Motion, which needs numbers rather than CSS variables.
+ * Both y control points stay within 0..1, so nothing overshoots.
+ */
+export const EASE: Record<'entrance' | 'move' | 'exit', Bezier> = {
+  entrance: [0.24, 1, 0.4, 1], // --ease-entrance: things arriving
+  move: [0.24, 1, 0.4, 1], // --ease-move: things moving on screen
+  exit: [0.3, 0, 0.6, 0.6], // --ease-exit: things leaving
+}
 
 /** Both renderers draw at this density, so the map and the twin are equally sharp at the hand-off. */
 export const PIXEL_RATIO = typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
