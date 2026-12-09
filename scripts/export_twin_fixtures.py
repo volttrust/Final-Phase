@@ -321,7 +321,8 @@ def network_fields(r: pd.Series) -> dict:
             "network_peers": int(r["network_peers"])}
 
 
-def arena_run_document(res: dict, liars: list[str], head: str, nbd: dict, templates: dict) -> dict:
+def arena_run_document(res: dict, meter: str, meters: list[str], attack: str, event_id: str, size, unit,
+                       hours: float, nbd: dict, templates: dict, head: str | None = None) -> dict:
     """One Arena run in the twin's run shape, worded and routed like a recorded run."""
     al = pd.DataFrame(res["alerts"])
     for c in ("t_start", "t_end", "detected_at"):
@@ -334,14 +335,14 @@ def arena_run_document(res: dict, liars: list[str], head: str, nbd: dict, templa
         expl[str(r.alert_id)] = {k: e[k] for k in ("headline", "saw", "why", "check")} | {"notes": e["notes"]}
         evid[str(r.alert_id)] = ex.evidence(r, nbd["data"], LANG, templates)
     m = res["meta"]
-    meta = {"meter": liars[0], "meters": liars, "attack": "coordinated_fdi", "eventId": f"vote-{head}",
-            "size": VOTE["offset_v"], "unit": "V", "start": m["start"], "hours": VOTE["hours"],
-            "durationHours": VOTE["hours"], "window_start": m["window_start"], "window_end": m["window_end"],
-            "recorded": True, "head": head}
-    return {"meta": meta, "alerts": alerts, "routing": route(al, nbd["data"].meters),
+    meta = {"meter": meter, "meters": meters, "attack": attack, "eventId": event_id,
+            "size": size, "unit": unit, "start": m["start"], "hours": hours,
+            "durationHours": hours, "window_start": m["window_start"], "window_end": m["window_end"],
+            "recorded": True} | ({"head": head} if head is not None else {})
+    return {"meta": meta, "alerts": alerts, "routing": route(al, nbd["data"].meters) if len(al) else [],
             "true_series": res["true_series"], "reported_series": res["reported_series"],
             "cleaned_series": None, "explanations": expl, "evidence": evid,
-            "pattern": pattern_of("coordinated_fdi", VOTE["hours"], alerts)}
+            "pattern": pattern_of(attack, hours, alerts)}
 
 
 def witness_series(peers: list[Path], t: list[str]) -> dict:
@@ -371,7 +372,8 @@ def export_vote(out: Path, templates: dict) -> dict:
         res = arena.inject(liars[0], "coordinated_fdi", size=VOTE["offset_v"], start=moment,
                            hours=VOTE["hours"], colluders=liars)
         nbd = load_neighborhood({"data": VOTE_DATA["n1"], "results": VOTE_RESULTS[head]})
-        doc = arena_run_document(res, liars, head, nbd, templates)
+        doc = arena_run_document(res, liars[0], liars, "coordinated_fdi", f"vote-{head}", VOTE["offset_v"], "V",
+                                 VOTE["hours"], nbd, templates, head=head)
         if head == "network":
             doc["witness"] = witness_series(peers, doc["reported_series"]["t"])
         (out / "runs/n1").mkdir(parents=True, exist_ok=True)
@@ -382,17 +384,56 @@ def export_vote(out: Path, templates: dict) -> dict:
     return rec
 
 
+BLIND_MAX_HOURS = 72.0   # as scripts/arena_campaign.py: past 3 days almost no home has every batch collected
+
+
+def export_blind(out: Path, templates: dict) -> list[dict]:
+    """One recorded Arena run per blind red-team attack (sim/blind_attacks.py) on n1, at its default size,
+    all on one home that is testable at every attack's moment, so selecting it offers the whole group."""
+    from volttrust import arena
+    from volttrust.sim import blind_attacks as blind
+    nb = NEIGHBORHOODS[0]
+    arena.load(ROOT / nb["data"])
+    nbd = load_neighborhood(nb)
+    plan = {}
+    for attack, c in blind.CATALOG.items():
+        hours = min(float(c["hours"]), BLIND_MAX_HOURS)
+        moment = arena.find_clean_moments(hours=hours, n=1, search=("2025-08-01", "2025-12-31"),
+                                          min_testable_share=0.8 if hours <= 24 else 0.4)[0]["start"]
+        ok = {m for m, why in arena.testable_meters(moment, hours, attack).items() if why == "ok"}
+        plan[attack] = (hours, moment, ok)
+    shared = set.intersection(*(ok for _, _, ok in plan.values()))
+    refs = []
+    for attack, (hours, moment, ok) in plan.items():
+        meter = min(shared or ok)
+        res = arena.inject(meter, attack, start=moment, hours=hours)
+        arena.reset()
+        run_id = f"blind_{attack}"
+        doc = arena_run_document(res, meter, res["meta"]["meters"], attack, run_id, None, None, hours, nbd, templates)
+        rel = f"runs/{nb['id']}/{run_id}.json"
+        (out / rel).parent.mkdir(parents=True, exist_ok=True)
+        (out / rel).write_text(json.dumps(doc, allow_nan=False))
+        refs.append({"id": run_id, "meter": meter, "meters": doc["meta"]["meters"], "attack": attack,
+                     "start": doc["meta"]["start"], "hours": hours, "size": None, "unit": None, "file": rel})
+        print(f"{nb['id']} {run_id}: {meter} at {moment}, {len(doc['alerts'])} alerts")
+    return refs
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=str(ROOT / "web" / "public" / "fixtures"))
     ap.add_argument("--upstream", action="store_true", help="also simulate the shared supply step")
     ap.add_argument("--vote", action="store_true",
                     help="also export 'the vote' (needs data_net/ and results/network/year/)")
+    ap.add_argument("--blind", action="store_true",
+                    help="also record one Arena run per blind red-team attack on n1 for the attack menu")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     templates = ex.load_templates()
     nbs = [export_neighborhood(nb, DISPLAY_MOMENT, out, templates) for nb in NEIGHBORHOODS]
+    if a.blind:
+        nbs[0]["runs"] += export_blind(out, templates)
     (out / "neighborhoods.json").write_text(
         json.dumps({"moment": str(DISPLAY_MOMENT), "neighborhoods": nbs}, indent=1, allow_nan=False))
     if a.upstream:

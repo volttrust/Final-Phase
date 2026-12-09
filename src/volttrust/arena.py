@@ -36,6 +36,7 @@ import pandas as pd
 from .detect import calibrate, detectors, features
 from .detect.features import Data, Residuals
 from .sim import anomalies as an
+from .sim import blind_attacks as blind
 
 # ------------------------------------------------------------------ attack table
 # measurement-layer faults split exactly as the simulator applies them:
@@ -46,7 +47,9 @@ SENSING_ATTACKS = {"drift_voltage", "drift_current", "bias_voltage", "bias_ct_ga
 REPORTING_ATTACKS = {"stuck", "dropout", "spike", "clock_skew", "replay",
                      "coordinated_fdi", "meter_end_of_life"}
 INVERTER_ATTACKS = {"pv_reading_stuck", "pv_inflated_report"}
-ATTACKS = SENSING_ATTACKS | REPORTING_ATTACKS | INVERTER_ATTACKS
+# written by a red team that never saw the detector (sim/blind_attacks.py, docs/blind_attacks.md)
+BLIND_ATTACKS = set(blind.CATALOG)
+ATTACKS = SENSING_ATTACKS | REPORTING_ATTACKS | INVERTER_ATTACKS | BLIND_ATTACKS
 ALIASES = {"drift": "drift_voltage", "bias": "bias_voltage"}
 
 # `size` fills this parameter of the attack (the simulator's own param name).
@@ -57,15 +60,18 @@ _SIZE_PARAM = {
     "tamper_report": "fraction_reported", "clock_skew": "lag_intervals",
     "replay": "replayed_from_days_before", "coordinated_fdi": "offset_v",
     "pv_inflated_report": "inflation",
-}
-_INT_PARAMS = {"lag_intervals", "replayed_from_days_before"}
+} | {a: c["size_param"] for a, c in blind.CATALOG.items()}
+_INT_PARAMS = {"lag_intervals", "replayed_from_days_before", "n_pulses"}
 _DEFAULT_PARAMS = {"theft_bypass": {"mode": "continuous"}}   # params the simulator requires
 _DEFAULT_PARAM = {
     "bias_voltage": 5.0, "drift_voltage": 0.2, "drift_current": 0.2,
     "bias_ct_gain": 1.08, "noise_growth": 5.0, "theft_bypass": 0.5,
     "tamper_report": 0.5, "clock_skew": 2, "replay": 7,
     "coordinated_fdi": 10.0, "pv_inflated_report": 1.3,
-}
+} | {a: c["default"] for a, c in blind.CATALOG.items()}
+# the arena campaign (scripts/arena_campaign.py): low, default and high size, and the typical length
+CAMPAIGN_SIZES = {a: (c["range"][0], c["default"], c["range"][1]) for a, c in blind.CATALOG.items()}
+DEFAULT_HOURS = {a: float(c["hours"]) for a, c in blind.CATALOG.items()}
 
 SERIES_CHANNELS = ["voltage_v", "current_a", "active_power_kw", "reactive_power_kvar",
                    "energy_import_kwh", "energy_export_kwh"]
@@ -138,6 +144,7 @@ def inject(meter, attack: str, size=None, start=None, hours: float = 6.0, *,
     seed: rng seed for the randomized attacks (spike, noise, end_of_life).
     colluders: with coordinated_fdi, the exact meters that lie together (ids or indices;
         meter is added); default: up to 6 random meters on meter's feeder.
+        meta["meters"] lists the homes that lied, random colluders included.
     head_shift: a compromised substation (head) meter, applied to the injected COPY
         only - the clean baseline always comes from the true head. A dict with
           feeder_phase  "F1-A" etc.; default: the phase of `meter`
@@ -164,10 +171,7 @@ def inject(meter, attack: str, size=None, start=None, hours: float = 6.0, *,
         j = hs["homes"][0]
         D_inj, liars = D, set()
     else:
-        D_inj = _apply_attack(D, attack, j, s, e, rng, size, params, colluders)
-        liars = {j}
-        if attack == "coordinated_fdi" and colluders is not None and len(colluders):
-            liars |= {_meter_index(m, D) for m in colluders}
+        D_inj, liars = _apply_attack(D, attack, j, s, e, rng, size, params, colluders)
     if hs is not None:
         D_inj = dataclasses.replace(D_inj, h=_shifted_head(D_inj.h, hs, s, e))
 
@@ -187,6 +191,7 @@ def inject(meter, attack: str, size=None, start=None, hours: float = 6.0, *,
         if not liars:
             meta["meter"] = None
     attacked = {D.meters[x] for x in liars}
+    meta["meters"] = sorted(attacked)
     Dw, Rw = cut_window(D_inj, R_inj, w0, w1)
     det_i = detectors.detect(Dw, Rw, detectors.Params(), use_iforest=use_iforest)
     new = _new_alerts(det_i, w0, w1, use_iforest,
@@ -310,7 +315,7 @@ SELFTEST_COLUMNS = ["start", "meter", "detected", "judged_right", "judged_right_
                     "verdict", "subtype", "rule", "confidence", "expected_verdict",
                     "time_to_first_alert_h",
                     "time_to_first_alert_tstart_h",
-                    "spill", "phase_alerts", "phase_only", "reason_not_testable"]
+                    "spill", "phase_alerts", "phase_only", "in_suspects", "reason_not_testable"]
 
 _METER_ASSET = re.compile(r"^M\d+$")
 
@@ -439,6 +444,13 @@ def find_clean_moments(hours: float = 6.0, n: int = 10,
              "n_running": c["n_running"], "hours": hours} for c in picked]
 
 
+def _in_suspects(alerts: list, meter_id: str) -> bool:
+    """The home is among the first homes to check of a phase alert (the energy-gap check names
+    detectors.N_SUSPECTS homes and never accuses one)."""
+    return any(meter_id in [s.get("meter") for s in (a.get("suspects") or [])[:detectors.N_SUSPECTS]]
+               for a in alerts if not _METER_ASSET.match(str(a.get("asset", ""))))
+
+
 def testable_meters(start, hours: float = 6.0, attack: str | None = None, size=None) -> dict:
     """{meter_id: reason} for every home, WITHOUT running any injection.
 
@@ -509,7 +521,7 @@ def self_test(start, hours: float = 6.0, attack: str = "bias_voltage", size=11.0
                "verdict": None, "subtype": None, "rule": None, "confidence": None,
                "expected_verdict": expected, "time_to_first_alert_h": np.nan,
                "time_to_first_alert_tstart_h": np.nan,
-               "spill": 0, "phase_alerts": "", "phase_only": False,
+               "spill": 0, "phase_alerts": "", "phase_only": False, "in_suspects": False,
                "reason_not_testable": "ok"}
         reason = reasons.get(mid, "ok")
         if reason != "ok":
@@ -526,6 +538,7 @@ def self_test(start, hours: float = 6.0, attack: str = "bias_voltage", size=11.0
         row["spill"] = len(others)
         row["phase_alerts"] = ";".join(phase)
         row["phase_only"] = bool(phase) and not own
+        row["in_suspects"] = _in_suspects(new, mid)
         if own:
             a = own[0]
             row.update(detected=True,
@@ -709,12 +722,14 @@ _BATCH_INTERVALS = 48        # 12 h in 15-min intervals; also a multiple of the
 
 def _window_pre(attack: str | None, size, params: dict | None, ipd: int) -> int:
     """History the window must hold before the attack: a replay is recognized by comparing
-    with the copied day, so its window reaches back that many days plus one. 0 otherwise."""
+    with the copied day, so its window reaches back that many days plus one. 0 otherwise.
+    The detector compares lags up to replay_max_days only: a replay from further back reads no
+    more history, and stretching for it would push the 21-day window off the attack."""
     if attack != "replay":
         return 0
     days = size if size is not None else (params or {}).get(
         "replayed_from_days_before", _DEFAULT_PARAM["replay"])
-    return (int(days) + 1) * ipd
+    return (min(int(days), detectors.Params().replay_max_days) + 1) * ipd
 
 
 def _arena_window(s: int, e: int, T: int, ipd: int, pre: int = 0) -> tuple[int, int]:
@@ -779,13 +794,15 @@ def _events(attack: str, j: int, s: int, e: int, D: Data, rng, size, params, col
     return [(0, j, s, e, attack, p)]
 
 
-def _apply_attack(D: Data, attack: str, j: int, s: int, e: int, rng, size, params, colluders=None) -> Data:
-    """Attack a COPY of the reported channels; returns a new Data (D.m untouched). A site without a
-    substation meter rebuilds its stand-in head from the attacked readings."""
+def _apply_attack(D: Data, attack: str, j: int, s: int, e: int, rng, size, params,
+                  colluders=None) -> tuple[Data, set[int]]:
+    """Attack a COPY of the reported channels; returns a new Data (D.m untouched) and the homes
+    attacked. A site without a substation meter rebuilds its stand-in head from the attacked readings."""
     ev = _events(attack, j, s, e, D, rng, size, params, colluders)
     sev = [t for t in ev if t[4] in SENSING_ATTACKS]
     rev = [t for t in ev if t[4] in REPORTING_ATTACKS]
     iev = [t for t in ev if t[4] in INVERTER_ATTACKS]
+    bev = [t for t in ev if t[4] in BLIND_ATTACKS]
 
     meas = {c: D.m[c].copy() for c in D.m}
     meas["_hour"] = D.idx.hour.to_numpy()
@@ -793,6 +810,10 @@ def _apply_attack(D: Data, attack: str, j: int, s: int, e: int, rng, size, param
     if sev:
         an.apply_sensing(sev, meas, rng)
         _fix_registers(meas, {t[1] for t in sev}, s, e, D)
+    if bev:
+        blind.apply_sensing(bev, meas, rng)
+        # its registers are rebuilt the same way as the simulator's sensing faults
+        _fix_registers(meas, {t[1] for t in bev if blind.CATALOG[t[4]]["layer"] == "sensing"}, s, e, D)
 
     rep = {c: meas[c].copy() for c in an.REPORT}
     rep["pv_power_kw"] = meas["pv_power_kw"].copy()
@@ -800,6 +821,13 @@ def _apply_attack(D: Data, attack: str, j: int, s: int, e: int, rng, size, param
         an.apply_reporting(rev, rep, rng)
     if iev:
         an.apply_inverter(iev, rep)
+    changes = {}
+    if bev:
+        ctx = {"batch_len": _batch_intervals(D), "collection_log": [], "alarms": []}
+        blind.apply_reporting(bev, rep, rng, ctx)
+        blind.apply_collection([_on_batch_grid(t, ctx["batch_len"]) for t in bev], rep, ctx)
+        blind.apply_alarm(bev, ctx)
+        changes = _head_end_changes(D, ctx)
 
     new_m = {c: rep[c] for c in D.m}
     # features.load always derives power_factor from P and Q; do the same here
@@ -807,7 +835,34 @@ def _apply_attack(D: Data, attack: str, j: int, s: int, e: int, rng, size, param
     S = np.hypot(P, Q)
     new_m["power_factor"] = np.where(np.isnan(S), np.nan,
                                      np.where(S > 1e-4, np.abs(P) / np.maximum(S, 1e-9), 1.0))
-    return features.rebuild_head(dataclasses.replace(D, m=new_m))
+    return features.rebuild_head(dataclasses.replace(D, m=new_m, **changes)), {t[1] for t in ev}
+
+
+def _batch_intervals(D: Data) -> int:
+    """Intervals in one load-profile collection batch (the concentrator's 12 h by default)."""
+    hours = D.site.batch_hours if D.site is not None else 12
+    return int(round(hours * _intervals_per_day(D) / 24))
+
+
+def _on_batch_grid(t: tuple, batch: int) -> tuple:
+    """The event's span shrunk to whole collection batches: the head-end loses a batch, never part of one."""
+    k, m, s, e, etype, p = t
+    s2 = -(-s // batch) * batch
+    return (k, m, s2, max(s2, e // batch * batch), etype, p)
+
+
+def _head_end_changes(D: Data, ctx: dict) -> dict:
+    """What the head-end sees besides the readings: batches it failed to collect, and pushed alarms."""
+    out = {}
+    if ctx["collection_log"]:
+        collected = D.collected.copy() if D.collected is not None else np.ones((D.T, D.H), bool)
+        for r in ctx["collection_log"]:
+            collected[r["start"]:r["end"], r["meter"]] = False
+        out["collected"] = collected
+    if ctx["alarms"]:
+        new = pd.DataFrame([{"t": a["t"], "meter": a["meter"], "alarm": a["alarm"]} for a in ctx["alarms"]])
+        out["alarms"] = pd.concat([D.alarms, new], ignore_index=True) if D.alarms is not None else new
+    return out
 
 
 HEAD_SHIFT_VARIANTS = ("phase", "feeder")
@@ -867,17 +922,21 @@ def _shifted_head(h: dict, hs: dict, s: int, e: int) -> dict:
 
 
 def _fix_registers(m: dict, js, s: int, e: int, D: Data) -> None:
-    """Sensing faults feed the energy registers (simulator: e = imp0 + cumsum of
-    the reported interval energy). Reproduce that as a cumulative delta inside
-    the attack window only, so nothing outside [s, e) changes."""
+    """Sensing faults feed the energy registers (simulator: e = imp0 + cumsum of the measured
+    interval energy): the register is the true count plus the energy the fault hid, inside the
+    attack window and after it. The meter goes on from the lower count; snapping back to the true
+    count would be a register jump at the attack's end that no real fault makes (a reporting attack
+    does make it, so this is for sensing faults only: there the true register reappears)."""
     for j in js:
         P_new, P_old = m["active_power_kw"][:, j], D.m["active_power_kw"][:, j]
         for c, sign in (("energy_import_kwh", 1.0), ("energy_export_kwh", -1.0)):
-            reg = m[c][:, j]
             inc_new = np.nan_to_num(np.clip(sign * P_new[s:e], 0, None)) * 0.25
             inc_old = np.nan_to_num(np.clip(sign * P_old[s:e], 0, None)) * 0.25
             delta = np.cumsum(inc_new - inc_old)
-            reg[s:e] = np.where(np.isfinite(reg[s:e]), reg[s:e] + delta, np.nan)
+            reg = D.m[c][:, j].astype(float)      # the true count, whatever the fault code wrote
+            reg[s:e] += delta
+            reg[e:] += delta[-1]
+            m[c][:, j] = reg
 
 
 def _clean_window(w0: int, w1: int, use_iforest: bool = False):

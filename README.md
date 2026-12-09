@@ -49,6 +49,18 @@ Both unseen attacks (replayed readings and coordinated false data) were caught e
 
 ## How do I run it?
 
+### Run the demo
+
+Python 3.10 or later and Node.js 22.12 or later (a Node 20 from 20.19 on also works). From the repository root:
+
+```bash
+python scripts/demo.py --install
+```
+
+It installs what is missing (`pip install -r requirements.txt` into the Python that runs it, so use a virtual environment if you want one, and `npm ci` in `web/`), then starts the operator dashboard on http://localhost:8501, the 3D twin on http://localhost:5173 and the twin's live Arena on http://localhost:8502. With the live Arena running, the twin's attack card runs any data attack on any home of Neighborhood 1 through the detector on the spot (a few seconds), instead of replaying a recorded run. Ctrl+C stops all three. If a port is already taken by another program, it says which and starts nothing. After the first run, `python scripts/demo.py` is enough.
+
+### Run each part
+
 Python 3.10 or later.
 
 ```bash

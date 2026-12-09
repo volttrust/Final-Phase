@@ -846,6 +846,71 @@
      "size": 1.35,
      "unit": "x",
      "file": "runs/n1/solar_inflated.json"
+    },
+    {
+     "id": "blind_neutral_diversion",
+     "meter": "M001",
+     "meters": [
+      "M001"
+     ],
+     "attack": "neutral_diversion",
+     "start": "2025-08-19 00:00:00",
+     "hours": 72.0,
+     "size": null,
+     "unit": null,
+     "file": "runs/n1/blind_neutral_diversion.json"
+    },
+    {
+     "id": "blind_band_edge_shaving",
+     "meter": "M001",
+     "meters": [
+      "M001"
+     ],
+     "attack": "band_edge_shaving",
+     "start": "2025-08-19 00:00:00",
+     "hours": 72.0,
+     "size": null,
+     "unit": null,
+     "file": "runs/n1/blind_band_edge_shaving.json"
+    },
+    {
+     "id": "blind_weather_matched_replay",
+     "meter": "M001",
+     "meters": [
+      "M001"
+     ],
+     "attack": "weather_matched_replay",
+     "start": "2025-08-15 00:00:00",
+     "hours": 48.0,
+     "size": null,
+     "unit": null,
+     "file": "runs/n1/blind_weather_matched_replay.json"
+    },
+    {
+     "id": "blind_load_correlated_read_loss",
+     "meter": "M001",
+     "meters": [
+      "M001"
+     ],
+     "attack": "load_correlated_read_loss",
+     "start": "2025-08-19 00:00:00",
+     "hours": 72.0,
+     "size": null,
+     "unit": null,
+     "file": "runs/n1/blind_load_correlated_read_loss.json"
+    },
+    {
+     "id": "blind_fake_outage_alarm",
+     "meter": "M001",
+     "meters": [
+      "M001"
+     ],
+     "attack": "fake_outage_alarm",
+     "start": "2025-08-02 08:00:00",
+     "hours": 2.0,
+     "size": null,
+     "unit": null,
+     "file": "runs/n1/blind_fake_outage_alarm.json"
     }
    ]
   },

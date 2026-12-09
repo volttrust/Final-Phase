@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 
-from .features import Data, Residuals
+from .features import METER_CHANNELS, Data, Residuals
 
 PH = "ABC"
 
@@ -34,6 +34,7 @@ RULES = [
     ("dropout",               "data_quality",     "dropout",               0.99),
     ("stuck",                 "data_quality",     "stuck",                 0.95),
     ("tamper_alarm",          "data_quality",     "tampering",             0.80),
+    ("alarm_contradicted",    "data_quality",     "false_alarm",           0.85),
     ("power_identity_persist", "data_quality",    "tampering",             0.90),
     ("power_identity",        "data_quality",     "spike",                 0.85),
     ("voltage_spike",         "data_quality",     "spike",                 0.90),
@@ -112,6 +113,7 @@ class Params:
     pv_recovery: float = 0.08      # a 1-day jump back up by this much confirms dust
     pv_aging_days: int = 60        # no recovery within this many days -> aging, inspect
     tamper_hold: int = 4           # intervals a tamper alarm keeps its meter flagged
+    alarm_check: int = 3           # intervals after a power-cut alarm its own minimum voltage must stay up to contradict it
     collection_gap_share: float = 0.5  # this share of meters missing at once = collection gap, not dropout
     overload_pu: float = 1.0       # notice: load above 100% of the rating ...
     overload_hours: float = 1.0    # ... for more than 1 h
@@ -124,6 +126,7 @@ class Params:
     replay_min_matches: int = 4    # changing readings identical to d days before, no mismatch between
     replay_max_days: int = 7       # lags checked: 1..7 whole days
     replay_lookback: int = 96      # an episode that ended up to 1 day before an alert still names it
+    replay_min_channels: int = 3   # channels a meter must send to be checked for replay, active power among them
 
 
 def _forward_fill_run(x: np.ndarray, n: int) -> np.ndarray:
@@ -168,8 +171,29 @@ def _attribution_score(beta, tst, Pg, r, window, P) -> np.ndarray:
     return np.where(ok, np.abs(beta), 0.0)
 
 
+def _sends(m: dict, channels) -> np.ndarray:
+    """(C, H) the channels each meter's load profile carries: its configuration, fixed per meter."""
+    return np.array([np.isfinite(m[c]).any(0) for c in channels])
+
+
+def missing_readings(m: dict) -> np.ndarray:
+    """(T, H) True where the meter sent nothing: no finite value on any of its channels."""
+    return ~np.any([np.isfinite(m[c]) for c in METER_CHANNELS], axis=0)
+
+
+def powered(m: dict) -> np.ndarray:
+    """(T, H) supply present: the voltage where the meter sends it, otherwise power flowing, otherwise
+    the energy registers advancing since the previous reading."""
+    V, Pk, Q = m["voltage_v"], m["active_power_kw"], m["reactive_power_kvar"]
+    flows = (np.nan_to_num(Pk) != 0) | (np.nan_to_num(Q) != 0)
+    advanced = np.nansum([np.diff(m[c], axis=0, prepend=np.nan)
+                          for c in ("energy_import_kwh", "energy_export_kwh")], axis=0) > 0
+    return np.where(np.isfinite(V), V > 50, np.where(np.isfinite(Pk) | np.isfinite(Q), flows, advanced))
+
+
 def meter_flags(D: Data, R: Residuals, P: Params) -> tuple[dict, dict]:
-    """Return {rule: (T,H) bool} and {name: (T,H) float} evidence scores."""
+    """Return {rule: (T,H) bool} and {name: (T,H) float} evidence scores. Rules that need a channel the
+    meter does not send (voltage, current) find nothing to judge and stay silent for that meter."""
     m = D.m
     V, I, Pk, Q = m["voltage_v"], m["current_a"], m["active_power_kw"], m["reactive_power_kvar"]
     f: dict[str, np.ndarray] = {}
@@ -177,12 +201,12 @@ def meter_flags(D: Data, R: Residuals, P: Params) -> tuple[dict, dict]:
 
     # a meter that sent nothing, not a read the head-end knows it failed, and not one of many meters
     # missing at once (a collection gap on the concentrator raises no meter fault)
-    miss = np.isnan(V)
+    miss = missing_readings(m)
     collected = D.collected if D.collected is not None else np.ones_like(miss)
     gap_rows = miss.mean(1) >= P.collection_gap_share
     f["dropout"] = miss & collected & ~gap_rows[:, None]
     ev["collection_gap"] = (miss & ~collected) | (miss & gap_rows[:, None])
-    live = V > 50
+    live = powered(m)
 
     # tamper alarms pushed by the meter (cover opened, magnet)
     tam = np.zeros_like(miss)
@@ -192,10 +216,24 @@ def meter_flags(D: Data, R: Residuals, P: Params) -> tuple[dict, dict]:
             tam[t:t + P.tamper_hold, j] = True
     f["tamper_alarm"] = tam
 
-    eq = np.ones_like(V, bool)
-    for c in ("voltage_v", "voltage_min_v", "voltage_max_v", "current_a", "active_power_kw"):
+    # a pushed power-cut alarm the meter's own readings contradict: a real cut takes the voltage to
+    # zero, so a minimum voltage that never drops means the alarm is false (blind red team, B7)
+    fake = np.zeros_like(miss)
+    if D.alarms is not None and len(D.alarms):
+        vmin = m["voltage_min_v"]
+        a = D.alarms[D.alarms.alarm == "power_cut"]
+        for t, j in zip(a.t.astype(int), a.meter.astype(int)):
+            w = vmin[t:t + P.alarm_check, j]
+            w = w[np.isfinite(w)]
+            if w.size and (w > 50).all():
+                fake[t:t + P.alarm_check, j] = True
+    f["alarm_contradicted"] = fake
+
+    # frozen: every channel the meter sends repeats its previous reading
+    eq = np.ones_like(miss)
+    for c, sent in zip(METER_CHANNELS, _sends(m, METER_CHANNELS)):
         x = m[c]
-        eq &= x == np.roll(x, 1, axis=0)
+        eq &= (x == np.roll(x, 1, axis=0)) | ~sent
     run = pd.DataFrame(eq.astype(float)).rolling(P.stuck_run, min_periods=P.stuck_run).sum().to_numpy() >= P.stuck_run
     f["stuck"] = _forward_fill_run(run, P.stuck_run) & live
 
@@ -426,8 +464,13 @@ def head_flags(D: Data, R: Residuals, P: Params) -> dict:
     return f
 
 
-def isolation_forest(D: Data, R: Residuals, P: Params, seed: int = 0) -> tuple[np.ndarray, np.ndarray, dict]:
-    """Per-row Isolation Forest on physics residuals and load-shape features. Train split only."""
+def isolation_forest(D: Data, R: Residuals, P: Params,
+                     seed: int = 0) -> tuple[np.ndarray, np.ndarray, dict | None, dict]:
+    """Per-row Isolation Forest on physics residuals and load-shape features. Train split only.
+
+    Its threshold, the if_quantile of the training scores, needs at least 1 / (1 - if_quantile)
+    training rows that carry every signal; with fewer (meters that send no voltage or current have
+    none) the forest is skipped. The last value returned says whether it ran, and on how many rows."""
     Pk = D.m["active_power_kw"]
     hour = D.idx.hour.values
     train = D.split == "train"
@@ -445,6 +488,11 @@ def isolation_forest(D: Data, R: Residuals, P: Params, seed: int = 0) -> tuple[n
     X = feats.reshape(-1, feats.shape[-1])
     ok = np.isfinite(X).all(1)
     tr = np.repeat(train, D.H) & ok
+    status = {"used": False, "usable_train_rows": int(tr.sum()), "rows_needed": round(1 / (1 - P.if_quantile))}
+    if status["usable_train_rows"] < status["rows_needed"]:
+        status["reason"] = "too few training rows carry every forest signal (voltage, current, power, registers)"
+        return np.zeros((D.T, D.H), bool), np.zeros((D.T, D.H)), None, status
+    status["used"] = True
     rng = np.random.default_rng(seed)
     sample = rng.choice(np.where(tr)[0], size=min(200_000, tr.sum()), replace=False)
     model = IsolationForest(n_estimators=200, max_samples=4096, random_state=seed).fit(X[sample])
@@ -453,7 +501,7 @@ def isolation_forest(D: Data, R: Residuals, P: Params, seed: int = 0) -> tuple[n
     thr = np.quantile(score[sample], P.if_quantile)
     score = score.reshape(D.T, D.H)
     forest = {"model": model, "features": feats, "background": X[sample[:1000]]}
-    return score > thr, score, forest
+    return score > thr, score, forest, status
 
 
 IF_FEATURES = ("r_v", "rv_sd", "r_id", "r_reg")   # voltage gap to the physics model, its 2-hour jumpiness,
@@ -530,6 +578,7 @@ class Detection:
     evidence: dict
     if_score: np.ndarray
     timing: dict = None
+    iforest: dict = None        # whether the Isolation Forest ran, and why not
 
 
 def _runs(mask: np.ndarray, gap: int) -> list[tuple[int, int]]:
@@ -677,8 +726,9 @@ def _name_voltage_subtypes(al: pd.DataFrame, D: Data, R: Residuals, P: Params,
         open_name[j], last_end[j] = name, int(al.at[i, "end_idx"])
 
 
+# power_factor is computed from P and Q at load, not sent: it adds no evidence of a copy
 REPLAY_CHANNELS = ("voltage_v", "voltage_min_v", "voltage_max_v", "current_a", "active_power_kw",
-                   "reactive_power_kvar", "power_factor")
+                   "reactive_power_kvar")
 # alerts with their own independent evidence keep their name
 REPLAY_KEEP_RULES = ("tamper_alarm", "dropout", "stuck")
 
@@ -686,8 +736,10 @@ REPLAY_KEEP_RULES = ("tamper_alarm", "dropout", "stuck")
 def replay_episodes(D: Data, P: Params) -> list[dict]:
     """Runs where a meter reports, value for value, what it reported d whole days earlier.
 
-    Per meter and lag L = 96 d (d = 1..replay_max_days), each interval is
-      +  a changing match: all REPLAY_CHANNELS reported, equal to t - L, and not all equal to t - 1
+    Only the REPLAY_CHANNELS a meter sends are compared, and only on a meter that sends at least
+    replay_min_channels of them, active power among them. Per checked meter and lag L = 96 d
+    (d = 1..replay_max_days), each interval is
+      +  a changing match: all its channels reported, equal to t - L, and not all equal to t - 1
          (a frozen reading is 'stuck', not a replay);
       -  a break: both reported and different;
       0  neutral: a reading missing on either side, or a frozen match.
@@ -695,9 +747,12 @@ def replay_episodes(D: Data, P: Params) -> list[dict]:
     break reaches replay_min_matches, and runs until the next break. Causal: interval t uses
     readings up to t only. Returns dicts: meter (index), lag_days, first, flag, end (exclusive).
     """
-    X = np.stack([D.m[c] for c in REPLAY_CHANNELS], -1)          # (T, H, C)
+    sends = _sends(D.m, REPLAY_CHANNELS).T                       # (H, C)
+    checked = (sends.sum(1) >= P.replay_min_channels) & sends[:, REPLAY_CHANNELS.index("active_power_kw")]
+    # a channel the meter does not send is set to 0: always reported, always equal, so it decides nothing
+    X = np.where(sends, np.stack([D.m[c] for c in REPLAY_CHANNELS], -1), 0.0)   # (T, H, C)
     T, H = X.shape[:2]
-    fin = np.isfinite(X).all(-1)
+    fin = np.isfinite(X).all(-1) & checked
     frozen = np.zeros((T, H), bool)
     frozen[1:] = fin[1:] & fin[:-1] & (X[1:] == X[:-1]).all(-1)
     rows = np.arange(T)[:, None]
@@ -788,9 +843,10 @@ def _detect(D: Data, R: Residuals, P: Params, use_iforest: bool) -> Detection:
     mf, ev = meter_flags(D, R, P)
     hf = head_flags(D, R, P)
     if use_iforest:
-        mf["iforest"], if_score, forest = isolation_forest(D, R, P)
+        mf["iforest"], if_score, forest, iforest = isolation_forest(D, R, P)
     else:
         mf["iforest"], if_score, forest = np.zeros((D.T, D.H), bool), np.zeros((D.T, D.H)), None
+        iforest = {"used": False, "reason": "turned off"}
 
     # head context propagates to the meters it feeds: a real event explains their readings
     head_rule = np.full(hf["head_outage"].shape, -1)
@@ -942,7 +998,7 @@ def _detect(D: Data, R: Residuals, P: Params, use_iforest: bool) -> Detection:
         al = link_rule_alerts(al)
         al = network_evidence(al, D, P)
     flags = {**mf, **hf, **{f"tx_{k}": v for k, v in tx.items()}}
-    return Detection(al, meter_rule, head_rule, tx_flag, flags, ev, if_score, timing)
+    return Detection(al, meter_rule, head_rule, tx_flag, flags, ev, if_score, timing, iforest)
 
 
 def network_evidence(al: pd.DataFrame, D: Data, P: Params) -> pd.DataFrame:

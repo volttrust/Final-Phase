@@ -33,6 +33,31 @@ def test_copied_day_is_one_episode_flagged_after_four_matches():
     assert eps[0]["end"] == 10 * DAY                       # the next real reading breaks it
 
 
+def _keep_only(D, j, channels):
+    for c in detectors.REPLAY_CHANNELS:
+        if c not in channels:
+            D.m[c][:, j] = np.nan
+
+
+def test_meter_without_min_max_voltage_is_still_checked():
+    D = _fake()
+    for c in ("voltage_min_v", "voltage_max_v"):
+        D.m[c][:] = np.nan
+    _copy(D, 1, 9 * DAY, DAY, 7)
+    eps = replay_episodes(D, Params())
+    assert [(e["meter"], e["lag_days"], e["first"], e["flag"], e["end"]) for e in eps] == \
+        [(1, 7, 9 * DAY, 9 * DAY + 3, 10 * DAY)]
+
+
+def test_meter_with_too_few_channels_or_no_power_is_not_checked():
+    D = _fake()
+    _keep_only(D, 0, ("voltage_v", "voltage_min_v", "voltage_max_v", "current_a"))   # no power
+    _keep_only(D, 1, ("active_power_kw", "reactive_power_kvar"))                       # 2 channels
+    _copy(D, 0, 9 * DAY, DAY, 7)
+    _copy(D, 1, 9 * DAY, DAY, 7)
+    assert replay_episodes(D, Params()) == []
+
+
 def test_clean_and_short_coincidences_are_not_flagged():
     D = _fake()
     assert replay_episodes(D, Params()) == []
@@ -66,11 +91,14 @@ def test_flag_is_causal():
 
 
 @pytest.mark.slow
+@pytest.mark.parametrize("blank", [(), ("voltage_min_v", "voltage_max_v")], ids=["all_channels", "no_min_max_voltage"])
 @pytest.mark.parametrize("data", ["data", "data_2026"])
-def test_real_data_episodes_are_exactly_the_replay_events(data):
+def test_real_data_episodes_are_exactly_the_replay_events(data, blank):
     if not (ROOT / data / "meters.parquet").exists():
         pytest.skip(f"{data}/ not present (data_2026/ is not tracked in git)")
     D = features.load(ROOT / data)
+    for c in blank:
+        D.m[c][:] = np.nan
     eps = replay_episodes(D, Params())
     ev = pd.read_csv(ROOT / data / "events.csv")
     rp = ev[ev.anomaly_type == "replay"]

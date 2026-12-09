@@ -17,6 +17,13 @@ def small_sim():
 
 
 @pytest.fixture(scope="session")
+def small_dir(small_sim, tmp_path_factory):
+    d = tmp_path_factory.mktemp("small")
+    write(small_sim, d)
+    return d
+
+
+@pytest.fixture(scope="session")
 def sim_data_dir(tmp_path_factory):
     """data/ as `python -m volttrust.sim.simulate --seed 42` writes it, including the
     git-ignored meters_true.parquet. Same contents as the committed data/ files."""

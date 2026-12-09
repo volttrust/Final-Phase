@@ -9,7 +9,6 @@ import pytest
 
 from volttrust.detect import detectors, features, phase
 from volttrust.detect.site import Site
-from volttrust.sim.simulate import write
 
 
 def test_registers_rebuild_missing_power():
@@ -91,13 +90,6 @@ def test_dust_confirmed_by_recovery_else_aging():
     out = detectors._panel_dust_or_aging(al, {"pv_ratio_change_1d": ch}, D, detectors.Params())
     assert list(out.subtype) == ["pv_soiling", "pv_aging_inspect"]
     assert out.pv_resolved_at[0] == D.idx[96 * 20]
-
-
-@pytest.fixture(scope="module")
-def small_dir(small_sim, tmp_path_factory):
-    d = tmp_path_factory.mktemp("small")
-    write(small_sim, d)
-    return d
 
 
 @pytest.mark.parametrize("site", [Site(), Site(head_meter="none"), Site(phase_source="inferred"),

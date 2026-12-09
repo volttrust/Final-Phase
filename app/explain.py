@@ -289,6 +289,7 @@ def evidence(a: pd.Series, d: Data, lang: str, T: dict) -> list[dict]:
         "dropout": (v["dur"], "0"),
         "stuck": (v["dur"], f"< {P.stuck_run} × 15 min"),
         "tamper_alarm": ("1", "0"),
+        "alarm_contradicted": ("> 50 V", "≈ 0 V"),
         "power_identity_persist": (f"{v['id_err']}{pc}", f"≤ {n(100 * P.id_tol, 0)}{pc}"),
         "power_identity": (f"{v['id_err']}{pc}", f"≤ {n(100 * P.id_tol, 0)}{pc}"),
         "voltage_spike": (f"{v['dv']} V", f"≤ {n(P.v_spike, 0)} V"),

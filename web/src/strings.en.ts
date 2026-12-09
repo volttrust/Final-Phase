@@ -17,6 +17,7 @@ export const S = {
   errors: {
     missingFile: (file: string) => `Could not load ${file}. Run scripts/export_twin_fixtures.py first.`,
     unreadableFile: (file: string) => `${file} is not valid JSON. Run scripts/export_twin_fixtures.py again.`,
+    liveDown: 'The live Arena stopped answering. Recorded attacks still work.',
   },
   homes: (n: number, solar: number) => `${n} homes · ${solar} with solar`,
   badge: {
@@ -55,8 +56,11 @@ export const S = {
     title: 'Attack',
     inject: 'Show the result',
     running: 'Loading the recorded result…',
+    computing: 'Running the detector on this home now…',
     recordedNote:
-      "Recorded attacks from this neighborhood's simulated year, as Phase 1 judged them. Live attacks come with the Arena engine.",
+      "Recorded attacks from this neighborhood's simulated year, as Phase 1 judged them. Start the live Arena (python scripts/demo.py) to attack any home now.",
+    liveNote:
+      'Live: pick one home and any data attack. It runs through the detector now, at a quiet moment in the test months. The supply step stays recorded.',
     notPreRun: 'No recorded attack of this kind on this home',
     size: (size: number, unit: SizeUnit) =>
       unit === 'x' ? `×${size}` : `${size > 0 ? '+' : ''}${size} ${unit}`,
@@ -132,7 +136,7 @@ export const S = {
   } satisfies Record<Verdict, string>,
 }
 
-/** The attack menu. An entry is enabled only when a recorded run exists for the selected home. */
+/** The attack menu. An entry is enabled when a recorded run exists for the selected home, or the live Arena can run it. */
 export const ATTACK_GROUPS: { title: string; attacks: { id: string; label: string }[] }[] = [
   { title: 'A real grid event', attacks: [{ id: 'tap_swell', label: 'Supply step' }] },
   {
@@ -158,6 +162,16 @@ export const ATTACK_GROUPS: { title: string; attacks: { id: string; label: strin
     attacks: [
       { id: 'theft_bypass', label: 'Bypass' },
       { id: 'tamper_report', label: 'Tamper' },
+    ],
+  },
+  {
+    // written by a red team that never saw the detector (docs/blind_attacks.md)
+    title: 'Written blind by a red team',
+    attacks: [
+      { id: 'neutral_diversion', label: 'Neutral diversion' },
+      { id: 'band_edge_shaving', label: 'Band-edge shaving' },
+      { id: 'weather_matched_replay', label: 'Weather-matched replay' },
+      { id: 'fake_outage_alarm', label: 'Fake outage alarm' },
     ],
   },
 ]
