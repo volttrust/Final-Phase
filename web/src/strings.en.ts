@@ -171,7 +171,6 @@ export const ATTACK_GROUPS: { title: string; attacks: { id: string; label: strin
       { id: 'neutral_diversion', label: 'Neutral diversion' },
       { id: 'band_edge_shaving', label: 'Band-edge shaving' },
       { id: 'weather_matched_replay', label: 'Weather-matched replay' },
-      { id: 'load_correlated_read_loss', label: 'Peak read loss' },
       { id: 'fake_outage_alarm', label: 'Fake outage alarm' },
     ],
   },
