@@ -54,7 +54,13 @@ export function SidePanel({
       )}
     >
       {/* keyed: each neighborhood's sections start fresh, and rise in one after another while the camera glides over */}
-      <motion.div key={nb.id} variants={staggerList} initial="hidden" animate="show" className="flex flex-col gap-4">
+      <motion.div
+        key={nb.id}
+        variants={staggerList}
+        initial="hidden"
+        animate="show"
+        className="flex flex-col gap-4"
+      >
         <motion.div variants={riseItem}>
           <PanelHeader nb={nb} />
         </motion.div>
