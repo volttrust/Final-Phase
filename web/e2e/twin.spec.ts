@@ -38,7 +38,12 @@ async function openHome(page: Page, meterId: string) {
 async function injectAndWait(page: Page, chip: RegExp, headline: string, { pause = true } = {}) {
   await page.getByRole('button', { name: chip }).click()
   await page.getByRole('button', { name: 'Show the result' }).click()
-  if (pause) await expect(page.getByRole('status')).toHaveText(/Loading the recorded result/)
+  // every Astryx Button carries an empty live region of its own; ours must be the only one that speaks
+  if (pause) {
+    const speaking = page.getByRole('status').filter({ hasText: /\S/ })
+    await expect(speaking).toHaveCount(1)
+    await expect(speaking).toHaveText(/Loading the recorded result/)
+  }
   await expect(page.getByText(headline).first()).toBeVisible({ timeout: 30_000 })
 }
 
@@ -192,7 +197,7 @@ test('opening and switching neighborhoods never slides the page sideways', async
   })
   await page.getByRole('button', { name: new RegExp(`^${n1.label}`) }).click()
   await expect(page.getByPlaceholder('Find a home')).toBeVisible()
-  await page.getByRole('button', { name: neighborhoods[1].label, exact: true }).click()
+  await page.getByRole('radio', { name: neighborhoods[1].label, exact: true }).click()
   await page.waitForTimeout(600)
   expect(await page.evaluate(() => (window as unknown as { maxScroll: number }).maxScroll)).toBe(0)
 })

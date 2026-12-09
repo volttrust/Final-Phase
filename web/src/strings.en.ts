@@ -5,6 +5,7 @@ export const DASHBOARD_URL = 'http://localhost:8501'
 
 export const S = {
   appTitle: 'VoltTrust twin',
+  neighborhoods: 'Neighborhoods',
   loading: 'Loading the neighborhoods…',
   noWebgl: 'This screen needs WebGL, which this browser does not provide.',
   openDashboard: 'Open the operator dashboard instead',
