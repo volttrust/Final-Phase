@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { motion } from 'motion/react'
+import { TriangleAlert } from 'lucide-react'
 import { Badge } from '@astryxdesign/core/Badge'
+import { Button } from '@astryxdesign/core/Button'
 import { Step, Stepper } from '@astryxdesign/core/Stepper'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Text } from '@astryxdesign/core/Text'
@@ -96,6 +98,7 @@ export function SidePanel({
 }
 
 function PanelHeader({ nb }: { nb: Neighborhood }) {
+  const setMode = useTwin((s) => s.setMode)
   const solar = nb.homes.filter((h) => h.hasPv).length
   const review = nb.openAlerts > 0
   return (
@@ -103,10 +106,19 @@ function PanelHeader({ nb }: { nb: Neighborhood }) {
       <Heading level={2}>{nb.label}</Heading>
       <div className="flex flex-wrap items-center gap-2">
         <Text color="secondary">{S.homes(nb.homes.length, solar)}</Text>
-        <Badge
-          variant={review ? 'warning' : 'success'}
-          label={review ? S.badge.toReview(nb.openAlerts) : S.badge.allTrusted}
-        />
+        {review ? (
+          // the console opens on this neighborhood: setMode reads the expanded view
+          <Button
+            size="sm"
+            variant="secondary"
+            tooltip={S.ops.openQueue}
+            icon={<TriangleAlert className="size-4 text-amber-600" />}
+            label={S.badge.toReview(nb.openAlerts)}
+            onClick={() => setMode('operator')}
+          />
+        ) : (
+          <Badge variant="success" label={S.badge.allTrusted} />
+        )}
       </div>
     </header>
   )

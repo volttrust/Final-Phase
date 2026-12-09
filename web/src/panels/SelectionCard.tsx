@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { motion } from 'motion/react'
-import { Sun } from 'lucide-react'
+import { ArrowLeft, Sun } from 'lucide-react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
@@ -20,6 +20,7 @@ import type { Home, Neighborhood } from '../types'
 export function SelectionCard({ nb }: { nb: Neighborhood }) {
   const sel = useTwin((s) => s.selection[nb.id] ?? null)
   const select = useTwin((s) => s.select)
+  const setMode = useTwin((s) => s.setMode)
   const homes = sel ? nb.homes.filter((h) => sel.ids.includes(h.meterId)) : []
   const one = sel?.kind === 'home' ? (homes[0] ?? null) : null
 
@@ -66,6 +67,20 @@ export function SelectionCard({ nb }: { nb: Neighborhood }) {
         <Text weight="medium">
           {S.selection.phase(homes[0].feeder, homes[0].phase)}: {homes.map((h) => h.meterId).join(', ')}
         </Text>
+      )}
+      {sel?.kind === 'incident' && (
+        <div className="flex flex-col items-start gap-2">
+          <Text weight="medium">
+            {S.selection.incident}: {sel.ids.join(', ')}
+          </Text>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<ArrowLeft className="size-4" />}
+            label={S.selection.backToIncident}
+            onClick={() => setMode('operator')}
+          />
+        </div>
       )}
       {one && (
         // keyed: the next home's card fades in instead of changing under the reader's eyes
