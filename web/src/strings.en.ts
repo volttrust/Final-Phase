@@ -100,7 +100,7 @@ export const S = {
     asking: 'Asking Neighborhoods 2 and 3…',
   },
   result: {
-    title: 'Result',
+    confidence: 'Confidence',
     noAlert: 'No new alert: VoltTrust saw nothing it could separate from normal.',
     readingToCheck: 'reading to check',
     readingsToCheck: (n: number) => (n === 1 ? '1 reading to check' : `${n} readings to check`),
