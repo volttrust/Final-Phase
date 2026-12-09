@@ -1,10 +1,12 @@
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { Textarea } from '@/components/ui/textarea'
 import { decisionFor, useTwin, type Choice } from '../store'
 import { S } from '../strings.en'
 import type { Alert, Neighborhood, Run } from '../types'
+import { DecisionButtons } from './DecisionButtons'
+import { EvidenceTable } from './EvidenceTable'
+import { ExplanationList } from './ExplanationList'
+
+const CHOICES: Choice[] = ['approve', 'override', 'escalate']
 
 interface Props {
   open: boolean
@@ -19,24 +21,12 @@ export function ReviewDrawer({ open, onOpenChange, nb, run, alert, runId }: Prop
   const decision = useTwin((s) => decisionFor(s, nb.id, runId))
   const decide = useTwin((s) => s.decide)
   const stageMode = useTwin((s) => s.stageMode)
-  const [reason, setReason] = useState('')
-  const [needReason, setNeedReason] = useState(false)
   const ex = run.explanations[alert.alert_id]
   const evidence = run.evidence[alert.alert_id] ?? []
 
-  function choose(choice: Choice) {
+  function choose(choice: Choice, reason: string) {
     if (decision) return
-    if (choice === 'override' && !reason.trim()) {
-      setNeedReason(true)
-      return
-    }
-    setNeedReason(false)
-    decide(
-      nb.id,
-      runId,
-      { choice, reason: reason.trim(), at: new Date().toLocaleTimeString() },
-      run.pattern?.key ?? null,
-    )
+    decide(nb.id, runId, { choice, reason, at: new Date().toLocaleTimeString() }, run.pattern?.key ?? null)
   }
 
   return (
@@ -51,73 +41,19 @@ export function ReviewDrawer({ open, onOpenChange, nb, run, alert, runId }: Prop
             {alert.asset} · {alert.t_start}
           </SheetDescription>
         </SheetHeader>
-        {ex && (
-          <dl className="space-y-2 px-4">
-            {(
-              [
-                ['saw', ex.saw],
-                ['why', ex.why],
-                ['check', ex.check],
-              ] as const
-            ).map(([k, v]) => (
-              <div key={k}>
-                <dt className="font-semibold">{S.review[k]}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-            {ex.notes.map((n) => (
-              <p key={n} className="text-slate-600">
-                {S.review.noteMark} {n}
-              </p>
-            ))}
-          </dl>
-        )}
-        <div className="px-4">
-          <p className="font-semibold">{S.review.evidence}</p>
-          <table className="w-full text-left">
-            <thead>
-              <tr>
-                <th>{S.review.rule}</th>
-                <th>{S.review.measured}</th>
-                <th>{S.review.allowed}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {evidence.map((r) => (
-                <tr key={r.rule}>
-                  <td>{r.rule}</td>
-                  <td>{r.measured}</td>
-                  <td>{r.allowed}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="space-y-2 px-4 pb-4">
-          <Textarea
-            aria-label={S.review.reason}
-            placeholder={S.review.reason}
-            value={reason}
+        {ex && <ExplanationList ex={ex} className="px-4" />}
+        <EvidenceTable rows={evidence} className="px-4" />
+        <div className="flex flex-col gap-2 px-4 pb-4">
+          {/* attack runs are demo data: their decisions stay on this screen and never reach the real log */}
+          <DecisionButtons
+            choices={CHOICES}
+            label={(c) => S.review[c]}
+            reasonRequired={(c) => c === 'override'}
+            reasonLabel={S.review.reason}
+            needReasonText={S.review.needReason}
             disabled={decision !== null}
-            onChange={(e) => setReason(e.target.value)}
+            onDecide={choose}
           />
-          {needReason && (
-            <p role="alert" className="text-red-700">
-              {S.review.needReason}
-            </p>
-          )}
-          {/* nothing preselected: the operator always makes the choice */}
-          <div className="grid grid-cols-3 gap-2">
-            <Button variant="outline" disabled={decision !== null} onClick={() => choose('approve')}>
-              {S.review.approve}
-            </Button>
-            <Button variant="outline" disabled={decision !== null} onClick={() => choose('override')}>
-              {S.review.override}
-            </Button>
-            <Button variant="outline" disabled={decision !== null} onClick={() => choose('escalate')}>
-              {S.review.escalate}
-            </Button>
-          </div>
           {decision && (
             <p role="status" className="rounded-md bg-confirmed/40 p-2">
               {S.review.decided(S.review[decision.choice], decision.at, S.review.operator)}
