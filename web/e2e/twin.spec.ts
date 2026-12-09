@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type { Neighborhood, Run } from '../src/types'
+import { INTRO, skipIntro } from './helpers'
 
 const fixture = new URL('../public/fixtures/', import.meta.url)
 const read = <T>(file: string): T => JSON.parse(readFileSync(new URL(file, fixture), 'utf8')) as T
@@ -15,18 +16,6 @@ function headlineOf(file: string): string {
   const run = read<Run>(file)
   const top = [...run.alerts].sort((a, b) => b.confidence - a.confidence)[0]
   return run.explanations[top.alert_id].headline
-}
-
-const INTRO = 'Simulated neighborhoods, placed near Tunis'
-
-async function skipIntro(page: Page) {
-  await expect(page.getByText('VoltTrust twin')).toBeVisible()
-  const label = page.getByText(INTRO)
-  if (await label.isVisible()) {
-    await page.keyboard.press('Escape')
-    // the first frames compile every shader and light the sky; in software WebGL that blocks for seconds
-    await expect(label).toBeHidden({ timeout: 20_000 })
-  }
 }
 
 async function openHome(page: Page, meterId: string) {
@@ -58,7 +47,7 @@ test('overview → solar card → collusion → approve → minimise spreads the
   await injectAndWait(page, /Up to 6 on one feeder/, headlineOf(collude!.file))
   await page.screenshot({ path: `test-results/result-${test.info().project.name}.png` })
 
-  await page.getByRole('button', { name: 'Review' }).click()
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
   await page.getByRole('button', { name: 'Override' }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'Write a reason before overriding.' })).toHaveCount(
     1,
@@ -85,7 +74,7 @@ test('approving a grid event confirms no attack and sends no pattern', async ({ 
   await openHome(page, gridStep!.meter)
   await injectAndWait(page, /^Supply step/, headlineOf(gridStep!.file))
   await expect(page.getByText(/readings? to check/)).toHaveCount(0)
-  await page.getByRole('button', { name: 'Review' }).click()
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
   await page.getByRole('button', { name: 'Approve' }).click()
   await expect(page.getByText(/^Approve at .* · Demo operator/)).toBeVisible()
   await page.keyboard.press('Escape')
