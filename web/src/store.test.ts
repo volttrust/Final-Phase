@@ -140,3 +140,36 @@ describe('the map intro', () => {
     expect(st().view).toEqual({ kind: 'overview' })
   })
 })
+
+describe('operator desk', () => {
+  it('opens the console on the neighborhood the twin was showing', () => {
+    st().expand('n2')
+    st().setMode('operator')
+    expect(st().mode).toBe('operator')
+    expect(st().desk).toEqual({ nid: 'n2', incidentId: null })
+  })
+
+  it('keeps the open incident when coming back from the twin', () => {
+    st().setMode('operator')
+    st().openIncident('AL00221')
+    st().setMode('twin')
+    st().setMode('operator')
+    expect(st().desk.incidentId).toBe('AL00221')
+  })
+
+  it('clears the open incident when the desk moves to another neighborhood, not when it stays', () => {
+    st().openIncident('AL00221')
+    st().openDesk('n1')
+    expect(st().desk.incidentId).toBe('AL00221')
+    st().openDesk('n3')
+    expect(st().desk).toEqual({ nid: 'n3', incidentId: null })
+  })
+
+  it('locates an incident: back to the twin, its neighborhood open, its homes selected', () => {
+    st().setMode('operator')
+    st().locate('n1', ['M015', 'M018'])
+    expect(st().mode).toBe('twin')
+    expect(st().view).toEqual({ kind: 'expanded', neighborhoodId: 'n1' })
+    expect(st().selection.n1).toEqual({ kind: 'incident', ids: ['M015', 'M018'] })
+  })
+})
