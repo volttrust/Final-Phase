@@ -50,6 +50,8 @@ KEY = ["code", "attack", "size", "hours", "moment", "meter"]
 # never collected, so past three days almost no home qualifies: longer attacks run 72 h, and spans
 # over a day accept moments where fewer homes are clean (the rest are skipped, never counted).
 MAX_HOURS = 72.0
+# take days to show (Phase 1 needed 38 to 190 h for these): run at the longest fair span, not 6 h
+SLOW_ATTACKS = {"theft_bypass", "bias_ct_gain", "noise_growth", "drift_current", "drift_voltage"}
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -70,10 +72,21 @@ def sizes_for(attack: str, arena_like=None) -> tuple:
     return tuple(extra.get(attack, (None,)))
 
 
+def attackable_meters(arena_like, attack: str) -> set | None:
+    """Meter ids an attack can change at all, or None for every home. An inverter attack changes the
+    inverter's own reading, which only the homes that share it report."""
+    if attack not in getattr(arena_like, "INVERTER_ATTACKS", ()):
+        return None
+    D = arena_like._require()
+    return {D.meters[j] for j in np.flatnonzero(np.isfinite(D.m["pv_power_kw"]).any(0))}
+
+
 def default_hours(arena_like, attack: str) -> float:
     hours = getattr(arena_like, "DEFAULT_HOURS", {}).get(attack)
     if hours is not None:
         return min(float(hours), MAX_HOURS)
+    if attack in SLOW_ATTACKS:
+        return MAX_HOURS
     return 24.0 if attack in arena_like.NEEDS_DAY_ATTACKS else 6.0
 
 
@@ -103,6 +116,18 @@ def _shares(runs: int, cells: int) -> list[int]:
     return [runs // cells + (1 if i < runs % cells else 0) for i in range(cells)]
 
 
+def _append(out: Path, df: pd.DataFrame) -> None:
+    """Add rows to the runs file; when the self-test's columns changed, rewrite it with both sets."""
+    if not out.exists():
+        df.to_csv(out, index=False)
+        return
+    header = list(pd.read_csv(out, nrows=0).columns)
+    if list(df.columns) == header:
+        df.to_csv(out, mode="a", header=False, index=False)
+    else:
+        pd.concat([pd.read_csv(out, dtype={"code": str}), df], ignore_index=True).to_csv(out, index=False)
+
+
 def run_campaign(arena_like, attacks, runs: int, n_moments: int, out: Path, code: str,
                  search=TEST_MONTHS, hours: float | None = None) -> int:
     """Run what is missing from `out` for this code version; returns the number of new runs."""
@@ -119,7 +144,9 @@ def run_campaign(arena_like, attacks, runs: int, n_moments: int, out: Path, code
             moments_by_hours[h] = [pd.Timestamp(m["start"]) for m in found]
         cells = [(m, sz) for m in moments_by_hours[h] for sz in sizes_for(attack, arena_like)]
         for (moment, size), share in zip(cells, _shares(runs, len(cells))):
-            ok = sorted(m for m, why in arena_like.testable_meters(moment, h, attack, size).items() if why == "ok")
+            can = attackable_meters(arena_like, attack)
+            ok = sorted(m for m, why in arena_like.testable_meters(moment, h, attack, size).items()
+                        if why == "ok" and (can is None or m in can))
             rng = np.random.default_rng(zlib.crc32(f"{attack}|{moment}|{size}".encode()))
             pick = sorted(rng.choice(ok, size=min(share, len(ok)), replace=False).tolist()) if ok else []
             todo = [m for m in pick if _key(code, attack, size, h, moment, m) not in done]
@@ -131,7 +158,7 @@ def run_campaign(arena_like, attacks, runs: int, n_moments: int, out: Path, code
             for i, (col, val) in enumerate([("code", code), ("attack", attack), ("size", size),
                                             ("hours", h), ("moment", str(moment))]):
                 df.insert(i, col, val)
-            df.to_csv(out, mode="a", header=not out.exists(), index=False)
+            _append(out, df)
             done |= {_key(code, attack, size, h, moment, m) for m in df.meter}
             new += len(df)
     return new
@@ -141,17 +168,25 @@ def _rates(g: pd.DataFrame) -> dict:
     detected = g.detected.astype(bool)
     phase_only = g.phase_only.astype(bool) & ~detected
     n, home, phase, right = len(g), int(detected.sum()), int(phase_only.sum()), int(g.judged_right.astype(bool).sum())
+    # the home is among the 3 an energy-gap alert names to check (theft is never pinned on one home)
+    suspect = int(g.get("in_suspects", pd.Series(False, index=g.index)).fillna(False).astype(bool).sum())
     out = {"runs": n, "found_home": home, "found_phase_only": phase, "missed": n - home - phase,
-           "right_verdict": right}
-    for name, k in (("found_home", home), ("found_any", home + phase), ("right", right)):
+           "right_verdict": right, "in_suspects": suspect}
+    for name, k in (("found_home", home), ("found_any", home + phase), ("right", right), ("in_suspects", suspect)):
         lo, hi = wilson(k, n)
         out |= {f"{name}_rate": k / n if n else np.nan, f"{name}_lo": lo, f"{name}_hi": hi}
     return out
 
 
-def summarize(df: pd.DataFrame, code: str) -> pd.DataFrame:
-    """Per attack (size 'all') and per attack and size, for one code version; untestable homes left out."""
+def summarize(df: pd.DataFrame, code: str, hours: dict | None = None, homes: dict | None = None) -> pd.DataFrame:
+    """Per attack (size 'all') and per attack and size, for one code version; untestable homes left out.
+    hours: attack -> its current length; homes: attack -> the homes it can change. Runs outside either
+    (from an older setting) are left out."""
     df = df[(df.code.astype(str) == str(code)) & df.reason_not_testable.isin(["ok", "missed"])]
+    if hours:
+        df = df[df.hours.astype(float) == df.attack.map(hours).fillna(df.hours).astype(float)]
+    if homes:
+        df = df[[homes.get(a) is None or m in homes[a] for a, m in zip(df.attack, df.meter)]]
     label = df["size"].map(lambda v: "none" if pd.isna(v) else f"{float(v):g}")
     rows = []
     for attack, g in df.groupby("attack", sort=True):
@@ -180,14 +215,16 @@ def main(argv=None) -> int:
     code = code_version()
     arena.load(a.data)
     new = run_campaign(arena, attacks, a.runs, a.moments, Path(a.out), code, hours=a.hours)
-    s = summarize(pd.read_csv(a.out, dtype={"code": str}), code)
+    lengths = {x: float(a.hours) if a.hours else default_hours(arena, x) for x in arena.ATTACKS}
+    homes = {x: attackable_meters(arena, x) for x in arena.ATTACKS}
+    s = summarize(pd.read_csv(a.out, dtype={"code": str}), code, lengths, homes)
     s.to_csv(a.summary, index=False)
     print(f"\ncode {code}: {new} new run(s); summary -> {a.summary}\n")
     pooled = s[(s["size"] == "all") & s.attack.isin(attacks)]
     for r in pooled.itertuples():
         print(f"{r.attack:24s} {r.runs:4d} runs  found on the home {r.found_home_rate:4.0%} "
               f"({r.found_home_lo:.0%}-{r.found_home_hi:.0%})  anywhere {r.found_any_rate:4.0%}  "
-              f"right verdict {r.right_rate:4.0%}")
+              f"right verdict {r.right_rate:4.0%}  among 3 to check {r.in_suspects_rate:4.0%}")
     return 0
 
 

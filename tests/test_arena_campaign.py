@@ -1,7 +1,9 @@
 """The arena campaign driver (scripts/arena_campaign.py), with a stand-in arena so it runs in seconds."""
 import importlib.util
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -98,6 +100,50 @@ def test_long_attacks_run_at_the_longest_span_a_home_can_be_judged(tmp_path):
     assert shares[6.0] == 0.8 and shares[48.0] < 0.8 and shares[72.0] < 0.8
 
 
+def test_slow_attacks_get_the_longest_fair_span(tmp_path):
+    """Theft and slow sensor faults take days to show; 6 hours would only measure the first hours."""
+    fake = FakeArena()
+    campaign.run_campaign(fake, ["theft_bypass", "drift_current", "spike"], runs=2, n_moments=1,
+                          out=tmp_path / "runs.csv", code="v1")
+    hours = pd.read_csv(tmp_path / "runs.csv").groupby("attack").hours.first().to_dict()
+    assert hours == {"drift_current": 72.0, "spike": 6.0, "theft_bypass": 72.0}
+
+
+def test_an_attack_only_runs_on_homes_it_can_change(tmp_path):
+    """An inverter attack changes the inverter's own reading: only homes that report one."""
+    fake = FakeArena()
+    pv = np.full((4, 12), np.nan)
+    pv[:, [1, 3]] = 0.5                                      # M002 and M004 share their inverter reading
+    fake.INVERTER_ATTACKS = {"pv_reading_stuck"}
+    fake._require = lambda: SimpleNamespace(meters=[f"M{i:03d}" for i in range(1, 13)], m={"pv_power_kw": pv})
+    campaign.run_campaign(fake, ["pv_reading_stuck"], runs=20, n_moments=2, out=tmp_path / "runs.csv", code="v1")
+    df = pd.read_csv(tmp_path / "runs.csv")
+    assert set(df.meter) == {"M002", "M004"} and len(df) == 4
+
+
+def test_summary_counts_only_runs_at_the_current_length():
+    rows = pd.DataFrame({"code": "v1", "attack": "theft_bypass", "size": [0.5] * 3, "hours": [6.0, 72.0, 72.0],
+                         "moment": "2025-09-01", "meter": ["M001", "M002", "M003"],
+                         "detected": [False, True, False], "judged_right": [False, True, False],
+                         "phase_only": [False, False, False], "reason_not_testable": ["missed", "ok", "missed"]})
+    s = campaign.summarize(rows, code="v1", hours={"theft_bypass": 72.0})
+    assert s[s["size"] == "all"].iloc[0].runs == 2
+    s = campaign.summarize(rows, code="v1", hours={"theft_bypass": 72.0}, homes={"theft_bypass": {"M003"}})
+    assert s[s["size"] == "all"].iloc[0].runs == 1
+
+
+def test_a_new_result_column_does_not_break_the_runs_file(tmp_path):
+    """The self-test gained a column: rows from both versions must still read as one table."""
+    fake = FakeArena()
+    out = tmp_path / "runs.csv"
+    campaign.run_campaign(fake, ["stuck"], runs=2, n_moments=1, out=out, code="v1")
+    plain = fake.self_test
+    fake.self_test = lambda *a, **k: (plain(*a, **k)[0], plain(*a, **k)[1].assign(in_suspects=True))
+    campaign.run_campaign(fake, ["stuck"], runs=2, n_moments=1, out=out, code="v2")
+    df = pd.read_csv(out)
+    assert len(df) == 4 and df.in_suspects.isna().sum() == 2 and df.in_suspects.notna().sum() == 2
+
+
 def test_summary_counts_and_ranges():
     rows = pd.DataFrame({
         "code": "v1", "attack": "replay", "size": [7] * 10, "hours": 6.0, "moment": "2025-09-01",
@@ -105,11 +151,13 @@ def test_summary_counts_and_ranges():
         "detected": [True] * 8 + [False] * 2,
         "judged_right": [True] * 7 + [False] * 3,
         "phase_only": [False] * 9 + [True],
+        "in_suspects": [False] * 9 + [True],
         "reason_not_testable": ["ok"] * 8 + ["missed"] * 2,
     })
     s = campaign.summarize(rows, code="v1")
     r = s[(s.attack == "replay") & (s["size"] == "all")].iloc[0]
     assert (r.runs, r.found_home, r.found_phase_only, r.missed, r.right_verdict) == (10, 8, 1, 1, 7)
+    assert r.in_suspects == 1 and r.in_suspects_rate == pytest.approx(0.1)
     assert r.found_home_rate == pytest.approx(0.8)
     lo, hi = campaign.wilson(8, 10)
     assert (r.found_home_lo, r.found_home_hi) == (pytest.approx(lo), pytest.approx(hi))
