@@ -113,3 +113,24 @@ def test_a_live_run_has_the_recorded_run_shape(sim_data_dir):
     assert (doc["meta"]["meter"], doc["meta"]["attack"], doc["meta"]["recorded"]) == ("M001", "stuck", False)
     assert doc["true_series"]["t"] == doc["reported_series"]["t"]
     json.dumps(doc, allow_nan=False)
+
+
+def test_ops_paths_go_to_the_operator_desk(monkeypatch):
+    seen = []
+
+    def fake(desks, method, path, body):
+        seen.append((desks, method, path))
+        return 200, {"ok": True}
+
+    monkeypatch.setattr(server.ops, "respond", fake)
+    desks = object()
+    assert server.respond(FakeLive(), "GET", "/ops/status", b"", desks) == (200, {"ok": True})
+    assert seen == [(desks, "GET", "/ops/status")]
+    assert server.respond(FakeLive(), "GET", "/ops/status", b"")[0] == 503   # started without desks
+
+
+def test_every_neighborhood_gets_a_desk_and_n1_shares_the_dashboard_log():
+    specs = server.desk_specs()
+    assert list(specs) == ["n1", "n2", "n3"]
+    assert specs["n1"]["state"] == server.STATE
+    assert specs["n2"]["state"] == server.STATE / "n2"
