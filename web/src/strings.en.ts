@@ -31,6 +31,13 @@ export const S = {
   },
   steg: 'Same pattern confirmed in 3 neighborhoods: a person at STEG has been alerted',
   watchingFrom: (label: string) => `No readings, meter numbers or times left ${label}.`,
+  steps: {
+    label: 'From home to verdict',
+    pick: 'Pick a home',
+    attack: 'Choose an attack',
+    verdict: 'Read the verdict',
+    waiting: 'The verdict appears here once an attack runs.',
+  },
   selection: {
     title: 'Selection',
     search: 'Find a home (M001…)',
