@@ -8,8 +8,13 @@ export const FEEDER_Z = { F1: -5, F2: 5 } as const
 export const HOME_SIZE: Vec3 = [1.4, 1.2, 1.4]
 export const TRANSFORMER_POS: Vec3 = [-16, 0, 0]
 export const EXPANDED_SPAN = 36
-/** Width of the right-hand panel in expanded view; the canvas shrinks by this much. */
-export const PANEL_WIDTH = 360
+/** The right-hand panel in expanded view: 30 % of the window, between 400 and 520 px. The camera frames the
+ * neighborhood in the part of the view the panel leaves free. */
+const PANEL = { min: 400, share: 0.3, max: 520 } as const
+export const panelWidth = (viewport: number): number =>
+  Math.round(Math.min(PANEL.max, Math.max(PANEL.min, viewport * PANEL.share)))
+/** The same width in CSS: the twin spans the whole window, so 1vw is 1 % of its width. */
+export const PANEL_CSS_WIDTH = `clamp(${PANEL.min}px, ${PANEL.share * 100}vw, ${PANEL.max}px)`
 
 export function neighborhoodOrigin(index: number, count: number): Vec3 {
   return [(index - (count - 1) / 2) * NB_SPACING, 0, 0]

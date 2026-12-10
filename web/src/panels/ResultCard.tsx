@@ -111,7 +111,8 @@ function TruthValue({ run }: { run: Run }) {
   const r = valueAt(run.reported_series, run.meta.start, 2)
   if (t === null || r === null) return null
   return (
-    <div className="rounded-md bg-navy p-2 text-true">
+    // on the children: the Astryx reset colours every <p> itself, which beats a colour inherited from here
+    <div className="rounded-md bg-navy p-2 *:text-true">
       <p className="tracking-wide uppercase">{S.truth.title}</p>
       <p>{S.truth.value(t, r)}</p>
     </div>

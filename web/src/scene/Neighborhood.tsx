@@ -244,7 +244,6 @@ export const Neighborhood = memo(function Neighborhood(props: Props) {
           )
         })}
       {interactive &&
-        !truth &&
         nb.homes
           .filter((h) => flagged.has(h.meterId))
           .map((h) => {

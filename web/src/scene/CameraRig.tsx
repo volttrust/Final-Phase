@@ -1,20 +1,22 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { MOTION, REDUCED_MOTION } from '../theme'
 import { handoffSpan } from '../lib/geo'
 import { useTwin } from '../store'
 import { Glide } from './glide'
-import { FIT, ISO, type Vec3 } from './layout'
+import { FIT, ISO, panelWidth, type Vec3 } from './layout'
 
 const DIR = ISO.clone().normalize()
 const SETTLE_SECONDS = 3
 
 /**
- * `inset`: pixels on the right that the side panel covers. The view keeps its full width; the camera
+ * `panel`: the side panel covers the right of the view. The view keeps its full width; the camera
  * frames the target in the part left free, and glides that framing along with the rest.
  */
-export function CameraRig({ target, span, inset }: { target: Vec3; span: number; inset: number }) {
+export function CameraRig({ target, span, panel }: { target: Vec3; span: number; panel: boolean }) {
+  const viewport = useThree((s) => s.size.width)
+  const inset = panel ? panelWidth(viewport) : 0
   const look = useRef(new THREE.Vector3(...target))
   /** Where the camera looks and how much it shows (log of the span), moved in fixed-time eased glides. */
   const glide = useRef(new Glide([...target, Math.log(span), inset]))

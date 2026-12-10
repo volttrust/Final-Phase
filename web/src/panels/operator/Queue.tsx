@@ -8,7 +8,6 @@ import { Text } from '@astryxdesign/core/Text'
 import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton'
 import { cn } from '@/lib/utils'
 import type { Band } from '../../lib/format'
-import { pct } from '../../lib/format'
 import {
   ALL_BANDS,
   ALL_VERDICTS,
@@ -16,11 +15,14 @@ import {
   VERDICT_TONE,
   filterQueue,
   incidentWhere,
+  queueTime,
   splitAtMoment,
+  withoutConfidence,
   type QueueFilter,
 } from '../../lib/ops'
 import { S } from '../../strings.en'
 import type { IncidentRow, Neighborhood, OpsQueue, Verdict } from '../../types'
+import { Confidence } from './Confidence'
 
 const rowId = (id: string) => `incident-${id}`
 
@@ -79,7 +81,12 @@ export function Queue({
           }}
         >
           {ALL_VERDICTS.map((v) => (
-            <ToggleButton key={v} value={v} label={S.verdicts[v]} />
+            <ToggleButton
+              key={v}
+              value={v}
+              label={S.verdicts[v]}
+              icon={<Dot className={VERDICT_TONE[v].fill} />}
+            />
           ))}
         </ToggleButtonGroup>
         <div className="flex flex-wrap items-center gap-2">
@@ -163,23 +170,20 @@ function Row({
           selected ? 'bg-slate-100 ring-1 ring-navy/30' : 'hover:bg-slate-50',
         )}
       >
-        <span aria-hidden className={cn('rounded-full', VERDICT_TONE[row.verdict])} />
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className="flex items-center justify-between gap-2">
-            <Text type="supporting" color="secondary" hasTabularNumbers>
-              {row.tStart.replace('T', ' ')}
-            </Text>
-            <Text type="supporting" color="secondary" maxLines={1}>
-              {incidentWhere(row)}
-            </Text>
+        <span aria-hidden className={cn('rounded-full', VERDICT_TONE[row.verdict].fill)} />
+        <span className="flex min-w-0 flex-col gap-1.5">
+          <span className="flex items-center justify-between gap-3 text-xs text-slate-500">
+            <span className="min-w-0 truncate tabular-nums">
+              {queueTime(row.tStart)} · {incidentWhere(row)}
+            </span>
+            <Confidence value={row.confidence} band={row.band} />
           </span>
           <Text weight="medium" maxLines={2}>
-            {row.headline}
-            {row.nAlerts > 1 && ` ${S.ops.more(row.nAlerts - 1)}`}
+            {withoutConfidence(row.headline)}
           </Text>
-          <span className="flex flex-wrap gap-1">
+          <span className="flex flex-wrap items-center gap-2">
             <VerdictTag verdicts={row.verdicts} uncertain={row.uncertain} />
-            <Badge variant="neutral" label={`${S.bands[row.band]} ${pct(row.confidence)}`} />
+            {row.nAlerts > 1 && <span className="text-xs text-slate-500">{S.ops.more(row.nAlerts - 1)}</span>}
           </span>
         </span>
       </button>
@@ -197,6 +201,10 @@ export function VerdictTag({ verdicts, uncertain }: { verdicts: Verdict[]; uncer
       label={`${S.ops.uncertain}: ${text}`}
     />
   ) : (
-    <Badge variant="neutral" label={text} />
+    <Badge variant={VERDICT_TONE[verdicts[0]].badge} label={text} />
   )
+}
+
+function Dot({ className }: { className: string }) {
+  return <span aria-hidden className={cn('inline-block size-2 rounded-full', className)} />
 }

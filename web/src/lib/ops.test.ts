@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { IncidentRow } from '../types'
-import { NO_FILTER, filterQueue, incidentWhere, signalRows, splitAtMoment } from './ops'
+import {
+  NO_FILTER,
+  alertLabels,
+  filterQueue,
+  incidentWhere,
+  queueTime,
+  signalRows,
+  splitAtMoment,
+  withoutConfidence,
+} from './ops'
 
 const row = (over: Partial<IncidentRow>): IncidentRow => ({
   id: 'AL00001',
@@ -79,5 +88,42 @@ describe('signal rows', () => {
       { t: 't0', a: 1, b: 2 },
       { t: 't1', a: null, b: 3 },
     ])
+  })
+})
+
+describe('headline and time for the queue', () => {
+  it('drops only the trailing confidence clause the meter already shows', () => {
+    expect(withoutConfidence('Impossible reading from M041, high confidence (96%).')).toBe(
+      'Impossible reading from M041',
+    )
+    expect(withoutConfidence('Energy missing on F1 phase A, medium confidence (82 %)')).toBe(
+      'Energy missing on F1 phase A',
+    )
+    expect(withoutConfidence('M007 reads 9 V above its neighbours')).toBe(
+      'M007 reads 9 V above its neighbours',
+    )
+  })
+
+  it('reads the day and hour, as written', () => {
+    expect(queueTime('2025-05-10T06:00')).toBe('10 May, 06:00')
+  })
+})
+
+describe('alert labels', () => {
+  const a = (id: string, asset: string, tStart: string) => ({ id, asset, tStart })
+  it('names an alert by its asset, adding what tells two apart', () => {
+    expect(
+      alertLabels([
+        a('AL1', 'F2-A', '2025-05-10T06:00'),
+        a('AL2', 'F2-A', '2025-05-10T09:15'),
+        a('AL3', 'M025', '2025-05-10T06:00'),
+      ]),
+    ).toEqual({ AL1: 'F2-A · 06:00', AL2: 'F2-A · 09:15', AL3: 'M025' })
+    expect(alertLabels([a('AL1', 'F2-A', '2025-05-10T06:00'), a('AL2', 'F2-A', '2025-05-10T06:00')])).toEqual(
+      {
+        AL1: 'F2-A · AL1',
+        AL2: 'F2-A · AL2',
+      },
+    )
   })
 })

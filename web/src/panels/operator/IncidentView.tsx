@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
-import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
@@ -10,12 +9,13 @@ import { Text } from '@astryxdesign/core/Text'
 import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton'
 import { cn } from '@/lib/utils'
 import { getIncident } from '../../api'
-import { pct } from '../../lib/format'
+import { alertLabels, withoutConfidence } from '../../lib/ops'
 import { useTwin } from '../../store'
 import { S } from '../../strings.en'
 import type { IncidentDetail, IncidentFocus } from '../../types'
 import { EvidenceTable } from '../EvidenceTable'
 import { ExplanationList } from '../ExplanationList'
+import { Confidence } from './Confidence'
 import { DecisionCard } from './DecisionCard'
 import { VerdictTag } from './Queue'
 import { SignalChart } from './SignalChart'
@@ -79,7 +79,7 @@ export function IncidentView({ nid, incidentId }: { nid: string; incidentId: str
   return (
     <article
       className={cn(
-        'mx-auto grid max-w-[1180px] gap-6 p-6 transition-opacity duration-[175ms] @3xl:grid-cols-[minmax(0,1fr)_340px]',
+        'mx-auto grid max-w-[1180px] gap-6 p-6 transition-opacity duration-[175ms] @3xl:grid-cols-[minmax(0,1fr)_380px]',
         loaded?.key !== key && 'opacity-60',
       )}
     >
@@ -105,9 +105,9 @@ export function IncidentView({ nid, incidentId }: { nid: string; incidentId: str
           <EvidenceTable rows={f.evidence} />
         </Card>
         {(f.shap || f.suspects) && (
-          <div className="grid gap-5 @2xl:grid-cols-2">
+          <div className={cn('grid gap-5', f.shap && f.suspects && '@2xl:grid-cols-2')}>
             {f.shap && <ShapBars items={f.shap} />}
-            {f.suspects && <Suspects items={f.suspects} />}
+            {f.suspects && <Suspects nid={nid} items={f.suspects} />}
           </div>
         )}
       </div>
@@ -135,19 +135,20 @@ function IncidentHeader({
   const locate = useTwin((s) => s.locate)
   const f = detail.focus
   const meters = [...new Set(detail.alerts.map((a) => a.asset).filter((a) => METER.test(a)))]
+  const labels = alertLabels(detail.alerts)
   return (
     <header className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1.5">
-        <div>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <VerdictTag verdicts={f.verdicts} uncertain={f.uncertain} />
+          <Confidence value={f.confidence} band={f.band} />
         </div>
-        <Heading level={2}>{f.explanation.headline}</Heading>
-        <Text color="secondary" hasTabularNumbers>
+        <Heading level={2}>{withoutConfidence(f.explanation.headline)}</Heading>
+        <Text type="supporting" color="secondary" hasTabularNumbers>
           {S.ops.meta(f.id, f.tStart, f.tEnd, f.detectedAt)}
         </Text>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="neutral" label={`${S.bands[f.band]} ${pct(f.confidence)}`} />
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
         {meters.length > 0 && (
           <Button
             size="sm"
@@ -171,7 +172,7 @@ function IncidentHeader({
             }}
           >
             {detail.alerts.map((a) => (
-              <ToggleButton key={a.id} value={a.id} label={a.asset} tooltip={a.id} />
+              <ToggleButton key={a.id} value={a.id} label={labels[a.id]} tooltip={a.id} />
             ))}
           </ToggleButtonGroup>
         </div>
@@ -211,18 +212,26 @@ function ShapBars({ items }: { items: NonNullable<IncidentFocus['shap']> }) {
   )
 }
 
-function Suspects({ items }: { items: NonNullable<IncidentFocus['suspects']> }) {
+/** The homes to check, in order; each one finds its home in the twin. */
+function Suspects({ nid, items }: { nid: string; items: NonNullable<IncidentFocus['suspects']> }) {
+  const locate = useTwin((s) => s.locate)
   return (
     <Card padding={4}>
       <Text weight="semibold" display="block">
         {S.ops.suspects}
       </Text>
       {items.length ? (
-        <ol className="mt-2 list-decimal pl-5">
-          {items.map((s) => (
+        <ol className="mt-2 flex flex-wrap gap-2">
+          {items.map((s, i) => (
             <li key={s.meter}>
-              <Text>{s.meter}</Text>
-              {s.weak && <Text color="secondary"> ({S.ops.weak})</Text>}
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={<MapPin className="size-4" />}
+                label={S.ops.suspect(i + 1, s.meter, s.weak)}
+                tooltip={S.ops.locateHome(s.meter)}
+                onClick={() => locate(nid, [s.meter])}
+              />
             </li>
           ))}
         </ol>
