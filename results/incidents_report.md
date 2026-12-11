@@ -1,5 +1,7 @@
 # B1: incident grouping, results on the test months (Aug to Dec, 153 days)
 
+> **Rerun on 11 December 2026 with the current detector.** Test months: 667 alerts became **410 incidents** (largest 24). Reviews by a person per day **1.97 → 0.93 (−53 %)**. Sent to a person: 301 of 667 alerts (45.1 %) → 143 of 410 incidents (34.9 %). Whole year: 834 of 1,443 alerts (57.8 %) → 355 of 802 incidents (44.3 %), reviews per day 2.28 → 0.97 (−57 %). Real problems reaching a person: 58 before and after, **0 lost** (123 over the year, 0 lost). The other figures below are from the 24 November run.
+
 Numbers: `results/incidents_report.csv`. Alert → incident: `results/incidents.csv`.
 Rebuild: `python scripts/incidents_report.py`. The grouping rule is in `escalation/incidents.py`.
 

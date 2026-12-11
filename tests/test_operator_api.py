@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "app"), str(ROOT / "escalation")]
 import operator_api as ops  # noqa: E402
 
-INCIDENT = "AL00221"   # the incident the dashboard's own decision test uses
+INCIDENT = "AL00223"   # the incident the dashboard's own decision test uses
 
 
 def test_tier_reason_words_router_rules():
@@ -146,8 +146,8 @@ def test_queue_waits_for_its_neighborhood():
 
 def test_incident_passes_the_focused_alert():
     desks = FakeDesks()
-    assert call(desks, "GET", f"/ops/n1/incidents/{INCIDENT}?alert=AL00222")[0] == 200
-    assert desks.desks["n1"].calls == [("incident", INCIDENT, "AL00222")]
+    assert call(desks, "GET", f"/ops/n1/incidents/{INCIDENT}?alert=AL00224")[0] == 200
+    assert desks.desks["n1"].calls == [("incident", INCIDENT, "AL00224")]
     assert call(desks, "GET", "/ops/n1/incidents/AL99999")[0] == 404
 
 

@@ -68,21 +68,21 @@ def test_buttons_write_to_the_hash_chained_log(tmp_path, monkeypatch):
     from router import Router
     monkeypatch.setenv("VOLTTRUST_STATE", str(tmp_path))
     at = AppTest.from_file(str(ROOT / "app" / "dashboard.py"), default_timeout=180)
-    at.query_params["alert"] = "AL00221"
+    at.query_params["alert"] = "AL00223"
     at.run()
     assert not at.exception
     labels = [b.label for b in at.button]
     at.button[labels.index("Override")].click().run()          # no reason: refused
     assert at.warning and not at.success
-    at.text_input(key="reason_AL00221").input("meter replaced yesterday").run()
+    at.text_input(key="reason_AL00223").input("meter replaced yesterday").run()
     at.button[labels.index("Override")].click().run()
     assert at.success
     r = Router(ROOT / "escalation" / "policy.yaml", tmp_path / "decision_log.sqlite")
-    h = r.history("AL00221")
+    h = r.history("AL00223")
     assert [x["actor"] for x in h] == ["ai", "operator:op-demo"]
     assert h[1]["rule"] == "override" and h[1]["payload"]["reason"] == "meter replaced yesterday"
     assert h[1]["payload"]["snapshot_ref"]["sha256"] == h[0]["payload"]["snapshot_ref"]["sha256"]
-    assert (tmp_path / "snapshots" / "AL00221.csv.gz").exists()
+    assert (tmp_path / "snapshots" / "AL00223.csv.gz").exists()
     assert r.verify_log()
 
 

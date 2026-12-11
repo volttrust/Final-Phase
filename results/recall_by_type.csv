@@ -16,9 +16,9 @@ equipment_fault,pv_degradation,3,1.0,1.0,False,31.75,40.5,
 equipment_fault,pv_inverter_trip,4,1.0,1.0,False,0.125,10.75,
 equipment_fault,pv_soiling,3,1.0,1.0,False,219.25,230.5,
 equipment_fault,transformer_cooling,2,0.0,,False,,,
-falsified_reading,coordinated_fdi,4,1.0,1.0,True,0.5,8.375,
+falsified_reading,coordinated_fdi,4,1.0,1.0,True,0.75,8.375,
 falsified_reading,pv_inflated_report,4,1.0,1.0,False,10.75,15.25,
-falsified_reading,replay,4,1.0,1.0,True,0.5,6.5,0.667
+falsified_reading,replay,4,1.0,1.0,True,1.0,6.5,0.667
 falsified_reading,tamper_report,6,1.0,1.0,False,0.0,7.375,1.0
 falsified_reading,theft_bypass,6,0.833,0.8,False,38.25,39.5,1.0
 grid_event,frequency_excursion,2,1.0,1.0,False,0.0,8.375,

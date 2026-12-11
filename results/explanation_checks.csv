@@ -1,0 +1,9 @@
+measure,value,note,alerts,months
+fidelity_score_drops,1.0,top SHAP signal set to its training median,153,val+test
+fidelity_alert_clears,1.0,"same, reading falls back under the alert threshold",153,val+test
+fidelity_median_score_drop,0.121,relative drop of the anomaly score,153,val+test
+fidelity_random_score_drops,0.856,a random other signal set to its median,153,val+test
+fidelity_random_alert_clears,0.497,"same, reading falls back under the alert threshold",153,val+test
+fidelity_random_median_score_drop,0.023,relative drop of the anomaly score,153,val+test
+stability_noise_same_top,0.996,"noise 5% of each signal's spread, 20 draws",153,val+test
+consistency_same_top_within_type,0.974,"5 problem types, 153 matched alerts",153,val+test

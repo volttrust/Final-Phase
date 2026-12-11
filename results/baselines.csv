@@ -1,0 +1,9 @@
+detector,months,event_recall,verdict_accuracy,alerts,alert_precision,false_alerts_per_feeder_per_day
+voltrust,val,0.924,0.988,564,0.968,0.1
+voltrust,test,0.912,0.989,667,0.978,0.05
+iforest_physics,val,0.217,,79,1.0,0.0
+iforest_physics,test,0.186,,128,1.0,0.0
+iforest_raw,val,0.076,,28,0.25,0.11
+iforest_raw,test,0.029,,34,0.088,0.1
+ocsvm_raw,val,0.141,,38,0.579,0.09
+ocsvm_raw,test,0.118,,76,0.671,0.08

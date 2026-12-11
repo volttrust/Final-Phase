@@ -41,6 +41,24 @@ them first (each simulation takes about 16 s, each detector run about 40 s or mo
    PYTHONPATH=src python scripts/export_twin_fixtures.py
    ```
 
+   Without flags this drops the blind red-team runs and the vote from the attack menu. The committed
+   fixtures are exported with both, plus step 4:
+
+   ```bash
+   PYTHONPATH=src python scripts/export_twin_fixtures.py --blind --vote --upstream
+   ```
+
+   `--vote` reads `data_net/` and `results/network/year/`. Make them first (the detector runs take a few
+   minutes each):
+
+   ```bash
+   PYTHONPATH=src python -m volttrust.sim.simulate --out data_net/n1 --seed 42 --network-seed 1
+   PYTHONPATH=src python -m volttrust.sim.simulate --out data_net/n2 --seed 2026 --network-seed 1
+   PYTHONPATH=src python -m volttrust.sim.simulate --out data_net/n3 --seed 7 --network-seed 1
+   PYTHONPATH=src python -m volttrust.network.witness data_net/n1 data_net/n2 data_net/n3
+   PYTHONPATH=src python scripts/network_year_eval.py
+   ```
+
 4. The shared supply step (`upstream_event.json`). `--upstream` does step 3 and then, for each neighborhood,
    simulates the step into `data_upstream/`, `data_2026_upstream/` and `data_seed7_upstream/` and runs the
    detector into `results/upstream_n1|n2|n3/`, unless those folders already hold `alerts.csv` (then they

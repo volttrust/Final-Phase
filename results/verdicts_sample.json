@@ -1,6 +1,6 @@
 [
   {
-    "event_id": "AL00788",
+    "event_id": "AL00777",
     "t_start": "2025-08-01 12:30:00",
     "t_end": "2025-08-01 14:00:00",
     "assets": [
@@ -8,6 +8,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "drift",
+    "rule": "voltage_offset",
     "confidence": 0.836,
     "evidence": {
       "rules_fired": [
@@ -17,14 +18,14 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.369680418701311,
+        "voltage_slope_v_per_day": 0.3696804187013395,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.167
     }
   },
   {
-    "event_id": "AL00789",
+    "event_id": "AL00778",
     "t_start": "2025-08-01 13:30:00",
     "t_end": "2025-08-01 14:30:00",
     "assets": [
@@ -32,6 +33,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.867,
     "evidence": {
       "rules_fired": [
@@ -39,40 +41,16 @@
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.7363315616528041,
+        "max_abs_voltage_resid_v": 1.7363315616527473,
         "max_abs_identity_resid": 0.009666315802897332,
-        "voltage_slope_v_per_day": 0.8938506450955498,
-        "iforest_score": 0.6270848077696375
+        "voltage_slope_v_per_day": 0.8938506450955781,
+        "iforest_score": 0.6135024916302562
       },
       "neighbors_affected": 0.167
     }
   },
   {
-    "event_id": "AL00790",
-    "t_start": "2025-08-01 19:30:00",
-    "t_end": "2025-08-02 00:45:00",
-    "assets": [
-      "M042"
-    ],
-    "verdict": "equipment_fault",
-    "subtype": "high_resistance_joint",
-    "confidence": 0.614,
-    "evidence": {
-      "rules_fired": [
-        "group_voltage_drop",
-        "iforest"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 5.3479294621692475,
-        "max_abs_identity_resid": 0.013005810776629722,
-        "voltage_slope_v_per_day": -0.3898601112145721,
-        "iforest_score": 0.7883579368214392
-      },
-      "neighbors_affected": 0.375
-    }
-  },
-  {
-    "event_id": "AL00791",
+    "event_id": "AL00779",
     "t_start": "2025-08-01 19:45:00",
     "t_end": "2025-08-02 00:45:00",
     "assets": [
@@ -80,6 +58,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
     "confidence": 0.614,
     "evidence": {
       "rules_fired": [
@@ -87,16 +66,16 @@
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.958926867158965,
+        "max_abs_voltage_resid_v": 3.9589268671588513,
         "max_abs_identity_resid": 0.011964462039293735,
-        "voltage_slope_v_per_day": -0.44946145550411276,
-        "iforest_score": 0.7925403442875227
+        "voltage_slope_v_per_day": -0.4494614555041696,
+        "iforest_score": 0.7838519537894088
       },
       "neighbors_affected": 0.375
     }
   },
   {
-    "event_id": "AL00792",
+    "event_id": "AL00780",
     "t_start": "2025-08-01 19:45:00",
     "t_end": "2025-08-02 00:45:00",
     "assets": [
@@ -104,6 +83,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
     "confidence": 0.614,
     "evidence": {
       "rules_fired": [
@@ -114,13 +94,13 @@
         "max_abs_voltage_resid_v": 4.323799683007195,
         "max_abs_identity_resid": 0.019004359790867873,
         "voltage_slope_v_per_day": -0.505171774943924,
-        "iforest_score": 0.7781340726051961
+        "iforest_score": 0.7784471856170141
       },
       "neighbors_affected": 0.375
     }
   },
   {
-    "event_id": "AL00793",
+    "event_id": "AL00781",
     "t_start": "2025-08-01 19:45:00",
     "t_end": "2025-08-02 00:45:00",
     "assets": [
@@ -128,6 +108,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
     "confidence": 0.614,
     "evidence": {
       "rules_fired": [
@@ -135,40 +116,16 @@
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.022375101864583,
+        "max_abs_voltage_resid_v": 4.022375101864611,
         "max_abs_identity_resid": 0.013002937932532597,
-        "voltage_slope_v_per_day": -0.38390032606972324,
-        "iforest_score": 0.7960845351235735
+        "voltage_slope_v_per_day": -0.3839003260696663,
+        "iforest_score": 0.8020111517493742
       },
       "neighbors_affected": 0.375
     }
   },
   {
-    "event_id": "AL00794",
-    "t_start": "2025-08-01 20:00:00",
-    "t_end": "2025-08-02 01:00:00",
-    "assets": [
-      "M028"
-    ],
-    "verdict": "equipment_fault",
-    "subtype": "high_resistance_joint",
-    "confidence": 0.614,
-    "evidence": {
-      "rules_fired": [
-        "group_voltage_drop",
-        "voltage_offset"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 3.6019557709696244,
-        "max_abs_identity_resid": 0.017630279499072882,
-        "voltage_slope_v_per_day": -0.46483103375898593,
-        "iforest_score": 0.7640065681061359
-      },
-      "neighbors_affected": 0.375
-    }
-  },
-  {
-    "event_id": "AL00795",
+    "event_id": "AL00782",
     "t_start": "2025-08-01 20:00:00",
     "t_end": "2025-08-02 00:45:00",
     "assets": [
@@ -176,6 +133,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
     "confidence": 0.614,
     "evidence": {
       "rules_fired": [
@@ -185,14 +143,64 @@
       "scores": {
         "max_abs_voltage_resid_v": 4.04701283926147,
         "max_abs_identity_resid": 0.00838275774043531,
-        "voltage_slope_v_per_day": -0.431468338374708,
-        "iforest_score": 0.7870304331898075
+        "voltage_slope_v_per_day": -0.4314683383747647,
+        "iforest_score": 0.7812477627370914
       },
       "neighbors_affected": 0.375
     }
   },
   {
-    "event_id": "AL00796",
+    "event_id": "AL00783",
+    "t_start": "2025-08-01 20:00:00",
+    "t_end": "2025-08-02 01:00:00",
+    "assets": [
+      "M028"
+    ],
+    "verdict": "equipment_fault",
+    "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
+    "confidence": 0.614,
+    "evidence": {
+      "rules_fired": [
+        "group_voltage_drop",
+        "voltage_offset"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 3.601955770969596,
+        "max_abs_identity_resid": 0.017630279499072678,
+        "voltage_slope_v_per_day": -0.46483103375898593,
+        "iforest_score": 0.7575896680808433
+      },
+      "neighbors_affected": 0.375
+    }
+  },
+  {
+    "event_id": "AL00784",
+    "t_start": "2025-08-01 20:00:00",
+    "t_end": "2025-08-02 00:45:00",
+    "assets": [
+      "M042"
+    ],
+    "verdict": "equipment_fault",
+    "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
+    "confidence": 0.614,
+    "evidence": {
+      "rules_fired": [
+        "group_voltage_drop",
+        "iforest"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 3.4096723362598595,
+        "max_abs_identity_resid": 0.013005810776629722,
+        "voltage_slope_v_per_day": -0.38986011121454356,
+        "iforest_score": 0.7837645403418261
+      },
+      "neighbors_affected": 0.375
+    }
+  },
+  {
+    "event_id": "AL00785",
     "t_start": "2025-08-01 20:15:00",
     "t_end": "2025-08-02 00:15:00",
     "assets": [
@@ -200,6 +208,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
     "confidence": 0.868,
     "evidence": {
       "rules_fired": [
@@ -209,13 +218,13 @@
         "max_abs_voltage_resid_v": 2.3343060874633466,
         "max_abs_identity_resid": 0.013364604856372215,
         "voltage_slope_v_per_day": -0.3622052844803015,
-        "iforest_score": 0.7306234275741037
+        "iforest_score": 0.7272288554135884
       },
       "neighbors_affected": 0.375
     }
   },
   {
-    "event_id": "AL00797",
+    "event_id": "AL00786",
     "t_start": "2025-08-02 10:30:00",
     "t_end": "2025-08-02 11:00:00",
     "assets": [
@@ -223,22 +232,23 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "register_jump",
     "confidence": 0.955,
     "evidence": {
       "rules_fired": [
         "register_jump"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 0.853890034022271,
+        "max_abs_voltage_resid_v": 0.8538900340222142,
         "max_abs_identity_resid": 0.002680793504122836,
-        "voltage_slope_v_per_day": 0.04261942197058989,
-        "iforest_score": 0.5977467261528314
+        "voltage_slope_v_per_day": 0.04261942197057665,
+        "iforest_score": 0.6184318148185095
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00798",
+    "event_id": "AL00787",
     "t_start": "2025-08-02 12:00:00",
     "t_end": "2025-08-06 08:15:00",
     "assets": [
@@ -246,6 +256,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "leakage",
+    "rule": "night_leakage",
     "confidence": 0.773,
     "evidence": {
       "rules_fired": [
@@ -253,40 +264,17 @@
         "pv_underperform"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.6441641151298256,
+        "max_abs_voltage_resid_v": 1.6441641151297972,
         "max_abs_identity_resid": 0.018226660759959046,
-        "voltage_slope_v_per_day": 0.22114697926900306,
-        "iforest_score": 0.6658912432542414,
+        "voltage_slope_v_per_day": 0.22114697926901017,
+        "iforest_score": 0.6600702459748465,
         "pv_ratio_to_peers": 0.4125766398472911
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00799",
-    "t_start": "2025-08-02 12:15:00",
-    "t_end": "2025-08-02 14:15:00",
-    "assets": [
-      "M031"
-    ],
-    "verdict": "data_quality",
-    "subtype": "falsified",
-    "confidence": 0.727,
-    "evidence": {
-      "rules_fired": [
-        "group_voltage_rise"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 1.9350019129381621,
-        "max_abs_identity_resid": 0.012045704401612255,
-        "voltage_slope_v_per_day": 1.0354858222090553,
-        "iforest_score": 0.6162859065477506
-      },
-      "neighbors_affected": 0.417
-    }
-  },
-  {
-    "event_id": "AL00800",
+    "event_id": "AL00788",
     "t_start": "2025-08-02 12:15:00",
     "t_end": "2025-08-02 15:15:00",
     "assets": [
@@ -294,6 +282,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.727,
     "evidence": {
       "rules_fired": [
@@ -303,13 +292,37 @@
         "max_abs_voltage_resid_v": 1.8577125876940954,
         "max_abs_identity_resid": 0.009963741190986595,
         "voltage_slope_v_per_day": 0.7883009128781802,
-        "iforest_score": 0.6475222952390828
+        "iforest_score": 0.6220771744960389
       },
       "neighbors_affected": 0.417
     }
   },
   {
-    "event_id": "AL00801",
+    "event_id": "AL00789",
+    "t_start": "2025-08-02 12:15:00",
+    "t_end": "2025-08-02 14:15:00",
+    "assets": [
+      "M031"
+    ],
+    "verdict": "data_quality",
+    "subtype": "falsified",
+    "rule": "group_voltage_rise",
+    "confidence": 0.727,
+    "evidence": {
+      "rules_fired": [
+        "group_voltage_rise"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 1.9350019129381906,
+        "max_abs_identity_resid": 0.012045704401612255,
+        "voltage_slope_v_per_day": 1.035485822209041,
+        "iforest_score": 0.5908740377885572
+      },
+      "neighbors_affected": 0.417
+    }
+  },
+  {
+    "event_id": "AL00790",
     "t_start": "2025-08-02 12:15:00",
     "t_end": "2025-08-02 14:45:00",
     "assets": [
@@ -317,6 +330,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.727,
     "evidence": {
       "rules_fired": [
@@ -325,14 +339,14 @@
       "scores": {
         "max_abs_voltage_resid_v": 1.8897322392533908,
         "max_abs_identity_resid": 0.009705139742956082,
-        "voltage_slope_v_per_day": 0.6788942064801472,
-        "iforest_score": 0.6592841558898543
+        "voltage_slope_v_per_day": 0.6788942064800902,
+        "iforest_score": 0.6608479957588745
       },
       "neighbors_affected": 0.417
     }
   },
   {
-    "event_id": "AL00802",
+    "event_id": "AL00791",
     "t_start": "2025-08-02 12:30:00",
     "t_end": "2025-08-02 14:00:00",
     "assets": [
@@ -340,6 +354,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.727,
     "evidence": {
       "rules_fired": [
@@ -348,14 +363,14 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.3051135906264937,
+        "voltage_slope_v_per_day": 0.3051135906265221,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.417
     }
   },
   {
-    "event_id": "AL00803",
+    "event_id": "AL00792",
     "t_start": "2025-08-02 12:45:00",
     "t_end": "2025-08-02 15:15:00",
     "assets": [
@@ -363,22 +378,23 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.727,
     "evidence": {
       "rules_fired": [
         "group_voltage_rise"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.8728488920777693,
+        "max_abs_voltage_resid_v": 1.8728488920777409,
         "max_abs_identity_resid": 0.011299088742906091,
-        "voltage_slope_v_per_day": 0.7386976235933229,
-        "iforest_score": 0.61775226306067
+        "voltage_slope_v_per_day": 0.7386976235933512,
+        "iforest_score": 0.5879935956002358
       },
       "neighbors_affected": 0.417
     }
   },
   {
-    "event_id": "AL00804",
+    "event_id": "AL00793",
     "t_start": "2025-08-02 13:00:00",
     "t_end": "2025-08-02 15:15:00",
     "assets": [
@@ -386,6 +402,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.727,
     "evidence": {
       "rules_fired": [
@@ -394,14 +411,14 @@
       "scores": {
         "max_abs_voltage_resid_v": 1.7631339159537163,
         "max_abs_identity_resid": 0.013365934006197077,
-        "voltage_slope_v_per_day": 0.6955663424721834,
-        "iforest_score": 0.6266849896427362
+        "voltage_slope_v_per_day": 0.6955663424722117,
+        "iforest_score": 0.6172554410867402
       },
       "neighbors_affected": 0.417
     }
   },
   {
-    "event_id": "AL00805",
+    "event_id": "AL00794",
     "t_start": "2025-08-02 13:15:00",
     "t_end": "2025-08-02 14:15:00",
     "assets": [
@@ -409,23 +426,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.727,
     "evidence": {
       "rules_fired": [
         "group_voltage_rise"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.5574995886752276,
+        "max_abs_voltage_resid_v": 1.5574995886751992,
         "max_abs_identity_resid": 0.004544660761346235,
-        "voltage_slope_v_per_day": 0.5853589928421341,
-        "iforest_score": 0.569461632012672,
+        "voltage_slope_v_per_day": 0.585358992842191,
+        "iforest_score": 0.5459557730069627,
         "pv_ratio_to_peers": 0.998392853397845
       },
       "neighbors_affected": 0.417
     }
   },
   {
-    "event_id": "AL00806",
+    "event_id": "AL00795",
     "t_start": "2025-08-02 13:15:00",
     "t_end": "2025-08-02 14:15:00",
     "assets": [
@@ -433,23 +451,73 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.727,
     "evidence": {
       "rules_fired": [
         "group_voltage_rise"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.9484265637682938,
+        "max_abs_voltage_resid_v": 1.9484265637684075,
         "max_abs_identity_resid": 0.00857062543211253,
-        "voltage_slope_v_per_day": 0.6104145193280192,
-        "iforest_score": 0.5861886798642894,
+        "voltage_slope_v_per_day": 0.6104145193279623,
+        "iforest_score": 0.5568071891191868,
         "pv_ratio_to_peers": 0.9539972678110034
       },
       "neighbors_affected": 0.417
     }
   },
   {
-    "event_id": "AL00807",
+    "event_id": "AL00796",
+    "t_start": "2025-08-02 18:45:00",
+    "t_end": "2025-08-03 02:15:00",
+    "assets": [
+      "M036"
+    ],
+    "verdict": "equipment_fault",
+    "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
+    "confidence": 0.614,
+    "evidence": {
+      "rules_fired": [
+        "group_voltage_drop",
+        "voltage_offset"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 5.23039737933027,
+        "max_abs_identity_resid": 0.014228624574053819,
+        "voltage_slope_v_per_day": -0.9089584197612357,
+        "iforest_score": 0.7593443110566268
+      },
+      "neighbors_affected": 0.375
+    }
+  },
+  {
+    "event_id": "AL00797",
+    "t_start": "2025-08-02 18:45:00",
+    "t_end": "2025-08-03 01:30:00",
+    "assets": [
+      "M045"
+    ],
+    "verdict": "equipment_fault",
+    "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
+    "confidence": 0.868,
+    "evidence": {
+      "rules_fired": [
+        "group_voltage_drop"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 5.166403029992381,
+        "max_abs_identity_resid": 0.020426600630598504,
+        "voltage_slope_v_per_day": -0.8474949962273861,
+        "iforest_score": 0.7547837751575627
+      },
+      "neighbors_affected": 0.375
+    }
+  },
+  {
+    "event_id": "AL00798",
     "t_start": "2025-08-02 18:45:00",
     "t_end": "2025-08-09 00:00:00",
     "assets": [
@@ -457,6 +525,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "energy_gap",
+    "rule": "balance_gap_phase_slow",
     "confidence": 0.871,
     "evidence": {
       "rules_fired": [
@@ -490,7 +559,7 @@
     }
   },
   {
-    "event_id": "AL00808",
+    "event_id": "AL00799",
     "t_start": "2025-08-02 18:45:00",
     "t_end": "2025-08-03 01:45:00",
     "assets": [
@@ -498,6 +567,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
     "confidence": 0.868,
     "evidence": {
       "rules_fired": [
@@ -506,61 +576,86 @@
       "scores": {
         "max_abs_voltage_resid_v": 4.935070579392004,
         "max_abs_identity_resid": 0.024254213481469618,
-        "voltage_slope_v_per_day": -0.8792057228612302,
-        "iforest_score": 0.7724925134952679
+        "voltage_slope_v_per_day": -0.8792057228612871,
+        "iforest_score": 0.7725306596063664
       },
       "neighbors_affected": 0.375
     }
   },
   {
-    "event_id": "AL00809",
-    "t_start": "2025-08-02 18:45:00",
-    "t_end": "2025-08-03 01:30:00",
+    "event_id": "AL00800",
+    "t_start": "2025-08-02 19:00:00",
+    "t_end": "2025-08-03 01:45:00",
     "assets": [
-      "M045"
+      "M030"
     ],
     "verdict": "equipment_fault",
     "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
     "confidence": 0.868,
     "evidence": {
       "rules_fired": [
         "group_voltage_drop"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 5.166403029992381,
-        "max_abs_identity_resid": 0.020426600630598504,
-        "voltage_slope_v_per_day": -0.847494996227443,
-        "iforest_score": 0.7656481710148463
+        "max_abs_voltage_resid_v": 4.91648038843897,
+        "max_abs_identity_resid": 0.018068230774574208,
+        "voltage_slope_v_per_day": -0.839109842389208,
+        "iforest_score": 0.7598394462635367
       },
       "neighbors_affected": 0.375
     }
   },
   {
-    "event_id": "AL00810",
-    "t_start": "2025-08-02 18:45:00",
-    "t_end": "2025-08-03 02:15:00",
+    "event_id": "AL00801",
+    "t_start": "2025-08-02 19:00:00",
+    "t_end": "2025-08-03 02:00:00",
     "assets": [
-      "M036"
+      "M031"
     ],
     "verdict": "equipment_fault",
     "subtype": "high_resistance_joint",
-    "confidence": 0.614,
+    "rule": "group_voltage_drop",
+    "confidence": 0.868,
     "evidence": {
       "rules_fired": [
-        "group_voltage_drop",
-        "voltage_offset"
+        "group_voltage_drop"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 5.230397379330412,
-        "max_abs_identity_resid": 0.014228624574053819,
-        "voltage_slope_v_per_day": -0.9089584197613494,
-        "iforest_score": 0.7634001121364419
+        "max_abs_voltage_resid_v": 4.8854691675812205,
+        "max_abs_identity_resid": 0.007993286827987578,
+        "voltage_slope_v_per_day": -1.069855014149685,
+        "iforest_score": 0.7541645910348695
       },
       "neighbors_affected": 0.375
     }
   },
   {
-    "event_id": "AL00811",
+    "event_id": "AL00802",
+    "t_start": "2025-08-02 19:00:00",
+    "t_end": "2025-08-03 01:45:00",
+    "assets": [
+      "M042"
+    ],
+    "verdict": "equipment_fault",
+    "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
+    "confidence": 0.868,
+    "evidence": {
+      "rules_fired": [
+        "group_voltage_drop"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 4.63576880093197,
+        "max_abs_identity_resid": 0.017075156122106024,
+        "voltage_slope_v_per_day": -0.8222689403224319,
+        "iforest_score": 0.7617948188761291
+      },
+      "neighbors_affected": 0.375
+    }
+  },
+  {
+    "event_id": "AL00803",
     "t_start": "2025-08-02 19:00:00",
     "t_end": "2025-08-03 01:15:00",
     "assets": [
@@ -568,6 +663,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "high_resistance_joint",
+    "rule": "group_voltage_drop",
     "confidence": 0.868,
     "evidence": {
       "rules_fired": [
@@ -577,82 +673,13 @@
         "max_abs_voltage_resid_v": 5.082889974127454,
         "max_abs_identity_resid": 0.012265916942370659,
         "voltage_slope_v_per_day": -0.8506718822408103,
-        "iforest_score": 0.7757679932057105
+        "iforest_score": 0.7711491534158653
       },
       "neighbors_affected": 0.375
     }
   },
   {
-    "event_id": "AL00812",
-    "t_start": "2025-08-02 19:00:00",
-    "t_end": "2025-08-03 02:00:00",
-    "assets": [
-      "M031"
-    ],
-    "verdict": "equipment_fault",
-    "subtype": "high_resistance_joint",
-    "confidence": 0.868,
-    "evidence": {
-      "rules_fired": [
-        "group_voltage_drop"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 4.885469167581306,
-        "max_abs_identity_resid": 0.007993286827987578,
-        "voltage_slope_v_per_day": -1.0698550141497416,
-        "iforest_score": 0.7566359848646753
-      },
-      "neighbors_affected": 0.375
-    }
-  },
-  {
-    "event_id": "AL00813",
-    "t_start": "2025-08-02 19:00:00",
-    "t_end": "2025-08-03 01:45:00",
-    "assets": [
-      "M030"
-    ],
-    "verdict": "equipment_fault",
-    "subtype": "high_resistance_joint",
-    "confidence": 0.868,
-    "evidence": {
-      "rules_fired": [
-        "group_voltage_drop"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 4.916480388438941,
-        "max_abs_identity_resid": 0.018068230774574208,
-        "voltage_slope_v_per_day": -0.8391098423891512,
-        "iforest_score": 0.7705017759850901
-      },
-      "neighbors_affected": 0.375
-    }
-  },
-  {
-    "event_id": "AL00814",
-    "t_start": "2025-08-02 19:00:00",
-    "t_end": "2025-08-03 01:45:00",
-    "assets": [
-      "M042"
-    ],
-    "verdict": "equipment_fault",
-    "subtype": "high_resistance_joint",
-    "confidence": 0.868,
-    "evidence": {
-      "rules_fired": [
-        "group_voltage_drop"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 4.635768800931942,
-        "max_abs_identity_resid": 0.017075156122106024,
-        "voltage_slope_v_per_day": -0.822268940322489,
-        "iforest_score": 0.7670173217428558
-      },
-      "neighbors_affected": 0.375
-    }
-  },
-  {
-    "event_id": "AL00815",
+    "event_id": "AL00804",
     "t_start": "2025-08-03 12:45:00",
     "t_end": "2025-08-03 13:15:00",
     "assets": [
@@ -660,6 +687,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.867,
     "evidence": {
       "rules_fired": [
@@ -670,13 +698,13 @@
         "max_abs_voltage_resid_v": 1.5295245481558766,
         "max_abs_identity_resid": 0.007604388580238709,
         "voltage_slope_v_per_day": 0.842071646061134,
-        "iforest_score": 0.6812820812800934
+        "iforest_score": 0.6775810397437009
       },
       "neighbors_affected": 0.25
     }
   },
   {
-    "event_id": "AL00816",
+    "event_id": "AL00805",
     "t_start": "2025-08-03 13:00:00",
     "t_end": "2025-08-03 13:45:00",
     "assets": [
@@ -684,6 +712,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.867,
     "evidence": {
       "rules_fired": [
@@ -693,37 +722,14 @@
       "scores": {
         "max_abs_voltage_resid_v": 1.6801994683631847,
         "max_abs_identity_resid": 0.01386188223464203,
-        "voltage_slope_v_per_day": 0.4900137719374449,
-        "iforest_score": 0.692222519532646
+        "voltage_slope_v_per_day": 0.4900137719373311,
+        "iforest_score": 0.6788899369906418
       },
       "neighbors_affected": 0.25
     }
   },
   {
-    "event_id": "AL00817",
-    "t_start": "2025-08-03 13:00:00",
-    "t_end": "2025-08-03 14:45:00",
-    "assets": [
-      "M042"
-    ],
-    "verdict": "data_quality",
-    "subtype": "falsified",
-    "confidence": 0.727,
-    "evidence": {
-      "rules_fired": [
-        "group_voltage_rise"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 1.9128626696497975,
-        "max_abs_identity_resid": 0.004193334785157046,
-        "voltage_slope_v_per_day": 0.6462059357420172,
-        "iforest_score": 0.6852203416133481
-      },
-      "neighbors_affected": 0.25
-    }
-  },
-  {
-    "event_id": "AL00818",
+    "event_id": "AL00806",
     "t_start": "2025-08-03 13:00:00",
     "t_end": "2025-08-03 14:45:00",
     "assets": [
@@ -731,23 +737,48 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.727,
     "evidence": {
       "rules_fired": [
         "group_voltage_rise"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.0493757937395856,
+        "max_abs_voltage_resid_v": 2.0493757937397277,
         "max_abs_identity_resid": 0.010877480740843966,
-        "voltage_slope_v_per_day": 0.6284855890152498,
-        "iforest_score": 0.6878448882249204,
+        "voltage_slope_v_per_day": 0.6284855890153067,
+        "iforest_score": 0.6823577321285065,
         "pv_ratio_to_peers": 0.986623789025251
       },
       "neighbors_affected": 0.25
     }
   },
   {
-    "event_id": "AL00819",
+    "event_id": "AL00807",
+    "t_start": "2025-08-03 13:00:00",
+    "t_end": "2025-08-03 14:45:00",
+    "assets": [
+      "M042"
+    ],
+    "verdict": "data_quality",
+    "subtype": "falsified",
+    "rule": "group_voltage_rise",
+    "confidence": 0.727,
+    "evidence": {
+      "rules_fired": [
+        "group_voltage_rise"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 1.912862669649769,
+        "max_abs_identity_resid": 0.004193334785157046,
+        "voltage_slope_v_per_day": 0.646205935742131,
+        "iforest_score": 0.6738060580516236
+      },
+      "neighbors_affected": 0.25
+    }
+  },
+  {
+    "event_id": "AL00808",
     "t_start": "2025-08-03 13:45:00",
     "t_end": "2025-08-03 14:15:00",
     "assets": [
@@ -755,22 +786,23 @@
     ],
     "verdict": "data_quality",
     "subtype": "falsified",
+    "rule": "group_voltage_rise",
     "confidence": 0.727,
     "evidence": {
       "rules_fired": [
         "group_voltage_rise"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.2976774221002643,
+        "max_abs_voltage_resid_v": 1.297677422100321,
         "max_abs_identity_resid": 0.013477640892619895,
-        "voltage_slope_v_per_day": -0.13199738233483246,
-        "iforest_score": 0.6500975349214339
+        "voltage_slope_v_per_day": -0.13199738233488956,
+        "iforest_score": 0.6433256852293651
       },
       "neighbors_affected": 0.208
     }
   },
   {
-    "event_id": "AL00820",
+    "event_id": "AL00809",
     "t_start": "2025-08-04 13:30:00",
     "t_end": "2025-08-04 17:45:00",
     "assets": [
@@ -778,23 +810,24 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_inverter_trip",
+    "rule": "pv_inverter_trip",
     "confidence": 0.875,
     "evidence": {
       "rules_fired": [
         "pv_inverter_trip"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 0.9113054489978651,
+        "max_abs_voltage_resid_v": 0.9113054489978367,
         "max_abs_identity_resid": 0.011399962080172056,
-        "voltage_slope_v_per_day": -0.0590984599946168,
-        "iforest_score": 0.4962571344235173,
+        "voltage_slope_v_per_day": -0.059098459994608374,
+        "iforest_score": 0.48347757922585605,
         "pv_ratio_to_peers": -0.14132759139777312
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00821",
+    "event_id": "AL00810",
     "t_start": "2025-08-04 14:30:00",
     "t_end": "2025-08-05 23:00:00",
     "assets": [
@@ -802,6 +835,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "energy_gap",
+    "rule": "balance_gap_phase_slow",
     "confidence": 0.871,
     "evidence": {
       "rules_fired": [
@@ -835,7 +869,7 @@
     }
   },
   {
-    "event_id": "AL00822",
+    "event_id": "AL00811",
     "t_start": "2025-08-04 15:00:00",
     "t_end": "2025-08-04 21:45:00",
     "assets": [
@@ -843,6 +877,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "stuck",
+    "rule": "stuck",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
@@ -851,17 +886,17 @@
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.1486086616054934,
+        "max_abs_voltage_resid_v": 3.1486086616054365,
         "max_abs_identity_resid": 0.015175126453644683,
-        "voltage_slope_v_per_day": 0.42815365649071213,
-        "iforest_score": 0.7156713449324053,
+        "voltage_slope_v_per_day": 0.42815365649069786,
+        "iforest_score": 0.7177152332034092,
         "pv_ratio_to_peers": 1.828574115530776
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00823",
+    "event_id": "AL00812",
     "t_start": "2025-08-05 05:45:00",
     "t_end": "2025-08-05 19:15:00",
     "assets": [
@@ -869,6 +904,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "dropout",
+    "rule": "dropout",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
@@ -877,14 +913,14 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.08563688657382498,
+        "voltage_slope_v_per_day": 0.08563688657381609,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00824",
+    "event_id": "AL00813",
     "t_start": "2025-08-05 06:45:00",
     "t_end": "2025-08-05 12:00:00",
     "assets": [
@@ -892,23 +928,24 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_inverter_trip",
+    "rule": "pv_inverter_trip",
     "confidence": 0.875,
     "evidence": {
       "rules_fired": [
         "pv_inverter_trip"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 0.7205566785736437,
+        "max_abs_voltage_resid_v": 0.7205566785736153,
         "max_abs_identity_resid": 0.015532543996102866,
-        "voltage_slope_v_per_day": -0.008534583225917063,
-        "iforest_score": 0.5230026630158645,
+        "voltage_slope_v_per_day": -0.008534583225902852,
+        "iforest_score": 0.5075963284797529,
         "pv_ratio_to_peers": -0.11757268887644927
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00825",
+    "event_id": "AL00814",
     "t_start": "2025-08-07 13:45:00",
     "t_end": "2025-08-10 02:00:00",
     "assets": [
@@ -916,22 +953,23 @@
     ],
     "verdict": "data_quality",
     "subtype": "bias",
+    "rule": "voltage_offset",
     "confidence": 0.921,
     "evidence": {
       "rules_fired": [
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 6.027983397093465,
+        "max_abs_voltage_resid_v": 6.027983397093294,
         "max_abs_identity_resid": 0.022031526282645562,
-        "voltage_slope_v_per_day": 0.044897822719848116,
-        "iforest_score": 0.6824758513768918
+        "voltage_slope_v_per_day": 0.04489782272030299,
+        "iforest_score": 0.6763643849195263
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00826",
+    "event_id": "AL00815",
     "t_start": "2025-08-08 00:00:00",
     "t_end": "2025-08-10 00:00:00",
     "assets": [
@@ -939,77 +977,24 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_soiling",
+    "rule": "pv_underperform",
     "confidence": 0.554,
     "evidence": {
       "rules_fired": [
         "pv_underperform"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.2616369195637276,
+        "max_abs_voltage_resid_v": 1.261636919563756,
         "max_abs_identity_resid": 0.013288929594541013,
-        "voltage_slope_v_per_day": 0.05453001941773404,
-        "iforest_score": 0.6132673370078363,
+        "voltage_slope_v_per_day": 0.05453001941771983,
+        "iforest_score": 0.6083937524860327,
         "pv_ratio_to_peers": 0.7992589899504461
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00827",
-    "t_start": "2025-08-10 10:30:00",
-    "t_end": "2025-08-10 11:30:00",
-    "assets": [
-      "F2-C"
-    ],
-    "verdict": "grid_event",
-    "subtype": "mv_voltage_step",
-    "confidence": 0.82,
-    "evidence": {
-      "rules_fired": [
-        "head_mv_step"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00828",
-    "t_start": "2025-08-10 10:30:00",
-    "t_end": "2025-08-10 11:30:00",
-    "assets": [
-      "F1-C"
-    ],
-    "verdict": "grid_event",
-    "subtype": "mv_voltage_step",
-    "confidence": 0.82,
-    "evidence": {
-      "rules_fired": [
-        "head_mv_step"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00829",
-    "t_start": "2025-08-10 10:30:00",
-    "t_end": "2025-08-10 11:30:00",
-    "assets": [
-      "F1-B"
-    ],
-    "verdict": "grid_event",
-    "subtype": "mv_voltage_step",
-    "confidence": 0.82,
-    "evidence": {
-      "rules_fired": [
-        "head_mv_step"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00830",
+    "event_id": "AL00816",
     "t_start": "2025-08-10 10:30:00",
     "t_end": "2025-08-10 11:30:00",
     "assets": [
@@ -1017,6 +1002,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
     "confidence": 0.82,
     "evidence": {
       "rules_fired": [
@@ -1027,25 +1013,7 @@
     }
   },
   {
-    "event_id": "AL00831",
-    "t_start": "2025-08-10 10:30:00",
-    "t_end": "2025-08-10 11:30:00",
-    "assets": [
-      "F1-A"
-    ],
-    "verdict": "grid_event",
-    "subtype": "mv_voltage_step",
-    "confidence": 0.82,
-    "evidence": {
-      "rules_fired": [
-        "head_mv_step"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00832",
+    "event_id": "AL00817",
     "t_start": "2025-08-10 10:30:00",
     "t_end": "2025-08-10 11:30:00",
     "assets": [
@@ -1053,6 +1021,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
     "confidence": 0.82,
     "evidence": {
       "rules_fired": [
@@ -1063,31 +1032,83 @@
     }
   },
   {
-    "event_id": "AL00833",
-    "t_start": "2025-08-10 12:00:00",
-    "t_end": "2025-08-11 09:00:00",
+    "event_id": "AL00818",
+    "t_start": "2025-08-10 10:30:00",
+    "t_end": "2025-08-10 11:30:00",
     "assets": [
-      "M026"
+      "F1-B"
     ],
-    "verdict": "equipment_fault",
-    "subtype": "pv_soiling",
-    "confidence": 0.554,
+    "verdict": "grid_event",
+    "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
+    "confidence": 0.82,
     "evidence": {
       "rules_fired": [
-        "pv_underperform"
+        "head_mv_step"
       ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.5304289466361354,
-        "max_abs_identity_resid": 0.013688077278613549,
-        "voltage_slope_v_per_day": -0.020292213204917805,
-        "iforest_score": 0.5172370832476363,
-        "pv_ratio_to_peers": 0.7601677150603349
-      },
-      "neighbors_affected": 0.125
+      "scores": {},
+      "neighbors_affected": 1.0
     }
   },
   {
-    "event_id": "AL00834",
+    "event_id": "AL00819",
+    "t_start": "2025-08-10 10:30:00",
+    "t_end": "2025-08-10 11:30:00",
+    "assets": [
+      "F2-C"
+    ],
+    "verdict": "grid_event",
+    "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
+    "confidence": 0.82,
+    "evidence": {
+      "rules_fired": [
+        "head_mv_step"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00820",
+    "t_start": "2025-08-10 10:30:00",
+    "t_end": "2025-08-10 11:30:00",
+    "assets": [
+      "F1-C"
+    ],
+    "verdict": "grid_event",
+    "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
+    "confidence": 0.82,
+    "evidence": {
+      "rules_fired": [
+        "head_mv_step"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00821",
+    "t_start": "2025-08-10 10:30:00",
+    "t_end": "2025-08-10 11:30:00",
+    "assets": [
+      "F1-A"
+    ],
+    "verdict": "grid_event",
+    "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
+    "confidence": 0.82,
+    "evidence": {
+      "rules_fired": [
+        "head_mv_step"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00822",
     "t_start": "2025-08-10 12:00:00",
     "t_end": "2025-08-15 00:00:00",
     "assets": [
@@ -1095,6 +1116,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_soiling",
+    "rule": "pv_underperform",
     "confidence": 0.806,
     "evidence": {
       "rules_fired": [
@@ -1105,15 +1127,40 @@
       "scores": {
         "max_abs_voltage_resid_v": 1.6492789063516966,
         "max_abs_identity_resid": 0.01566370879429775,
-        "voltage_slope_v_per_day": 0.073336593002565,
-        "iforest_score": 0.6337650707410907,
+        "voltage_slope_v_per_day": 0.07333659300253656,
+        "iforest_score": 0.6296486312787788,
         "pv_ratio_to_peers": 0.7855205843849256
       },
       "neighbors_affected": 0.833
     }
   },
   {
-    "event_id": "AL00835",
+    "event_id": "AL00823",
+    "t_start": "2025-08-10 12:00:00",
+    "t_end": "2025-08-11 09:00:00",
+    "assets": [
+      "M026"
+    ],
+    "verdict": "equipment_fault",
+    "subtype": "pv_soiling",
+    "rule": "pv_underperform",
+    "confidence": 0.554,
+    "evidence": {
+      "rules_fired": [
+        "pv_underperform"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.5304289466361638,
+        "max_abs_identity_resid": 0.013688077278613549,
+        "voltage_slope_v_per_day": -0.020292213204879547,
+        "iforest_score": 0.5397571308287011,
+        "pv_ratio_to_peers": 0.7601677150603349
+      },
+      "neighbors_affected": 0.125
+    }
+  },
+  {
+    "event_id": "AL00824",
     "t_start": "2025-08-10 13:45:00",
     "t_end": "2025-08-17 14:00:00",
     "assets": [
@@ -1121,6 +1168,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "bias",
+    "rule": "voltage_offset",
     "confidence": 0.836,
     "evidence": {
       "rules_fired": [
@@ -1129,16 +1177,16 @@
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 6.071675532748003,
+        "max_abs_voltage_resid_v": 6.071675532747918,
         "max_abs_identity_resid": 0.02645086636653844,
-        "voltage_slope_v_per_day": 0.01579352167670649,
-        "iforest_score": 0.7167851028558038
+        "voltage_slope_v_per_day": 0.015793521677616218,
+        "iforest_score": 0.7021970213865715
       },
       "neighbors_affected": 0.833
     }
   },
   {
-    "event_id": "AL00836",
+    "event_id": "AL00825",
     "t_start": "2025-08-11 09:45:00",
     "t_end": "2025-08-11 18:00:00",
     "assets": [
@@ -1146,6 +1194,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "pv_reading_stuck",
+    "rule": "pv_reading_stuck",
     "confidence": 0.917,
     "evidence": {
       "rules_fired": [
@@ -1156,67 +1205,13 @@
         "max_abs_voltage_resid_v": 0.7834189447277993,
         "max_abs_identity_resid": 0.007688329770410868,
         "voltage_slope_v_per_day": 0.08905634315659038,
-        "iforest_score": 0.50894423173459
+        "iforest_score": 0.5033344634254797
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00837",
-    "t_start": "2025-08-11 16:00:00",
-    "t_end": "2025-08-11 16:15:00",
-    "assets": [
-      "F2-C"
-    ],
-    "verdict": "grid_event",
-    "subtype": "sag",
-    "confidence": 0.964,
-    "evidence": {
-      "rules_fired": [
-        "head_sag"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00838",
-    "t_start": "2025-08-11 16:00:00",
-    "t_end": "2025-08-11 16:15:00",
-    "assets": [
-      "F2-A"
-    ],
-    "verdict": "grid_event",
-    "subtype": "sag",
-    "confidence": 0.964,
-    "evidence": {
-      "rules_fired": [
-        "head_sag"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00839",
-    "t_start": "2025-08-11 16:00:00",
-    "t_end": "2025-08-11 16:15:00",
-    "assets": [
-      "F1-B"
-    ],
-    "verdict": "grid_event",
-    "subtype": "sag",
-    "confidence": 0.964,
-    "evidence": {
-      "rules_fired": [
-        "head_sag"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00840",
+    "event_id": "AL00826",
     "t_start": "2025-08-11 16:00:00",
     "t_end": "2025-08-11 16:15:00",
     "assets": [
@@ -1224,6 +1219,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "sag",
+    "rule": "head_sag",
     "confidence": 0.964,
     "evidence": {
       "rules_fired": [
@@ -1234,14 +1230,15 @@
     }
   },
   {
-    "event_id": "AL00841",
+    "event_id": "AL00827",
     "t_start": "2025-08-11 16:00:00",
     "t_end": "2025-08-11 16:15:00",
     "assets": [
-      "F1-A"
+      "F2-A"
     ],
     "verdict": "grid_event",
     "subtype": "sag",
+    "rule": "head_sag",
     "confidence": 0.964,
     "evidence": {
       "rules_fired": [
@@ -1252,7 +1249,26 @@
     }
   },
   {
-    "event_id": "AL00842",
+    "event_id": "AL00828",
+    "t_start": "2025-08-11 16:00:00",
+    "t_end": "2025-08-11 16:15:00",
+    "assets": [
+      "F2-C"
+    ],
+    "verdict": "grid_event",
+    "subtype": "sag",
+    "rule": "head_sag",
+    "confidence": 0.964,
+    "evidence": {
+      "rules_fired": [
+        "head_sag"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00829",
     "t_start": "2025-08-11 16:00:00",
     "t_end": "2025-08-11 16:15:00",
     "assets": [
@@ -1260,6 +1276,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "sag",
+    "rule": "head_sag",
     "confidence": 0.964,
     "evidence": {
       "rules_fired": [
@@ -1270,7 +1287,45 @@
     }
   },
   {
-    "event_id": "AL00843",
+    "event_id": "AL00830",
+    "t_start": "2025-08-11 16:00:00",
+    "t_end": "2025-08-11 16:15:00",
+    "assets": [
+      "F1-A"
+    ],
+    "verdict": "grid_event",
+    "subtype": "sag",
+    "rule": "head_sag",
+    "confidence": 0.964,
+    "evidence": {
+      "rules_fired": [
+        "head_sag"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00831",
+    "t_start": "2025-08-11 16:00:00",
+    "t_end": "2025-08-11 16:15:00",
+    "assets": [
+      "F1-B"
+    ],
+    "verdict": "grid_event",
+    "subtype": "sag",
+    "rule": "head_sag",
+    "confidence": 0.964,
+    "evidence": {
+      "rules_fired": [
+        "head_sag"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00832",
     "t_start": "2025-08-12 01:15:00",
     "t_end": "2025-08-12 23:15:00",
     "assets": [
@@ -1278,6 +1333,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "dropout",
+    "rule": "dropout",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
@@ -1286,528 +1342,14 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.03735300195300533,
+        "voltage_slope_v_per_day": 0.037353001953019604,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.042
     }
   },
   {
-    "event_id": "AL00844",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "F1-B"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00845",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M002"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.0659096689415774,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00846",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M026"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.0,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.833
-    }
-  },
-  {
-    "event_id": "AL00847",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M039"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.019676133610292013,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.833
-    }
-  },
-  {
-    "event_id": "AL00848",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M042"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.023218047445692478,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.833
-    }
-  },
-  {
-    "event_id": "AL00849",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M043"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.001618833168677693,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.833
-    }
-  },
-  {
-    "event_id": "AL00850",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M011"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.07676096410034212,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00851",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M036"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.016791761245877012,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.833
-    }
-  },
-  {
-    "event_id": "AL00852",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "F1-A"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00853",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M006"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.0027544359934784956,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00854",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M037"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.006715818297187903,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.833
-    }
-  },
-  {
-    "event_id": "AL00855",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M024"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.07287958351247956,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00856",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M023"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.06876477641895348,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00857",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M047"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.17874584268176288,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.833
-    }
-  },
-  {
-    "event_id": "AL00858",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M014"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.01967964841433827,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00859",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M007"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.09983026727498959,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00860",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M022"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.0785834114103238,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00861",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M004"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.039088571348066016,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00862",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M021"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.025430913318802963,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00863",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "F2-B"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00864",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M034"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.11314187990255209,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.833
-    }
-  },
-  {
-    "event_id": "AL00865",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M017"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.2904168976261953,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00866",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M008"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.05336416554037259,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00867",
+    "event_id": "AL00833",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
@@ -1815,6 +1357,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -1823,21 +1366,22 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.09963047884367554,
+        "voltage_slope_v_per_day": -0.09963047884368975,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.833
     }
   },
   {
-    "event_id": "AL00868",
+    "event_id": "AL00834",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
-      "M018"
+      "M046"
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -1846,83 +1390,14 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.04219296488001746,
+        "voltage_slope_v_per_day": -0.09812003567099178,
         "iforest_score": 0.0
       },
-      "neighbors_affected": 0.875
+      "neighbors_affected": 0.833
     }
   },
   {
-    "event_id": "AL00869",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M013"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.029471033262462695,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00870",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M020"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.030825488156396942,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00871",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M001"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.005348891663053148,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00872",
+    "event_id": "AL00835",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
@@ -1930,6 +1405,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -1938,21 +1414,22 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.026965921861010413,
+        "voltage_slope_v_per_day": -0.026965921860996174,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.875
     }
   },
   {
-    "event_id": "AL00873",
+    "event_id": "AL00836",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
-      "M028"
+      "M037"
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -1961,21 +1438,22 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.011135510059618272,
+        "voltage_slope_v_per_day": 0.006715818297180796,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.833
     }
   },
   {
-    "event_id": "AL00874",
+    "event_id": "AL00837",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
-      "M029"
+      "M020"
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -1984,21 +1462,142 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.026663042339028824,
+        "voltage_slope_v_per_day": 0.030825488156375622,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00838",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M047"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.17874584268173443,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.833
     }
   },
   {
-    "event_id": "AL00875",
+    "event_id": "AL00839",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
-      "F2-A"
+      "M042"
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.023218047445699587,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.833
+    }
+  },
+  {
+    "event_id": "AL00840",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M021"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.025430913318795854,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00841",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M022"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.07858341141030957,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00842",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M036"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.016791761245884135,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.833
+    }
+  },
+  {
+    "event_id": "AL00843",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "F1-A"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -2009,14 +1608,15 @@
     }
   },
   {
-    "event_id": "AL00876",
+    "event_id": "AL00844",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
-      "M044"
+      "M023"
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -2025,60 +1625,14 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.09042322966342278,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.833
-    }
-  },
-  {
-    "event_id": "AL00877",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M003"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.06889203142626807,
+        "voltage_slope_v_per_day": 0.068764776418925,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.875
     }
   },
   {
-    "event_id": "AL00878",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M005"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.053434367731321694,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00879",
+    "event_id": "AL00845",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
@@ -2086,6 +1640,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -2101,14 +1656,15 @@
     }
   },
   {
-    "event_id": "AL00880",
+    "event_id": "AL00846",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
-      "M012"
+      "M043"
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -2117,32 +1673,182 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.014966177291808599,
+        "voltage_slope_v_per_day": -0.001618833168677693,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.833
+    }
+  },
+  {
+    "event_id": "AL00847",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M024"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.07287958351247956,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.875
     }
   },
   {
-    "event_id": "AL00881",
+    "event_id": "AL00848",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
-      "F1-C"
+      "M026"
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
         "head_outage"
       ],
-      "scores": {},
-      "neighbors_affected": 1.0
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.0,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.833
     }
   },
   {
-    "event_id": "AL00882",
+    "event_id": "AL00849",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M028"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.011135510059618827,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.833
+    }
+  },
+  {
+    "event_id": "AL00850",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M029"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.026663042339028824,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.833
+    }
+  },
+  {
+    "event_id": "AL00851",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M003"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.06889203142626096,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00852",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M044"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.09042322966340857,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.833
+    }
+  },
+  {
+    "event_id": "AL00853",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M030"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.021747695669745104,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.833
+    }
+  },
+  {
+    "event_id": "AL00854",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
@@ -2150,6 +1856,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -2165,94 +1872,7 @@
     }
   },
   {
-    "event_id": "AL00883",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M046"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.09812003567100601,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.833
-    }
-  },
-  {
-    "event_id": "AL00884",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M030"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.02174769566975221,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.833
-    }
-  },
-  {
-    "event_id": "AL00885",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "M009"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.0,
-        "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.011391936116497846,
-        "iforest_score": 0.0
-      },
-      "neighbors_affected": 0.875
-    }
-  },
-  {
-    "event_id": "AL00886",
-    "t_start": "2025-08-13 11:00:00",
-    "t_end": "2025-08-13 11:45:00",
-    "assets": [
-      "F2-C"
-    ],
-    "verdict": "grid_event",
-    "subtype": "outage",
-    "confidence": 0.901,
-    "evidence": {
-      "rules_fired": [
-        "head_outage"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00887",
+    "event_id": "AL00855",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
@@ -2260,6 +1880,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -2275,14 +1896,15 @@
     }
   },
   {
-    "event_id": "AL00888",
+    "event_id": "AL00856",
     "t_start": "2025-08-13 11:00:00",
     "t_end": "2025-08-13 11:45:00",
     "assets": [
-      "M040"
+      "M034"
     ],
     "verdict": "grid_event",
     "subtype": "outage",
+    "rule": "head_outage",
     "confidence": 0.901,
     "evidence": {
       "rules_fired": [
@@ -2291,14 +1913,493 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": 0.008887867540443146,
+        "voltage_slope_v_per_day": -0.11314187990255921,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.833
     }
   },
   {
-    "event_id": "AL00889",
+    "event_id": "AL00857",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M017"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.290416897626231,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00858",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M002"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.06590966894157385,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00859",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "F1-B"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00860",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M018"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.042192964880010335,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00861",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M011"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.07676096410034569,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00862",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M009"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.011391936116494292,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00863",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "F2-B"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00864",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M004"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.03908857134807845,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00865",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M014"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.019679648414345375,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00866",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M005"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.05343436773131279,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00867",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "F2-C"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00868",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "F2-A"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00869",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "F1-C"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00870",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M006"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.0027544359934829447,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00871",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M040"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.008887867540456468,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.833
+    }
+  },
+  {
+    "event_id": "AL00872",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M012"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.014966177291805046,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00873",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M039"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.01967613361029912,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.833
+    }
+  },
+  {
+    "event_id": "AL00874",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M007"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.09983026727497538,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00875",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M008"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.05336416554037614,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00876",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M001"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": 0.005348891663056701,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00877",
+    "t_start": "2025-08-13 11:00:00",
+    "t_end": "2025-08-13 11:45:00",
+    "assets": [
+      "M013"
+    ],
+    "verdict": "grid_event",
+    "subtype": "outage",
+    "rule": "head_outage",
+    "confidence": 0.901,
+    "evidence": {
+      "rules_fired": [
+        "head_outage"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 0.0,
+        "max_abs_identity_resid": 0.0,
+        "voltage_slope_v_per_day": -0.029471033262468024,
+        "iforest_score": 0.0
+      },
+      "neighbors_affected": 0.875
+    }
+  },
+  {
+    "event_id": "AL00878",
     "t_start": "2025-08-15 12:00:00",
     "t_end": "2025-08-17 00:00:00",
     "assets": [
@@ -2306,6 +2407,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_soiling",
+    "rule": "pv_underperform",
     "confidence": 0.554,
     "evidence": {
       "rules_fired": [
@@ -2314,15 +2416,15 @@
       "scores": {
         "max_abs_voltage_resid_v": 1.5336659665391608,
         "max_abs_identity_resid": 0.02277212838412393,
-        "voltage_slope_v_per_day": -0.14548160730177742,
-        "iforest_score": 0.604238293210008,
+        "voltage_slope_v_per_day": -0.14548160730179163,
+        "iforest_score": 0.5886429318096703,
         "pv_ratio_to_peers": 0.7684195464266205
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00890",
+    "event_id": "AL00879",
     "t_start": "2025-08-17 12:00:00",
     "t_end": "2025-08-21 00:00:00",
     "assets": [
@@ -2330,23 +2432,24 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_soiling",
+    "rule": "pv_underperform",
     "confidence": 0.554,
     "evidence": {
       "rules_fired": [
         "pv_underperform"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.6826612980200366,
+        "max_abs_voltage_resid_v": 1.6826612980200082,
         "max_abs_identity_resid": 0.019469318301242256,
-        "voltage_slope_v_per_day": 0.025722338029202988,
-        "iforest_score": 0.6299526440668255,
+        "voltage_slope_v_per_day": 0.025722338029188774,
+        "iforest_score": 0.6204415336970512,
         "pv_ratio_to_peers": 0.7899804781674296
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00891",
+    "event_id": "AL00880",
     "t_start": "2025-08-18 01:45:00",
     "t_end": "2025-08-22 14:00:00",
     "assets": [
@@ -2354,6 +2457,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "bias",
+    "rule": "voltage_offset",
     "confidence": 0.836,
     "evidence": {
       "rules_fired": [
@@ -2361,16 +2465,16 @@
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 6.014029171710263,
+        "max_abs_voltage_resid_v": 6.014029171710149,
         "max_abs_identity_resid": 0.02645086636653844,
-        "voltage_slope_v_per_day": 0.02592267367665199,
-        "iforest_score": 0.7210668290053539
+        "voltage_slope_v_per_day": 0.025922673676197133,
+        "iforest_score": 0.6979132036480348
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00892",
+    "event_id": "AL00881",
     "t_start": "2025-08-19 12:15:00",
     "t_end": "2025-08-21 08:15:00",
     "assets": [
@@ -2378,23 +2482,24 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_soiling",
+    "rule": "pv_underperform",
     "confidence": 0.554,
     "evidence": {
       "rules_fired": [
         "pv_underperform"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.1090935215067361,
+        "max_abs_voltage_resid_v": 1.1090935215066509,
         "max_abs_identity_resid": 0.012455575373091905,
-        "voltage_slope_v_per_day": -0.01241938585748422,
-        "iforest_score": 0.5750287643927467,
+        "voltage_slope_v_per_day": -0.012419385857477112,
+        "iforest_score": 0.5759142194030046,
         "pv_ratio_to_peers": 0.7008440694031014
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00893",
+    "event_id": "AL00882",
     "t_start": "2025-08-20 14:45:00",
     "t_end": "2025-08-21 08:15:00",
     "assets": [
@@ -2402,23 +2507,24 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_degradation",
+    "rule": "pv_underperform",
     "confidence": 0.554,
     "evidence": {
       "rules_fired": [
         "pv_underperform"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 0.97511181789082,
+        "max_abs_voltage_resid_v": 0.9751118178907063,
         "max_abs_identity_resid": 0.021703051006350952,
-        "voltage_slope_v_per_day": -0.004666490075577206,
-        "iforest_score": 0.5238840557357334,
+        "voltage_slope_v_per_day": -0.004666490075586103,
+        "iforest_score": 0.5160534967418577,
         "pv_ratio_to_peers": 0.8829120032505173
       },
       "neighbors_affected": 0.042
     }
   },
   {
-    "event_id": "AL00894",
+    "event_id": "AL00883",
     "t_start": "2025-08-21 10:00:00",
     "t_end": "2025-08-21 12:00:00",
     "assets": [
@@ -2426,6 +2532,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
     "confidence": 0.82,
     "evidence": {
       "rules_fired": [
@@ -2436,43 +2543,7 @@
     }
   },
   {
-    "event_id": "AL00895",
-    "t_start": "2025-08-21 10:00:00",
-    "t_end": "2025-08-21 12:00:00",
-    "assets": [
-      "F2-C"
-    ],
-    "verdict": "grid_event",
-    "subtype": "mv_voltage_step",
-    "confidence": 0.82,
-    "evidence": {
-      "rules_fired": [
-        "head_mv_step"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00896",
-    "t_start": "2025-08-21 10:00:00",
-    "t_end": "2025-08-21 12:00:00",
-    "assets": [
-      "F1-C"
-    ],
-    "verdict": "grid_event",
-    "subtype": "mv_voltage_step",
-    "confidence": 0.82,
-    "evidence": {
-      "rules_fired": [
-        "head_mv_step"
-      ],
-      "scores": {},
-      "neighbors_affected": 1.0
-    }
-  },
-  {
-    "event_id": "AL00897",
+    "event_id": "AL00884",
     "t_start": "2025-08-21 10:00:00",
     "t_end": "2025-08-21 12:00:00",
     "assets": [
@@ -2480,6 +2551,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
     "confidence": 0.82,
     "evidence": {
       "rules_fired": [
@@ -2490,7 +2562,7 @@
     }
   },
   {
-    "event_id": "AL00898",
+    "event_id": "AL00885",
     "t_start": "2025-08-21 10:00:00",
     "t_end": "2025-08-21 12:00:00",
     "assets": [
@@ -2498,6 +2570,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
     "confidence": 0.82,
     "evidence": {
       "rules_fired": [
@@ -2508,7 +2581,45 @@
     }
   },
   {
-    "event_id": "AL00899",
+    "event_id": "AL00886",
+    "t_start": "2025-08-21 10:00:00",
+    "t_end": "2025-08-21 12:00:00",
+    "assets": [
+      "F1-C"
+    ],
+    "verdict": "grid_event",
+    "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
+    "confidence": 0.82,
+    "evidence": {
+      "rules_fired": [
+        "head_mv_step"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00887",
+    "t_start": "2025-08-21 10:00:00",
+    "t_end": "2025-08-21 12:00:00",
+    "assets": [
+      "F2-C"
+    ],
+    "verdict": "grid_event",
+    "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
+    "confidence": 0.82,
+    "evidence": {
+      "rules_fired": [
+        "head_mv_step"
+      ],
+      "scores": {},
+      "neighbors_affected": 1.0
+    }
+  },
+  {
+    "event_id": "AL00888",
     "t_start": "2025-08-21 10:00:00",
     "t_end": "2025-08-21 12:00:00",
     "assets": [
@@ -2516,6 +2627,7 @@
     ],
     "verdict": "grid_event",
     "subtype": "mv_voltage_step",
+    "rule": "head_mv_step",
     "confidence": 0.82,
     "evidence": {
       "rules_fired": [
@@ -2526,7 +2638,7 @@
     }
   },
   {
-    "event_id": "AL00900",
+    "event_id": "AL00889",
     "t_start": "2025-08-21 12:00:00",
     "t_end": "2025-08-24 12:00:00",
     "assets": [
@@ -2534,6 +2646,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_soiling",
+    "rule": "pv_underperform",
     "confidence": 0.554,
     "evidence": {
       "rules_fired": [
@@ -2542,15 +2655,15 @@
       "scores": {
         "max_abs_voltage_resid_v": 1.4539116574055981,
         "max_abs_identity_resid": 0.02018327469883108,
-        "voltage_slope_v_per_day": -0.09480290919711051,
-        "iforest_score": 0.5957268329275863,
+        "voltage_slope_v_per_day": -0.09480290919712117,
+        "iforest_score": 0.5849200216970057,
         "pv_ratio_to_peers": 0.7818714348529042
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00901",
+    "event_id": "AL00890",
     "t_start": "2025-08-22 00:00:00",
     "t_end": "2025-08-23 01:00:00",
     "assets": [
@@ -2558,6 +2671,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "stuck",
+    "rule": "stuck",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
@@ -2565,16 +2679,16 @@
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.2699398858683253,
+        "max_abs_voltage_resid_v": 3.26993988586824,
         "max_abs_identity_resid": 0.0038119414607938945,
-        "voltage_slope_v_per_day": 0.406600577209012,
-        "iforest_score": 0.7262599413002981
+        "voltage_slope_v_per_day": 0.4066005772090049,
+        "iforest_score": 0.7318299132581959
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00902",
+    "event_id": "AL00891",
     "t_start": "2025-08-22 12:00:00",
     "t_end": "2025-08-23 08:45:00",
     "assets": [
@@ -2582,23 +2696,24 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_degradation",
+    "rule": "pv_underperform",
     "confidence": 0.554,
     "evidence": {
       "rules_fired": [
         "pv_underperform"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 0.6205583616487331,
+        "max_abs_voltage_resid_v": 0.6205583616487615,
         "max_abs_identity_resid": 0.019631664323992576,
         "voltage_slope_v_per_day": -0.04562825003983674,
-        "iforest_score": 0.538074257930449,
+        "iforest_score": 0.5392616929211449,
         "pv_ratio_to_peers": 0.8067576208643524
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00903",
+    "event_id": "AL00892",
     "t_start": "2025-08-22 13:45:00",
     "t_end": "2025-08-22 15:45:00",
     "assets": [
@@ -2606,6 +2721,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "energy_gap",
+    "rule": "balance_gap_phase",
     "confidence": 0.818,
     "evidence": {
       "rules_fired": [
@@ -2638,7 +2754,7 @@
     }
   },
   {
-    "event_id": "AL00904",
+    "event_id": "AL00893",
     "t_start": "2025-08-22 20:15:00",
     "t_end": "2025-08-24 19:45:00",
     "assets": [
@@ -2646,6 +2762,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "energy_gap",
+    "rule": "balance_gap_phase",
     "confidence": 0.775,
     "evidence": {
       "rules_fired": [
@@ -2679,30 +2796,31 @@
     }
   },
   {
-    "event_id": "AL00905",
+    "event_id": "AL00894",
     "t_start": "2025-08-23 00:15:00",
     "t_end": "2025-08-24 02:00:00",
     "assets": [
       "M005"
     ],
     "verdict": "data_quality",
-    "subtype": "drift",
+    "subtype": "bias",
+    "rule": "voltage_offset",
     "confidence": 0.921,
     "evidence": {
       "rules_fired": [
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.795077005540975,
+        "max_abs_voltage_resid_v": 2.7950770055410885,
         "max_abs_identity_resid": 0.01770880217635369,
         "voltage_slope_v_per_day": -1.5886505265887905,
-        "iforest_score": 0.6851465074160432
+        "iforest_score": 0.6657396574579652
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00906",
+    "event_id": "AL00895",
     "t_start": "2025-08-23 12:00:00",
     "t_end": "2025-08-23 22:15:00",
     "assets": [
@@ -2710,6 +2828,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "stuck",
+    "rule": "stuck",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
@@ -2718,16 +2837,16 @@
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 5.8068247525285415,
+        "max_abs_voltage_resid_v": 5.806824752528485,
         "max_abs_identity_resid": 0.0065561670779431475,
-        "voltage_slope_v_per_day": 2.1813357234540183,
-        "iforest_score": 0.7578279403693374
+        "voltage_slope_v_per_day": 2.1813357234539614,
+        "iforest_score": 0.7473411767085963
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00907",
+    "event_id": "AL00896",
     "t_start": "2025-08-23 16:15:00",
     "t_end": "2025-09-01 10:30:00",
     "assets": [
@@ -2735,6 +2854,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "energy_gap",
+    "rule": "balance_gap_phase_slow",
     "confidence": 0.871,
     "evidence": {
       "rules_fired": [
@@ -2768,7 +2888,7 @@
     }
   },
   {
-    "event_id": "AL00908",
+    "event_id": "AL00897",
     "t_start": "2025-08-23 17:30:00",
     "t_end": "2025-08-25 14:00:00",
     "assets": [
@@ -2776,6 +2896,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "stuck",
+    "rule": "stuck",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
@@ -2786,13 +2907,13 @@
         "max_abs_voltage_resid_v": 7.071291316210704,
         "max_abs_identity_resid": 0.0009632102101327634,
         "voltage_slope_v_per_day": -2.966063634184198,
-        "iforest_score": 0.7965726438284823
+        "iforest_score": 0.7978337784551097
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00909",
+    "event_id": "AL00898",
     "t_start": "2025-08-24 01:45:00",
     "t_end": "2025-08-24 14:45:00",
     "assets": [
@@ -2800,22 +2921,23 @@
     ],
     "verdict": "data_quality",
     "subtype": "bias",
+    "rule": "voltage_offset",
     "confidence": 0.921,
     "evidence": {
       "rules_fired": [
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 6.092657633563391,
+        "max_abs_voltage_resid_v": 6.092657633563249,
         "max_abs_identity_resid": 0.03143689938038959,
         "voltage_slope_v_per_day": 0.0,
-        "iforest_score": 0.7512042525638251
+        "iforest_score": 0.730940232123979
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00910",
+    "event_id": "AL00899",
     "t_start": "2025-08-24 13:45:00",
     "t_end": "2025-08-26 02:00:00",
     "assets": [
@@ -2823,22 +2945,23 @@
     ],
     "verdict": "data_quality",
     "subtype": "bias",
+    "rule": "voltage_offset",
     "confidence": 0.921,
     "evidence": {
       "rules_fired": [
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.9301808739436126,
+        "max_abs_voltage_resid_v": 2.9301808739437547,
         "max_abs_identity_resid": 0.015002114509404151,
         "voltage_slope_v_per_day": -0.01963243769531417,
-        "iforest_score": 0.7022204079714364
+        "iforest_score": 0.7069872306093222
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00911",
+    "event_id": "AL00900",
     "t_start": "2025-08-25 03:15:00",
     "t_end": "2025-08-25 03:30:00",
     "assets": [
@@ -2846,22 +2969,23 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.9272533684513746,
+        "max_abs_voltage_resid_v": 2.927253368451318,
         "max_abs_identity_resid": 0.07751365714178132,
-        "voltage_slope_v_per_day": 0.1255910468269047,
-        "iforest_score": 0.7928441194486898
+        "voltage_slope_v_per_day": 0.12559104682690647,
+        "iforest_score": 0.794651728433911
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00912",
+    "event_id": "AL00901",
     "t_start": "2025-08-25 04:30:00",
     "t_end": "2025-08-25 05:30:00",
     "assets": [
@@ -2869,23 +2993,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.04362022136246,
+        "max_abs_voltage_resid_v": 4.043620221362573,
         "max_abs_identity_resid": 0.025728044422525645,
-        "voltage_slope_v_per_day": 0.058504964817607516,
-        "iforest_score": 0.812089927300525
+        "voltage_slope_v_per_day": 0.05850496481760818,
+        "iforest_score": 0.8062669517253668
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 7.2368,
-        "rv_sd": 8.0704,
-        "r_id": -0.3129,
-        "r_reg": 0.331
+        "r_v": 7.2715,
+        "rv_sd": 8.0677,
+        "r_id": -0.3197,
+        "r_reg": 0.3324
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -2894,33 +3019,32 @@
     }
   },
   {
-    "event_id": "AL00913",
+    "event_id": "AL00902",
     "t_start": "2025-08-25 06:30:00",
-    "t_end": "2025-08-25 08:15:00",
+    "t_end": "2025-08-25 07:00:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
-        "iforest",
-        "power_identity"
+        "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.7660395058480276,
-        "max_abs_identity_resid": 0.08629273071328168,
-        "voltage_slope_v_per_day": 0.08588098432199337,
-        "iforest_score": 0.8089059169192294,
-        "pv_ratio_to_peers": 1.0052945446603716
+        "max_abs_voltage_resid_v": 3.7660395058480844,
+        "max_abs_identity_resid": 0.023753559413172455,
+        "voltage_slope_v_per_day": 0.06425786757457091,
+        "iforest_score": 0.8001343450327475
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 6.6597,
-        "rv_sd": 7.9724,
-        "r_id": 1.0768,
-        "r_reg": -0.4732
+        "r_v": 6.8588,
+        "rv_sd": 8.0081,
+        "r_id": 0.8646,
+        "r_reg": -0.5536
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -2929,7 +3053,33 @@
     }
   },
   {
-    "event_id": "AL00914",
+    "event_id": "AL00903",
+    "t_start": "2025-08-25 07:45:00",
+    "t_end": "2025-08-25 08:15:00",
+    "assets": [
+      "M018"
+    ],
+    "verdict": "data_quality",
+    "subtype": "spike",
+    "rule": "power_identity",
+    "confidence": 0.935,
+    "evidence": {
+      "rules_fired": [
+        "iforest",
+        "power_identity"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 1.3567740349900532,
+        "max_abs_identity_resid": 0.08629273071328168,
+        "voltage_slope_v_per_day": 0.08588098432199337,
+        "iforest_score": 0.784364619594876,
+        "pv_ratio_to_peers": 0.99285448559872
+      },
+      "neighbors_affected": 0.083
+    }
+  },
+  {
+    "event_id": "AL00904",
     "t_start": "2025-08-25 09:00:00",
     "t_end": "2025-08-25 15:00:00",
     "assets": [
@@ -2937,7 +3087,8 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
@@ -2945,18 +3096,18 @@
         "power_identity_persist"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.4652111723729035,
+        "max_abs_voltage_resid_v": 4.465211172372932,
         "max_abs_identity_resid": 0.11711263316080195,
-        "voltage_slope_v_per_day": -0.058204115146391004,
-        "iforest_score": 0.8294393346457998,
+        "voltage_slope_v_per_day": -0.05820411514639812,
+        "iforest_score": 0.8187301591799759,
         "pv_ratio_to_peers": 0.997379853955393
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 5.7862,
-        "rv_sd": 6.4801,
-        "r_id": 3.9858,
-        "r_reg": -0.4452
+        "r_v": 5.8229,
+        "rv_sd": 6.3165,
+        "r_id": 3.9907,
+        "r_reg": -0.4289
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -2965,7 +3116,7 @@
     }
   },
   {
-    "event_id": "AL00915",
+    "event_id": "AL00905",
     "t_start": "2025-08-25 12:00:00",
     "t_end": "2025-08-26 08:15:00",
     "assets": [
@@ -2973,6 +3124,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_soiling",
+    "rule": "pv_underperform",
     "confidence": 0.554,
     "evidence": {
       "rules_fired": [
@@ -2981,15 +3133,15 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.9667952555975887,
         "max_abs_identity_resid": 0.015348160447554084,
-        "voltage_slope_v_per_day": -0.03880432900060231,
-        "iforest_score": 0.5359816063466689,
+        "voltage_slope_v_per_day": -0.03880432900062196,
+        "iforest_score": 0.5544880079256509,
         "pv_ratio_to_peers": 1.001458023689983
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00916",
+    "event_id": "AL00906",
     "t_start": "2025-08-25 16:00:00",
     "t_end": "2025-08-25 16:45:00",
     "assets": [
@@ -2997,6 +3149,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "tampering",
+    "rule": "power_identity_persist",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
@@ -3004,43 +3157,44 @@
         "power_identity_persist"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 0.998570311610024,
+        "max_abs_voltage_resid_v": 0.9985703116099671,
         "max_abs_identity_resid": 0.09216735824130387,
-        "voltage_slope_v_per_day": -0.06113223283032722,
-        "iforest_score": 0.7834129280832955,
+        "voltage_slope_v_per_day": -0.061132232830333214,
+        "iforest_score": 0.7728990035800135,
         "pv_ratio_to_peers": 0.9542076667659019
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00917",
+    "event_id": "AL00907",
     "t_start": "2025-08-25 17:30:00",
-    "t_end": "2025-08-25 22:00:00",
+    "t_end": "2025-08-25 18:30:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 5.320912783661242,
-        "max_abs_identity_resid": 0.09148593930546049,
-        "voltage_slope_v_per_day": -0.22355791035837547,
-        "iforest_score": 0.8196664777626532,
+        "max_abs_voltage_resid_v": 5.320912783661328,
+        "max_abs_identity_resid": 0.050060704662387344,
+        "voltage_slope_v_per_day": -0.18590688402973563,
+        "iforest_score": 0.8098310002731977,
         "pv_ratio_to_peers": -0.8068925413673061
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 5.1874,
-        "rv_sd": 6.5066,
-        "r_id": 4.0157,
-        "r_reg": -0.1728
+        "r_v": 5.1763,
+        "rv_sd": 6.4353,
+        "r_id": 3.9464,
+        "r_reg": -0.1057
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3049,7 +3203,42 @@
     }
   },
   {
-    "event_id": "AL00918",
+    "event_id": "AL00908",
+    "t_start": "2025-08-25 19:15:00",
+    "t_end": "2025-08-25 22:00:00",
+    "assets": [
+      "M018"
+    ],
+    "verdict": "data_quality",
+    "subtype": "unusual_pattern",
+    "rule": "iforest",
+    "confidence": 0.671,
+    "evidence": {
+      "rules_fired": [
+        "iforest",
+        "power_identity"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 3.1161390302532936,
+        "max_abs_identity_resid": 0.09148593930546049,
+        "voltage_slope_v_per_day": -0.22355791035836842,
+        "iforest_score": 0.8000796016102244
+      },
+      "neighbors_affected": 0.083,
+      "shap": {
+        "r_v": 4.92,
+        "rv_sd": 6.461,
+        "r_id": 4.1765,
+        "r_reg": -0.3812
+      },
+      "shap_top": {
+        "feature": "rv_sd",
+        "value": 1.9061
+      }
+    }
+  },
+  {
+    "event_id": "AL00909",
     "t_start": "2025-08-25 22:45:00",
     "t_end": "2025-08-25 23:00:00",
     "assets": [
@@ -3057,23 +3246,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.6358096025689974,
+        "max_abs_voltage_resid_v": 3.635809602569026,
         "max_abs_identity_resid": 0.04632533052601327,
-        "voltage_slope_v_per_day": -0.3398023367336683,
-        "iforest_score": 0.817331001760316
+        "voltage_slope_v_per_day": -0.33980233673365406,
+        "iforest_score": 0.8137509490499404
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 5.6902,
-        "rv_sd": 6.304,
-        "r_id": 3.864,
-        "r_reg": -0.3864
+        "r_v": 5.7488,
+        "rv_sd": 6.3373,
+        "r_id": 3.9554,
+        "r_reg": -0.4792
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3082,15 +3272,16 @@
     }
   },
   {
-    "event_id": "AL00919",
-    "t_start": "2025-08-25 23:45:00",
-    "t_end": "2025-08-26 06:00:00",
+    "event_id": "AL00910",
+    "t_start": "2025-08-26 00:00:00",
+    "t_end": "2025-08-26 06:15:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
@@ -3098,17 +3289,17 @@
         "power_identity_persist"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.320098818834737,
+        "max_abs_voltage_resid_v": 4.320098818834651,
         "max_abs_identity_resid": 0.10951758222313177,
-        "voltage_slope_v_per_day": -0.2378155510756326,
-        "iforest_score": 0.831809409508111
+        "voltage_slope_v_per_day": -0.2831966518937445,
+        "iforest_score": 0.8218282245448493
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 5.4554,
-        "rv_sd": 6.3243,
-        "r_id": 3.8833,
-        "r_reg": 0.2088
+        "r_v": 5.6396,
+        "rv_sd": 6.2425,
+        "r_id": 3.7969,
+        "r_reg": 0.1084
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3117,15 +3308,16 @@
     }
   },
   {
-    "event_id": "AL00920",
-    "t_start": "2025-08-26 07:00:00",
+    "event_id": "AL00911",
+    "t_start": "2025-08-26 07:15:00",
     "t_end": "2025-08-26 11:30:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
@@ -3134,18 +3326,18 @@
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.951308605887732,
+        "max_abs_voltage_resid_v": 3.9513086058876468,
         "max_abs_identity_resid": 0.09042908993996829,
-        "voltage_slope_v_per_day": -0.3080514653078661,
-        "iforest_score": 0.8194865890765951,
+        "voltage_slope_v_per_day": -0.30805146530788036,
+        "iforest_score": 0.8076665486218194,
         "pv_ratio_to_peers": 1.006591292545255
       },
       "neighbors_affected": 0.042,
       "shap": {
-        "r_v": 5.5012,
-        "rv_sd": 6.4633,
-        "r_id": 4.0135,
-        "r_reg": -0.4462
+        "r_v": 5.4947,
+        "rv_sd": 6.2647,
+        "r_id": 4.0902,
+        "r_reg": -0.4583
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3154,7 +3346,7 @@
     }
   },
   {
-    "event_id": "AL00921",
+    "event_id": "AL00912",
     "t_start": "2025-08-26 13:45:00",
     "t_end": "2025-09-06 14:00:00",
     "assets": [
@@ -3162,22 +3354,23 @@
     ],
     "verdict": "data_quality",
     "subtype": "bias",
+    "rule": "voltage_offset",
     "confidence": 0.921,
     "evidence": {
       "rules_fired": [
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.93867198088455,
+        "max_abs_voltage_resid_v": 2.938671980884635,
         "max_abs_identity_resid": 0.017441047107088613,
-        "voltage_slope_v_per_day": -0.004715353271100934,
-        "iforest_score": 0.7176471557941992
+        "voltage_slope_v_per_day": -0.004715353270873503,
+        "iforest_score": 0.7146178831263094
       },
       "neighbors_affected": 0.167
     }
   },
   {
-    "event_id": "AL00922",
+    "event_id": "AL00913",
     "t_start": "2025-08-27 01:30:00",
     "t_end": "2025-08-27 02:15:00",
     "assets": [
@@ -3185,52 +3378,31 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.8832527057399773,
+        "max_abs_voltage_resid_v": 2.8832527057399204,
         "max_abs_identity_resid": 0.09837123714544507,
-        "voltage_slope_v_per_day": 0.125785094627415,
-        "iforest_score": 0.8003919810783471
+        "voltage_slope_v_per_day": 0.12578509462742923,
+        "iforest_score": 0.7873956785717204
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00923",
+    "event_id": "AL00914",
     "t_start": "2025-08-27 03:00:00",
-    "t_end": "2025-08-27 03:45:00",
+    "t_end": "2025-08-27 04:30:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "spike",
-    "confidence": 0.97,
-    "evidence": {
-      "rules_fired": [
-        "power_identity"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 3.4791492010594425,
-        "max_abs_identity_resid": 0.07673622590234902,
-        "voltage_slope_v_per_day": 0.3272571316400293,
-        "iforest_score": 0.8055395558648152
-      },
-      "neighbors_affected": 0.083
-    }
-  },
-  {
-    "event_id": "AL00924",
-    "t_start": "2025-08-27 05:15:00",
-    "t_end": "2025-08-27 07:00:00",
-    "assets": [
-      "M018"
-    ],
-    "verdict": "data_quality",
-    "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.935,
     "evidence": {
       "rules_fired": [
@@ -3238,16 +3410,41 @@
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 5.204363904583886,
-        "max_abs_identity_resid": 0.05882014070966571,
-        "voltage_slope_v_per_day": 0.554999819419738,
-        "iforest_score": 0.8082328325344927
+        "max_abs_voltage_resid_v": 3.4791492010593856,
+        "max_abs_identity_resid": 0.07673622590234902,
+        "voltage_slope_v_per_day": 0.39184214879448287,
+        "iforest_score": 0.8002317375574541
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00925",
+    "event_id": "AL00915",
+    "t_start": "2025-08-27 05:15:00",
+    "t_end": "2025-08-27 07:00:00",
+    "assets": [
+      "M018"
+    ],
+    "verdict": "data_quality",
+    "subtype": "spike",
+    "rule": "power_identity",
+    "confidence": 0.935,
+    "evidence": {
+      "rules_fired": [
+        "iforest",
+        "power_identity"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 5.204363904583829,
+        "max_abs_identity_resid": 0.05882014070966571,
+        "voltage_slope_v_per_day": 0.5549998194197165,
+        "iforest_score": 0.8105423110451817
+      },
+      "neighbors_affected": 0.083
+    }
+  },
+  {
+    "event_id": "AL00916",
     "t_start": "2025-08-27 07:45:00",
     "t_end": "2025-08-27 09:45:00",
     "assets": [
@@ -3255,6 +3452,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.935,
     "evidence": {
       "rules_fired": [
@@ -3263,17 +3461,17 @@
         "power_identity_persist"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.558639875006122,
+        "max_abs_voltage_resid_v": 4.558639875006207,
         "max_abs_identity_resid": 0.11957778176075243,
-        "voltage_slope_v_per_day": 0.4513813959825392,
-        "iforest_score": 0.8117516564061017,
+        "voltage_slope_v_per_day": 0.4513813959825249,
+        "iforest_score": 0.8044911271894385,
         "pv_ratio_to_peers": 0.9992717861621137
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00926",
+    "event_id": "AL00917",
     "t_start": "2025-08-27 10:30:00",
     "t_end": "2025-08-27 13:00:00",
     "assets": [
@@ -3281,25 +3479,26 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.0809950667157864,
+        "max_abs_voltage_resid_v": 3.0809950667158432,
         "max_abs_identity_resid": 0.057446602250913595,
-        "voltage_slope_v_per_day": 0.3587393173039273,
-        "iforest_score": 0.8191269301340096,
+        "voltage_slope_v_per_day": 0.35873931730392017,
+        "iforest_score": 0.8073120772970765,
         "pv_ratio_to_peers": 0.9950323977605047
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 5.352,
-        "rv_sd": 6.6071,
-        "r_id": 4.0004,
-        "r_reg": -0.4377
+        "r_v": 5.3145,
+        "rv_sd": 6.4721,
+        "r_id": 4.0422,
+        "r_reg": -0.4474
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3308,7 +3507,7 @@
     }
   },
   {
-    "event_id": "AL00927",
+    "event_id": "AL00918",
     "t_start": "2025-08-27 13:45:00",
     "t_end": "2025-08-27 14:00:00",
     "assets": [
@@ -3316,23 +3515,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.9234635349845348,
+        "max_abs_voltage_resid_v": 1.9234635349845064,
         "max_abs_identity_resid": 0.05215218439994777,
-        "voltage_slope_v_per_day": 0.45506152200287897,
-        "iforest_score": 0.7949446854425757,
+        "voltage_slope_v_per_day": 0.45506152200284333,
+        "iforest_score": 0.7918385895877976,
         "pv_ratio_to_peers": 0.9679200393937346
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00928",
+    "event_id": "AL00919",
     "t_start": "2025-08-27 15:00:00",
     "t_end": "2025-08-27 16:15:00",
     "assets": [
@@ -3340,25 +3540,26 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.4461178880313525,
+        "max_abs_voltage_resid_v": 4.446117888031409,
         "max_abs_identity_resid": 0.051482619197580404,
-        "voltage_slope_v_per_day": 0.4923240403208836,
-        "iforest_score": 0.8236340347044829,
+        "voltage_slope_v_per_day": 0.4923240403208623,
+        "iforest_score": 0.8128213878736111,
         "pv_ratio_to_peers": 0.990654508517719
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 5.9046,
-        "rv_sd": 6.7637,
-        "r_id": 3.4344,
-        "r_reg": -0.4558
+        "r_v": 5.9874,
+        "rv_sd": 6.5504,
+        "r_id": 3.4545,
+        "r_reg": -0.456
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3367,7 +3568,7 @@
     }
   },
   {
-    "event_id": "AL00929",
+    "event_id": "AL00920",
     "t_start": "2025-08-27 18:15:00",
     "t_end": "2025-08-27 18:30:00",
     "assets": [
@@ -3375,46 +3576,48 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.9788568373045052,
+        "max_abs_voltage_resid_v": 1.9788568373044484,
         "max_abs_identity_resid": 0.0537319619864448,
-        "voltage_slope_v_per_day": 0.575463181774384,
-        "iforest_score": 0.7318771931600128
+        "voltage_slope_v_per_day": 0.5754631817743627,
+        "iforest_score": 0.7253864299764782
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00930",
+    "event_id": "AL00921",
     "t_start": "2025-08-27 19:45:00",
-    "t_end": "2025-08-27 22:45:00",
+    "t_end": "2025-08-27 21:00:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.7148402764400146,
-        "max_abs_identity_resid": 0.04571187691415502,
-        "voltage_slope_v_per_day": 0.2694032761591888,
-        "iforest_score": 0.8236340347044829
+        "max_abs_voltage_resid_v": 3.714840276440043,
+        "max_abs_identity_resid": 0.04038311398199811,
+        "voltage_slope_v_per_day": 0.25744683534972035,
+        "iforest_score": 0.8143958757955866
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 5.2423,
-        "rv_sd": 6.5215,
-        "r_id": 3.9266,
-        "r_reg": -0.0436
+        "r_v": 5.3701,
+        "rv_sd": 6.3484,
+        "r_id": 3.9384,
+        "r_reg": -0.0765
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3423,31 +3626,66 @@
     }
   },
   {
-    "event_id": "AL00931",
-    "t_start": "2025-08-27 23:30:00",
+    "event_id": "AL00922",
+    "t_start": "2025-08-27 22:15:00",
+    "t_end": "2025-08-27 22:45:00",
+    "assets": [
+      "M018"
+    ],
+    "verdict": "data_quality",
+    "subtype": "unusual_pattern",
+    "rule": "iforest",
+    "confidence": 0.893,
+    "evidence": {
+      "rules_fired": [
+        "iforest"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 2.8645644939967383,
+        "max_abs_identity_resid": 0.04571187691415518,
+        "voltage_slope_v_per_day": 0.2694032761591674,
+        "iforest_score": 0.7946879022063384
+      },
+      "neighbors_affected": 0.083,
+      "shap": {
+        "r_v": 4.0619,
+        "rv_sd": 6.9943,
+        "r_id": 3.9956,
+        "r_reg": -0.0295
+      },
+      "shap_top": {
+        "feature": "rv_sd",
+        "value": 2.0822
+      }
+    }
+  },
+  {
+    "event_id": "AL00923",
+    "t_start": "2025-08-27 23:45:00",
     "t_end": "2025-08-28 00:30:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.498337599209009,
-        "max_abs_identity_resid": 0.04423837838604749,
-        "voltage_slope_v_per_day": 0.3066599292075568,
-        "iforest_score": 0.8207466394318111
+        "max_abs_voltage_resid_v": 2.4983375992090657,
+        "max_abs_identity_resid": 0.04400746208890204,
+        "voltage_slope_v_per_day": 0.3066599292075355,
+        "iforest_score": 0.8135723586195953
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 4.8656,
-        "rv_sd": 6.4333,
-        "r_id": 3.9844,
-        "r_reg": 0.2835
+        "r_v": 4.9104,
+        "rv_sd": 6.3986,
+        "r_id": 3.9055,
+        "r_reg": 0.3427
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3456,7 +3694,7 @@
     }
   },
   {
-    "event_id": "AL00932",
+    "event_id": "AL00924",
     "t_start": "2025-08-28 01:30:00",
     "t_end": "2025-08-28 05:45:00",
     "assets": [
@@ -3464,24 +3702,25 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 5.865167584299655,
+        "max_abs_voltage_resid_v": 5.86516758429957,
         "max_abs_identity_resid": 0.08842897519298512,
-        "voltage_slope_v_per_day": 0.06866248546052939,
-        "iforest_score": 0.8363862972326341
+        "voltage_slope_v_per_day": 0.06866248546050804,
+        "iforest_score": 0.8374884923856502
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 5.4864,
-        "rv_sd": 6.1723,
-        "r_id": 3.5259,
-        "r_reg": 0.8122
+        "r_v": 5.4525,
+        "rv_sd": 6.2288,
+        "r_id": 3.5653,
+        "r_reg": 0.9707
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3490,7 +3729,7 @@
     }
   },
   {
-    "event_id": "AL00933",
+    "event_id": "AL00925",
     "t_start": "2025-08-28 07:00:00",
     "t_end": "2025-08-28 07:45:00",
     "assets": [
@@ -3498,6 +3737,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.935,
     "evidence": {
       "rules_fired": [
@@ -3505,17 +3745,17 @@
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.0612333640487464,
+        "max_abs_voltage_resid_v": 2.0612333640488316,
         "max_abs_identity_resid": 0.06577471620954206,
-        "voltage_slope_v_per_day": -0.06648441845830128,
-        "iforest_score": 0.7913807111616861,
+        "voltage_slope_v_per_day": -0.06648441845831551,
+        "iforest_score": 0.7829405095888305,
         "pv_ratio_to_peers": 1.0626642532565922
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00934",
+    "event_id": "AL00926",
     "t_start": "2025-08-28 08:45:00",
     "t_end": "2025-08-28 09:15:00",
     "assets": [
@@ -3523,6 +3763,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.935,
     "evidence": {
       "rules_fired": [
@@ -3530,17 +3771,17 @@
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.4945616744728056,
+        "max_abs_voltage_resid_v": 3.494561674472749,
         "max_abs_identity_resid": 0.055618138568201025,
-        "voltage_slope_v_per_day": -0.12354101089058367,
-        "iforest_score": 0.7993932360297122,
+        "voltage_slope_v_per_day": -0.12354101089055519,
+        "iforest_score": 0.7937527047684851,
         "pv_ratio_to_peers": 1.0191466216236347
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00935",
+    "event_id": "AL00927",
     "t_start": "2025-08-28 09:45:00",
     "t_end": "2025-08-29 09:30:00",
     "assets": [
@@ -3548,6 +3789,7 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_degradation",
+    "rule": "pv_underperform",
     "confidence": 0.554,
     "evidence": {
       "rules_fired": [
@@ -3555,16 +3797,16 @@
       ],
       "scores": {
         "max_abs_voltage_resid_v": 0.7988748781660036,
-        "max_abs_identity_resid": 0.00902487028486647,
-        "voltage_slope_v_per_day": -0.033187774838062546,
-        "iforest_score": 0.5301314880961784,
+        "max_abs_identity_resid": 0.009024870284866201,
+        "voltage_slope_v_per_day": -0.03318777483805189,
+        "iforest_score": 0.5388157367344245,
         "pv_ratio_to_peers": 0.6602526939236071
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00936",
+    "event_id": "AL00928",
     "t_start": "2025-08-28 10:15:00",
     "t_end": "2025-08-28 11:00:00",
     "assets": [
@@ -3572,6 +3814,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.935,
     "evidence": {
       "rules_fired": [
@@ -3579,17 +3822,17 @@
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.4894495767085516,
+        "max_abs_voltage_resid_v": 2.48944957670858,
         "max_abs_identity_resid": 0.05194295706041319,
-        "voltage_slope_v_per_day": -0.29732310779492854,
-        "iforest_score": 0.8130368224610087,
+        "voltage_slope_v_per_day": -0.29732310779490007,
+        "iforest_score": 0.8007248711487878,
         "pv_ratio_to_peers": 0.9890352542117541
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00937",
+    "event_id": "AL00929",
     "t_start": "2025-08-28 12:30:00",
     "t_end": "2025-08-28 12:45:00",
     "assets": [
@@ -3597,23 +3840,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.7758077587847652,
+        "max_abs_voltage_resid_v": 1.7758077587848504,
         "max_abs_identity_resid": 0.06989610107643274,
-        "voltage_slope_v_per_day": -0.31478050699782534,
-        "iforest_score": 0.7380181661838606,
+        "voltage_slope_v_per_day": -0.3147805069978396,
+        "iforest_score": 0.7378937267879467,
         "pv_ratio_to_peers": 0.9636597013592497
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00938",
+    "event_id": "AL00930",
     "t_start": "2025-08-28 14:30:00",
     "t_end": "2025-08-28 15:15:00",
     "assets": [
@@ -3621,61 +3865,63 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.9657485109771642,
+        "max_abs_voltage_resid_v": 1.9657485109772495,
         "max_abs_identity_resid": 0.041799211613075093,
         "voltage_slope_v_per_day": -0.2507587377713406,
-        "iforest_score": 0.8064607893710943,
+        "iforest_score": 0.7945971554044093,
         "pv_ratio_to_peers": 0.9630472067419021
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 4.4961,
-        "rv_sd": 6.9059,
-        "r_id": 4.2355,
-        "r_reg": -0.4707
+        "r_v": 4.4822,
+        "rv_sd": 6.7797,
+        "r_id": 4.2513,
+        "r_reg": -0.4935
       },
       "shap_top": {
         "feature": "rv_sd",
         "value": 2.2808
       },
       "linked_rule_alert": {
-        "alert_id": "AL00939",
+        "alert_id": "AL00931",
         "rule": "voltage_offset",
         "hours_apart": 2.5
       }
     }
   },
   {
-    "event_id": "AL00939",
+    "event_id": "AL00931",
     "t_start": "2025-08-28 17:45:00",
     "t_end": "2025-08-28 18:00:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
-    "subtype": "bias",
+    "subtype": "drift",
+    "rule": "voltage_offset",
     "confidence": 0.921,
     "evidence": {
       "rules_fired": [
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.6132708816913919,
+        "max_abs_voltage_resid_v": 1.6132708816913635,
         "max_abs_identity_resid": 0.017000221946284394,
-        "voltage_slope_v_per_day": 0.020178256752639175,
-        "iforest_score": 0.7161050434391744
+        "voltage_slope_v_per_day": 0.020178256752610733,
+        "iforest_score": 0.7169022551194624
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00940",
+    "event_id": "AL00932",
     "t_start": "2025-08-28 21:45:00",
     "t_end": "2025-08-28 22:15:00",
     "assets": [
@@ -3683,6 +3929,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.935,
     "evidence": {
       "rules_fired": [
@@ -3690,16 +3937,16 @@
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.305202366198614,
+        "max_abs_voltage_resid_v": 3.3052023661986425,
         "max_abs_identity_resid": 0.10161041056163984,
         "voltage_slope_v_per_day": -0.16102177103963497,
-        "iforest_score": 0.8013438044456442
+        "iforest_score": 0.7989856162596866
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00941",
+    "event_id": "AL00933",
     "t_start": "2025-08-28 23:00:00",
     "t_end": "2025-08-29 01:45:00",
     "assets": [
@@ -3707,38 +3954,39 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 6.610223532301006,
+        "max_abs_voltage_resid_v": 6.610223532301063,
         "max_abs_identity_resid": 0.08059013990705464,
-        "voltage_slope_v_per_day": -0.06665080071315031,
-        "iforest_score": 0.8114033796236519
+        "voltage_slope_v_per_day": -0.06665080071316454,
+        "iforest_score": 0.8196664777626532
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 6.8663,
-        "rv_sd": 7.7449,
-        "r_id": -0.2379,
-        "r_reg": 0.9326
+        "r_v": 6.8223,
+        "rv_sd": 7.9078,
+        "r_id": -0.1405,
+        "r_reg": 1.1378
       },
       "shap_top": {
         "feature": "rv_sd",
         "value": 3.0452
       },
       "linked_rule_alert": {
-        "alert_id": "AL00939",
+        "alert_id": "AL00931",
         "rule": "voltage_offset",
         "hours_apart": 5.0
       }
     }
   },
   {
-    "event_id": "AL00942",
+    "event_id": "AL00934",
     "t_start": "2025-08-29 02:30:00",
     "t_end": "2025-08-29 02:45:00",
     "assets": [
@@ -3746,23 +3994,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.7225381631767505,
+        "max_abs_voltage_resid_v": 4.722538163176807,
         "max_abs_identity_resid": 0.02336192460809113,
-        "voltage_slope_v_per_day": -0.17811139492989833,
-        "iforest_score": 0.8169988899317892
+        "voltage_slope_v_per_day": -0.17811139492991257,
+        "iforest_score": 0.8044669243333155
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 6.1476,
-        "rv_sd": 7.1352,
-        "r_id": 2.3715,
-        "r_reg": -0.1916
+        "r_v": 6.2008,
+        "rv_sd": 7.0395,
+        "r_id": 2.3427,
+        "r_reg": -0.2821
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3771,41 +4020,42 @@
     }
   },
   {
-    "event_id": "AL00943",
-    "t_start": "2025-08-29 03:30:00",
+    "event_id": "AL00935",
+    "t_start": "2025-08-29 03:45:00",
     "t_end": "2025-08-29 06:00:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.741693282605809,
+        "max_abs_voltage_resid_v": 4.7416932826058655,
         "max_abs_identity_resid": 0.06495255827409732,
-        "voltage_slope_v_per_day": -0.11125888959898922,
-        "iforest_score": 0.8254438127861655
+        "voltage_slope_v_per_day": -0.11125888959897856,
+        "iforest_score": 0.818767429039712
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 5.8061,
-        "rv_sd": 6.8407,
-        "r_id": 2.1794,
-        "r_reg": 0.8706
+        "r_v": 5.1467,
+        "rv_sd": 6.6268,
+        "r_id": 3.9486,
+        "r_reg": -0.0199
       },
       "shap_top": {
         "feature": "rv_sd",
-        "value": 2.4869
+        "value": 2.6531
       }
     }
   },
   {
-    "event_id": "AL00944",
+    "event_id": "AL00936",
     "t_start": "2025-08-29 05:00:00",
     "t_end": "2025-09-02 00:00:00",
     "assets": [
@@ -3813,22 +4063,23 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "leakage",
+    "rule": "night_leakage",
     "confidence": 0.773,
     "evidence": {
       "rules_fired": [
         "night_leakage"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.2251070847296148,
+        "max_abs_voltage_resid_v": 1.2251070847295864,
         "max_abs_identity_resid": 0.008749810165278508,
-        "voltage_slope_v_per_day": 0.05231387635191587,
-        "iforest_score": 0.5562623855452382
+        "voltage_slope_v_per_day": 0.05231387635193009,
+        "iforest_score": 0.5504035740575932
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00945",
+    "event_id": "AL00937",
     "t_start": "2025-08-29 06:00:00",
     "t_end": "2025-08-29 18:00:00",
     "assets": [
@@ -3836,6 +4087,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "dropout",
+    "rule": "dropout",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
@@ -3844,14 +4096,14 @@
       "scores": {
         "max_abs_voltage_resid_v": 0.0,
         "max_abs_identity_resid": 0.0,
-        "voltage_slope_v_per_day": -0.012609883205533063,
+        "voltage_slope_v_per_day": -0.012609883205527724,
         "iforest_score": 0.0
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00946",
+    "event_id": "AL00938",
     "t_start": "2025-08-29 06:45:00",
     "t_end": "2025-08-29 10:00:00",
     "assets": [
@@ -3859,25 +4111,26 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 5.075374653162044,
+        "max_abs_voltage_resid_v": 5.075374653161987,
         "max_abs_identity_resid": 0.06338948200570439,
-        "voltage_slope_v_per_day": -0.1427568504608121,
-        "iforest_score": 0.8135723586195953,
+        "voltage_slope_v_per_day": -0.14275685046080852,
+        "iforest_score": 0.8012522975945934,
         "pv_ratio_to_peers": 1.0052346341978982
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 5.0554,
-        "rv_sd": 6.6795,
-        "r_id": 4.0903,
-        "r_reg": -0.4584
+        "r_v": 4.9747,
+        "rv_sd": 6.5883,
+        "r_id": 4.1187,
+        "r_reg": -0.472
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3886,14 +4139,15 @@
     }
   },
   {
-    "event_id": "AL00947",
-    "t_start": "2025-08-29 11:15:00",
+    "event_id": "AL00939",
+    "t_start": "2025-08-29 11:30:00",
     "t_end": "2025-08-29 16:15:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.935,
     "evidence": {
       "rules_fired": [
@@ -3902,17 +4156,17 @@
         "power_identity_persist"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.171976046786909,
+        "max_abs_voltage_resid_v": 4.171976046786938,
         "max_abs_identity_resid": 0.12961070298883362,
-        "voltage_slope_v_per_day": -0.27344328529256534,
-        "iforest_score": 0.8283477327638884,
-        "pv_ratio_to_peers": 0.9868623031614174
+        "voltage_slope_v_per_day": -0.27344328529256223,
+        "iforest_score": 0.8220086272524095,
+        "pv_ratio_to_peers": 0.9856195516048403
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00948",
+    "event_id": "AL00940",
     "t_start": "2025-08-29 16:30:00",
     "t_end": "2025-08-30 07:30:00",
     "assets": [
@@ -3920,23 +4174,24 @@
     ],
     "verdict": "equipment_fault",
     "subtype": "pv_soiling",
+    "rule": "pv_underperform",
     "confidence": 0.554,
     "evidence": {
       "rules_fired": [
         "pv_underperform"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 0.6215884274932648,
+        "max_abs_voltage_resid_v": 0.6215884274933785,
         "max_abs_identity_resid": 0.012410226052600845,
-        "voltage_slope_v_per_day": 0.06712960130482905,
-        "iforest_score": 0.4593680659123501,
+        "voltage_slope_v_per_day": 0.06712960130482548,
+        "iforest_score": 0.44682865273365496,
         "pv_ratio_to_peers": 1.0009713123628452
       },
       "neighbors_affected": 0.083
     }
   },
   {
-    "event_id": "AL00949",
+    "event_id": "AL00941",
     "t_start": "2025-08-29 17:00:00",
     "t_end": "2025-08-29 17:15:00",
     "assets": [
@@ -3944,24 +4199,25 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.826539617690486,
+        "max_abs_voltage_resid_v": 2.8265396176905426,
         "max_abs_identity_resid": 0.030371371705759913,
-        "voltage_slope_v_per_day": -0.2358647987939424,
-        "iforest_score": 0.8096164151491467,
+        "voltage_slope_v_per_day": -0.23586479879394595,
+        "iforest_score": 0.8054518782515413,
         "pv_ratio_to_peers": 1.0
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 5.4572,
-        "rv_sd": 6.575,
-        "r_id": 3.6155,
-        "r_reg": -0.3919
+        "r_v": 5.3308,
+        "rv_sd": 6.6834,
+        "r_id": 3.8262,
+        "r_reg": -0.5116
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -3970,7 +4226,7 @@
     }
   },
   {
-    "event_id": "AL00950",
+    "event_id": "AL00942",
     "t_start": "2025-08-29 18:00:00",
     "t_end": "2025-08-29 18:30:00",
     "assets": [
@@ -3978,23 +4234,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.098141887673734,
-        "max_abs_identity_resid": 0.03597749046671923,
-        "voltage_slope_v_per_day": -0.20203380260836062,
-        "iforest_score": 0.8227306341785845
+        "max_abs_voltage_resid_v": 4.0981418876737905,
+        "max_abs_identity_resid": 0.035977490466719386,
+        "voltage_slope_v_per_day": -0.2020338026083464,
+        "iforest_score": 0.8172937972859889
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 6.0098,
-        "rv_sd": 6.9221,
-        "r_id": 2.3657,
-        "r_reg": 0.3242
+        "r_v": 6.1484,
+        "rv_sd": 6.7117,
+        "r_id": 2.4064,
+        "r_reg": 0.3948
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4003,7 +4260,7 @@
     }
   },
   {
-    "event_id": "AL00951",
+    "event_id": "AL00943",
     "t_start": "2025-08-29 19:15:00",
     "t_end": "2025-08-29 19:45:00",
     "assets": [
@@ -4011,23 +4268,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.535510702971152,
+        "max_abs_voltage_resid_v": 2.535510702971095,
         "max_abs_identity_resid": 0.0384862089081551,
-        "voltage_slope_v_per_day": -0.13301221344368103,
-        "iforest_score": 0.8147277435999954
+        "voltage_slope_v_per_day": -0.13301221344367747,
+        "iforest_score": 0.7993749947314628
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 4.2699,
-        "rv_sd": 6.6252,
-        "r_id": 4.2259,
-        "r_reg": 0.2781
+        "r_v": 3.8937,
+        "rv_sd": 6.8198,
+        "r_id": 4.1146,
+        "r_reg": 0.3281
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4036,7 +4294,7 @@
     }
   },
   {
-    "event_id": "AL00952",
+    "event_id": "AL00944",
     "t_start": "2025-08-29 21:00:00",
     "t_end": "2025-08-29 21:45:00",
     "assets": [
@@ -4044,22 +4302,23 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.9247468240577348,
+        "max_abs_voltage_resid_v": 1.9247468240577916,
         "max_abs_identity_resid": 0.07882531150941825,
-        "voltage_slope_v_per_day": -0.29418175176219796,
-        "iforest_score": 0.7880723432009932
+        "voltage_slope_v_per_day": -0.29418175176219263,
+        "iforest_score": 0.7891258298047278
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00953",
+    "event_id": "AL00945",
     "t_start": "2025-08-29 23:30:00",
     "t_end": "2025-08-29 23:45:00",
     "assets": [
@@ -4067,22 +4326,23 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.5220876015493445,
+        "max_abs_voltage_resid_v": 2.522087601549373,
         "max_abs_identity_resid": 0.09722302055522293,
-        "voltage_slope_v_per_day": -0.24006546516605715,
-        "iforest_score": 0.7870501037924301
+        "voltage_slope_v_per_day": -0.2400654651660429,
+        "iforest_score": 0.7805951096953491
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00954",
+    "event_id": "AL00946",
     "t_start": "2025-08-30 12:00:00",
     "t_end": "2025-08-30 17:00:00",
     "assets": [
@@ -4090,6 +4350,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "tampering",
+    "rule": "power_identity_persist",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
@@ -4098,17 +4359,17 @@
         "power_identity_persist"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.606321232227515,
+        "max_abs_voltage_resid_v": 3.6063212322275717,
         "max_abs_identity_resid": 0.08290712306423652,
-        "voltage_slope_v_per_day": -0.19751777486552077,
-        "iforest_score": 0.8150021802306278,
+        "voltage_slope_v_per_day": -0.19751777486554925,
+        "iforest_score": 0.8017800714489357,
         "pv_ratio_to_peers": 0.999727426385564
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00955",
+    "event_id": "AL00947",
     "t_start": "2025-08-30 17:45:00",
     "t_end": "2025-08-30 19:00:00",
     "assets": [
@@ -4116,24 +4377,25 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.2467215905865316,
+        "max_abs_voltage_resid_v": 3.2467215905865885,
         "max_abs_identity_resid": 0.1017658692426553,
         "voltage_slope_v_per_day": -0.15176575410940546,
-        "iforest_score": 0.8125016388205162
+        "iforest_score": 0.8071691399361739
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 5.7194,
-        "rv_sd": 7.2486,
-        "r_id": 1.4435,
-        "r_reg": 0.9254
+        "r_v": 5.7316,
+        "rv_sd": 7.3089,
+        "r_id": 1.3544,
+        "r_reg": 0.9824
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4142,40 +4404,41 @@
     }
   },
   {
-    "event_id": "AL00956",
+    "event_id": "AL00948",
     "t_start": "2025-08-30 19:45:00",
-    "t_end": "2025-08-30 22:00:00",
+    "t_end": "2025-08-30 20:30:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.818764526084834,
-        "max_abs_identity_resid": 0.047676290900378664,
-        "voltage_slope_v_per_day": -0.31604828594632906,
-        "iforest_score": 0.8312618687625036
+        "max_abs_voltage_resid_v": 4.334189231267402,
+        "max_abs_identity_resid": 0.038973048622749175,
+        "voltage_slope_v_per_day": -0.11568562870435976,
+        "iforest_score": 0.8211070095498103
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 5.6868,
-        "rv_sd": 6.3777,
-        "r_id": 3.6209,
-        "r_reg": 0.1713
+        "r_v": 5.8807,
+        "rv_sd": 6.4142,
+        "r_id": 2.8925,
+        "r_reg": 0.5799
       },
       "shap_top": {
         "feature": "rv_sd",
-        "value": 2.5256
+        "value": 2.4493
       }
     }
   },
   {
-    "event_id": "AL00957",
+    "event_id": "AL00949",
     "t_start": "2025-08-30 20:30:00",
     "t_end": "2025-09-04 02:00:00",
     "assets": [
@@ -4183,6 +4446,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "bias",
+    "rule": "voltage_offset",
     "confidence": 0.836,
     "evidence": {
       "rules_fired": [
@@ -4193,13 +4457,47 @@
         "max_abs_voltage_resid_v": 4.9835063477764265,
         "max_abs_identity_resid": 0.0169866118901366,
         "voltage_slope_v_per_day": 0.03476317585564205,
-        "iforest_score": 0.8121609632672704
+        "iforest_score": 0.8098831465001559
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00958",
+    "event_id": "AL00950",
+    "t_start": "2025-08-30 21:15:00",
+    "t_end": "2025-08-30 22:00:00",
+    "assets": [
+      "M018"
+    ],
+    "verdict": "data_quality",
+    "subtype": "unusual_pattern",
+    "rule": "iforest",
+    "confidence": 0.893,
+    "evidence": {
+      "rules_fired": [
+        "iforest"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 4.818764526084891,
+        "max_abs_identity_resid": 0.047676290900378664,
+        "voltage_slope_v_per_day": -0.31604828594630063,
+        "iforest_score": 0.8252626561731707
+      },
+      "neighbors_affected": 0.125,
+      "shap": {
+        "r_v": 5.5664,
+        "rv_sd": 6.3446,
+        "r_id": 3.76,
+        "r_reg": 0.2113
+      },
+      "shap_top": {
+        "feature": "rv_sd",
+        "value": 2.5256
+      }
+    }
+  },
+  {
+    "event_id": "AL00951",
     "t_start": "2025-08-30 22:45:00",
     "t_end": "2025-08-30 23:15:00",
     "assets": [
@@ -4207,22 +4505,23 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 0.6710645624961842,
+        "max_abs_voltage_resid_v": 0.6710645624961273,
         "max_abs_identity_resid": 0.06550767885654371,
-        "voltage_slope_v_per_day": -0.1473942507998166,
-        "iforest_score": 0.7809425421954751
+        "voltage_slope_v_per_day": -0.14739425079975968,
+        "iforest_score": 0.7678713623017408
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00959",
+    "event_id": "AL00952",
     "t_start": "2025-08-31 00:45:00",
     "t_end": "2025-08-31 02:30:00",
     "assets": [
@@ -4230,24 +4529,25 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.602748918063639,
+        "max_abs_voltage_resid_v": 4.602748918063725,
         "max_abs_identity_resid": 0.06387789188079764,
-        "voltage_slope_v_per_day": 0.21109310459390096,
-        "iforest_score": 0.8165765615859357
+        "voltage_slope_v_per_day": 0.21109310459392938,
+        "iforest_score": 0.8098981609478564
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 6.6428,
-        "rv_sd": 7.6573,
-        "r_id": 1.6362,
-        "r_reg": -0.4855
+        "r_v": 6.7827,
+        "rv_sd": 7.5094,
+        "r_id": 1.6462,
+        "r_reg": -0.484
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4256,7 +4556,7 @@
     }
   },
   {
-    "event_id": "AL00960",
+    "event_id": "AL00953",
     "t_start": "2025-08-31 03:30:00",
     "t_end": "2025-08-31 04:15:00",
     "assets": [
@@ -4264,6 +4564,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.935,
     "evidence": {
       "rules_fired": [
@@ -4271,16 +4572,16 @@
         "power_identity_persist"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 7.2675611357233265,
+        "max_abs_voltage_resid_v": 7.267561135723213,
         "max_abs_identity_resid": 0.07551532319029942,
-        "voltage_slope_v_per_day": 0.07732679773425712,
-        "iforest_score": 0.8250815393178408
+        "voltage_slope_v_per_day": 0.07732679773422865,
+        "iforest_score": 0.8209268047164198
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00961",
+    "event_id": "AL00954",
     "t_start": "2025-08-31 05:30:00",
     "t_end": "2025-08-31 05:45:00",
     "assets": [
@@ -4288,23 +4589,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.0562493974981635,
+        "max_abs_voltage_resid_v": 2.0562493974981066,
         "max_abs_identity_resid": 0.04821940801461217,
-        "voltage_slope_v_per_day": 0.35416435512014355,
-        "iforest_score": 0.8099350287614095
+        "voltage_slope_v_per_day": 0.35416435512012934,
+        "iforest_score": 0.7948623472362628
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 4.3028,
-        "rv_sd": 6.7817,
-        "r_id": 4.2437,
-        "r_reg": -0.0634
+        "r_v": 3.939,
+        "rv_sd": 6.9976,
+        "r_id": 4.2603,
+        "r_reg": -0.1696
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4313,7 +4615,7 @@
     }
   },
   {
-    "event_id": "AL00962",
+    "event_id": "AL00955",
     "t_start": "2025-08-31 06:45:00",
     "t_end": "2025-08-31 07:00:00",
     "assets": [
@@ -4321,23 +4623,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.623942482115439,
+        "max_abs_voltage_resid_v": 4.623942482115524,
         "max_abs_identity_resid": 0.018387656792690305,
-        "voltage_slope_v_per_day": 0.2515600113761935,
-        "iforest_score": 0.8155018880394579
+        "voltage_slope_v_per_day": 0.2515600113761792,
+        "iforest_score": 0.8072051672258788
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 6.7031,
-        "rv_sd": 7.7336,
-        "r_id": 1.4643,
-        "r_reg": -0.4802
+        "r_v": 6.8987,
+        "rv_sd": 7.6168,
+        "r_id": 1.3994,
+        "r_reg": -0.5366
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4346,7 +4649,7 @@
     }
   },
   {
-    "event_id": "AL00963",
+    "event_id": "AL00956",
     "t_start": "2025-08-31 07:45:00",
     "t_end": "2025-08-31 09:30:00",
     "assets": [
@@ -4354,25 +4657,25 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.935,
     "evidence": {
       "rules_fired": [
-        "iforest",
         "power_identity",
         "power_identity_persist"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.822349718866519,
+        "max_abs_voltage_resid_v": 2.8223497188664908,
         "max_abs_identity_resid": 0.06712285606559543,
         "voltage_slope_v_per_day": 0.5382661044755246,
-        "iforest_score": 0.7962412108052052,
+        "iforest_score": 0.7890267411761452,
         "pv_ratio_to_peers": 0.9817956677112936
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00964",
+    "event_id": "AL00957",
     "t_start": "2025-08-31 10:30:00",
     "t_end": "2025-08-31 10:45:00",
     "assets": [
@@ -4380,24 +4683,25 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.791211748108907,
+        "max_abs_voltage_resid_v": 1.7912117481089638,
         "max_abs_identity_resid": 0.03503244229972066,
-        "voltage_slope_v_per_day": 0.42578676803287857,
-        "iforest_score": 0.786532025978288,
+        "voltage_slope_v_per_day": 0.4257867680328714,
+        "iforest_score": 0.7807096769013776,
         "pv_ratio_to_peers": 0.9488648874561569
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 4.3881,
-        "rv_sd": 6.2867,
-        "r_id": 4.3509,
-        "r_reg": -0.4289
+        "r_v": 4.4379,
+        "rv_sd": 6.2558,
+        "r_id": 4.4827,
+        "r_reg": -0.5583
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4406,41 +4710,7 @@
     }
   },
   {
-    "event_id": "AL00965",
-    "t_start": "2025-08-31 11:30:00",
-    "t_end": "2025-08-31 12:00:00",
-    "assets": [
-      "M018"
-    ],
-    "verdict": "data_quality",
-    "subtype": "unusual_pattern",
-    "confidence": 0.91,
-    "evidence": {
-      "rules_fired": [
-        "iforest"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 3.8357796375173336,
-        "max_abs_identity_resid": 0.044382881708590914,
-        "voltage_slope_v_per_day": 0.4383190610951113,
-        "iforest_score": 0.7927535350670812,
-        "pv_ratio_to_peers": 0.9728777466658667
-      },
-      "neighbors_affected": 0.125,
-      "shap": {
-        "r_v": 4.6988,
-        "rv_sd": 6.9584,
-        "r_id": 3.6232,
-        "r_reg": -0.5041
-      },
-      "shap_top": {
-        "feature": "rv_sd",
-        "value": 1.7973
-      }
-    }
-  },
-  {
-    "event_id": "AL00966",
+    "event_id": "AL00958",
     "t_start": "2025-08-31 13:00:00",
     "t_end": "2025-08-31 14:15:00",
     "assets": [
@@ -4448,23 +4718,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.3805624486568604,
+        "max_abs_voltage_resid_v": 2.380562448656889,
         "max_abs_identity_resid": 0.07938291202366655,
-        "voltage_slope_v_per_day": 0.2740459562776665,
-        "iforest_score": 0.8130368224610087,
+        "voltage_slope_v_per_day": 0.2740459562776736,
+        "iforest_score": 0.8000221759057606,
         "pv_ratio_to_peers": 0.968791185995332
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00967",
+    "event_id": "AL00959",
     "t_start": "2025-08-31 16:30:00",
     "t_end": "2025-08-31 17:00:00",
     "assets": [
@@ -4472,23 +4743,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.127731381819501,
+        "max_abs_voltage_resid_v": 2.1277313818195864,
         "max_abs_identity_resid": 0.07782140997834328,
-        "voltage_slope_v_per_day": 0.301473484882138,
-        "iforest_score": 0.7889526437436782,
+        "voltage_slope_v_per_day": 0.3014734848821309,
+        "iforest_score": 0.779567790330132,
         "pv_ratio_to_peers": 0.9565188352086462
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00968",
+    "event_id": "AL00960",
     "t_start": "2025-08-31 18:45:00",
     "t_end": "2025-08-31 19:30:00",
     "assets": [
@@ -4496,23 +4768,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.0549702090538915,
+        "max_abs_voltage_resid_v": 4.054970209053948,
         "max_abs_identity_resid": 0.04633115961594221,
-        "voltage_slope_v_per_day": 0.12053225979848187,
-        "iforest_score": 0.8299856749132827
+        "voltage_slope_v_per_day": 0.1205322597984961,
+        "iforest_score": 0.8187301591799759
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 5.7588,
-        "rv_sd": 6.5396,
-        "r_id": 3.9629,
-        "r_reg": -0.4396
+        "r_v": 5.8065,
+        "rv_sd": 6.354,
+        "r_id": 3.9646,
+        "r_reg": -0.4238
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4521,7 +4794,7 @@
     }
   },
   {
-    "event_id": "AL00969",
+    "event_id": "AL00961",
     "t_start": "2025-08-31 20:30:00",
     "t_end": "2025-08-31 22:15:00",
     "assets": [
@@ -4529,6 +4802,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "spike",
+    "rule": "power_identity",
     "confidence": 0.935,
     "evidence": {
       "rules_fired": [
@@ -4536,42 +4810,42 @@
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.622944787126983,
+        "max_abs_voltage_resid_v": 4.622944787126926,
         "max_abs_identity_resid": 0.07085483157507297,
         "voltage_slope_v_per_day": 0.03988934992732979,
-        "iforest_score": 0.8367535343483844
+        "iforest_score": 0.830532375047576
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00970",
-    "t_start": "2025-08-31 23:45:00",
-    "t_end": "2025-09-01 12:45:00",
+    "event_id": "AL00962",
+    "t_start": "2025-08-31 23:30:00",
+    "t_end": "2025-09-01 01:15:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 5.161879470664559,
-        "max_abs_identity_resid": 0.09554934420738019,
-        "voltage_slope_v_per_day": -0.11085893230844264,
-        "iforest_score": 0.8323573109112673,
-        "pv_ratio_to_peers": 1.0101950647086315
+        "max_abs_voltage_resid_v": 4.580560744743991,
+        "max_abs_identity_resid": 0.06039530330245982,
+        "voltage_slope_v_per_day": -0.0577847890039729,
+        "iforest_score": 0.8294393346457998
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 5.8277,
-        "rv_sd": 6.46,
-        "r_id": 3.3565,
-        "r_reg": 0.2425
+        "r_v": 5.7282,
+        "rv_sd": 6.4071,
+        "r_id": 3.5702,
+        "r_reg": 0.2917
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4580,7 +4854,43 @@
     }
   },
   {
-    "event_id": "AL00971",
+    "event_id": "AL00963",
+    "t_start": "2025-09-01 02:00:00",
+    "t_end": "2025-09-01 11:45:00",
+    "assets": [
+      "M018"
+    ],
+    "verdict": "data_quality",
+    "subtype": "unusual_pattern",
+    "rule": "iforest",
+    "confidence": 0.671,
+    "evidence": {
+      "rules_fired": [
+        "iforest",
+        "power_identity"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 5.161879470664616,
+        "max_abs_identity_resid": 0.09554934420738019,
+        "voltage_slope_v_per_day": -0.06069929933707564,
+        "iforest_score": 0.8187301591799759,
+        "pv_ratio_to_peers": 1.0134684916276366
+      },
+      "neighbors_affected": 0.125,
+      "shap": {
+        "r_v": 5.8057,
+        "rv_sd": 6.355,
+        "r_id": 3.9682,
+        "r_reg": -0.4276
+      },
+      "shap_top": {
+        "feature": "rv_sd",
+        "value": 2.6959
+      }
+    }
+  },
+  {
+    "event_id": "AL00964",
     "t_start": "2025-09-01 04:00:00",
     "t_end": "2025-09-02 02:00:00",
     "assets": [
@@ -4588,6 +4898,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "stuck",
+    "rule": "stuck",
     "confidence": 0.97,
     "evidence": {
       "rules_fired": [
@@ -4598,13 +4909,38 @@
         "max_abs_voltage_resid_v": 9.516226694602551,
         "max_abs_identity_resid": 0.009339459476913203,
         "voltage_slope_v_per_day": 2.986320659030792,
-        "iforest_score": 0.7759011079738489
+        "iforest_score": 0.7703982871514168
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00972",
+    "event_id": "AL00965",
+    "t_start": "2025-09-01 12:30:00",
+    "t_end": "2025-09-01 12:45:00",
+    "assets": [
+      "M018"
+    ],
+    "verdict": "data_quality",
+    "subtype": "spike",
+    "rule": "power_identity",
+    "confidence": 0.97,
+    "evidence": {
+      "rules_fired": [
+        "power_identity"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 1.3019241574081093,
+        "max_abs_identity_resid": 0.06069650877814038,
+        "voltage_slope_v_per_day": -0.11085893230844264,
+        "iforest_score": 0.7691339038077736,
+        "pv_ratio_to_peers": 0.8976358532629173
+      },
+      "neighbors_affected": 0.125
+    }
+  },
+  {
+    "event_id": "AL00966",
     "t_start": "2025-09-01 12:30:00",
     "t_end": "2025-09-15 22:45:00",
     "assets": [
@@ -4612,6 +4948,7 @@
     ],
     "verdict": "data_quality",
     "subtype": "energy_gap",
+    "rule": "balance_gap_phase_slow",
     "confidence": 0.871,
     "evidence": {
       "rules_fired": [
@@ -4645,7 +4982,7 @@
     }
   },
   {
-    "event_id": "AL00973",
+    "event_id": "AL00967",
     "t_start": "2025-09-01 13:30:00",
     "t_end": "2025-09-01 16:00:00",
     "assets": [
@@ -4653,34 +4990,69 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.2768702971001744,
+        "max_abs_voltage_resid_v": 3.2768702971001176,
         "max_abs_identity_resid": 0.06734709927740924,
-        "voltage_slope_v_per_day": 0.12699615744752507,
-        "iforest_score": 0.8029101227683948,
+        "voltage_slope_v_per_day": 0.12699615744751797,
+        "iforest_score": 0.7906433725767829,
         "pv_ratio_to_peers": 0.9768009600820518
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 4.4949,
-        "rv_sd": 6.7346,
-        "r_id": 4.3285,
-        "r_reg": -0.4916
+        "r_v": 5.7784,
+        "rv_sd": 6.9117,
+        "r_id": 2.7825,
+        "r_reg": -0.5665
       },
       "shap_top": {
         "feature": "rv_sd",
-        "value": 1.8359
+        "value": 1.8003
       }
     }
   },
   {
-    "event_id": "AL00974",
+    "event_id": "AL00968",
+    "t_start": "2025-09-01 19:00:00",
+    "t_end": "2025-09-01 19:15:00",
+    "assets": [
+      "M018"
+    ],
+    "verdict": "data_quality",
+    "subtype": "unusual_pattern",
+    "rule": "iforest",
+    "confidence": 0.893,
+    "evidence": {
+      "rules_fired": [
+        "iforest"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 2.1647792028655317,
+        "max_abs_identity_resid": 0.0058315832599575785,
+        "voltage_slope_v_per_day": 0.03970435272545317,
+        "iforest_score": 0.7799461109183102
+      },
+      "neighbors_affected": 0.125,
+      "shap": {
+        "r_v": 6.2058,
+        "rv_sd": 8.6582,
+        "r_id": -0.2569,
+        "r_reg": -0.0113
+      },
+      "shap_top": {
+        "feature": "rv_sd",
+        "value": 2.233
+      }
+    }
+  },
+  {
+    "event_id": "AL00969",
     "t_start": "2025-09-01 20:15:00",
     "t_end": "2025-09-01 22:00:00",
     "assets": [
@@ -4688,24 +5060,25 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 2.831869448127435,
+        "max_abs_voltage_resid_v": 2.83186944812752,
         "max_abs_identity_resid": 0.055767141696085376,
-        "voltage_slope_v_per_day": -0.20482472917050434,
-        "iforest_score": 0.812858388756963
+        "voltage_slope_v_per_day": -0.2048247291704972,
+        "iforest_score": 0.809297926873646
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 5.3869,
-        "rv_sd": 6.4619,
-        "r_id": 3.8812,
-        "r_reg": -0.3833
+        "r_v": 5.2549,
+        "rv_sd": 6.4974,
+        "r_id": 3.9727,
+        "r_reg": -0.2876
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4714,69 +5087,32 @@
     }
   },
   {
-    "event_id": "AL00975",
-    "t_start": "2025-09-01 22:15:00",
-    "t_end": "2025-09-01 22:30:00",
-    "assets": [
-      "M030"
-    ],
-    "verdict": "data_quality",
-    "subtype": "unusual_pattern",
-    "confidence": 0.91,
-    "evidence": {
-      "rules_fired": [
-        "iforest"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 6.006835960907068,
-        "max_abs_identity_resid": 0.011600097715887802,
-        "voltage_slope_v_per_day": 0.38860178325871997,
-        "iforest_score": 0.7854867128438641
-      },
-      "neighbors_affected": 0.125,
-      "shap": {
-        "r_v": 5.0573,
-        "rv_sd": 8.2063,
-        "r_id": 0.2886,
-        "r_reg": 1.0144
-      },
-      "shap_top": {
-        "feature": "rv_sd",
-        "value": 2.9236
-      },
-      "linked_rule_alert": {
-        "alert_id": "AL00977",
-        "rule": "voltage_offset",
-        "hours_apart": 0.75
-      }
-    }
-  },
-  {
-    "event_id": "AL00976",
+    "event_id": "AL00970",
     "t_start": "2025-09-01 22:45:00",
-    "t_end": "2025-09-01 23:15:00",
+    "t_end": "2025-09-01 23:00:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.6028551208057706,
+        "max_abs_voltage_resid_v": 1.6028551208058275,
         "max_abs_identity_resid": 0.04066090539145749,
-        "voltage_slope_v_per_day": -0.2360363564863442,
-        "iforest_score": 0.7872228722195409
+        "voltage_slope_v_per_day": -0.2579273801373365,
+        "iforest_score": 0.7836139185055325
       },
       "neighbors_affected": 0.125,
       "shap": {
-        "r_v": 3.7858,
-        "rv_sd": 6.5488,
-        "r_id": 4.3635,
-        "r_reg": -0.0813
+        "r_v": 4.1044,
+        "rv_sd": 6.2905,
+        "r_id": 4.3961,
+        "r_reg": -0.0884
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4785,30 +5121,31 @@
     }
   },
   {
-    "event_id": "AL00977",
+    "event_id": "AL00971",
     "t_start": "2025-09-01 23:15:00",
     "t_end": "2025-09-02 15:45:00",
     "assets": [
       "M030"
     ],
     "verdict": "data_quality",
-    "subtype": "drift",
+    "subtype": "replayed",
+    "rule": "voltage_offset",
     "confidence": 0.921,
     "evidence": {
       "rules_fired": [
         "voltage_offset"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 6.122887802800761,
+        "max_abs_voltage_resid_v": 6.122887802800733,
         "max_abs_identity_resid": 0.02330072760354045,
-        "voltage_slope_v_per_day": 1.9006903978714003,
-        "iforest_score": 0.7313536149084233
+        "voltage_slope_v_per_day": 1.900690397871514,
+        "iforest_score": 0.7360274724151964
       },
       "neighbors_affected": 0.125
     }
   },
   {
-    "event_id": "AL00978",
+    "event_id": "AL00972",
     "t_start": "2025-09-02 00:45:00",
     "t_end": "2025-09-02 03:15:00",
     "assets": [
@@ -4816,24 +5153,25 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.7732416628320493,
+        "max_abs_voltage_resid_v": 3.773241662832106,
         "max_abs_identity_resid": 0.06515816532556352,
-        "voltage_slope_v_per_day": -0.15206674642934914,
-        "iforest_score": 0.8200263736076313
+        "voltage_slope_v_per_day": -0.15206674642934648,
+        "iforest_score": 0.8160761952589941
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 5.718,
-        "rv_sd": 6.3545,
-        "r_id": 3.8578,
-        "r_reg": -0.3834
+        "r_v": 5.729,
+        "rv_sd": 6.3932,
+        "r_id": 3.9458,
+        "r_reg": -0.4407
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4842,7 +5180,7 @@
     }
   },
   {
-    "event_id": "AL00979",
+    "event_id": "AL00973",
     "t_start": "2025-09-02 04:00:00",
     "t_end": "2025-09-02 04:15:00",
     "assets": [
@@ -4850,23 +5188,24 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 1.3004969674892664,
+        "max_abs_voltage_resid_v": 1.3004969674893516,
         "max_abs_identity_resid": 0.049908312448799064,
-        "voltage_slope_v_per_day": -0.10271768176956766,
-        "iforest_score": 0.7853245035699005
+        "voltage_slope_v_per_day": -0.10271768176956414,
+        "iforest_score": 0.7803416281476651
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 3.1575,
-        "rv_sd": 6.8975,
-        "r_id": 4.6875,
-        "r_reg": -0.1808
+        "r_v": 3.3645,
+        "rv_sd": 6.7719,
+        "r_id": 4.6581,
+        "r_reg": -0.1871
       },
       "shap_top": {
         "feature": "rv_sd",
@@ -4875,41 +5214,76 @@
     }
   },
   {
-    "event_id": "AL00980",
+    "event_id": "AL00974",
     "t_start": "2025-09-02 05:00:00",
-    "t_end": "2025-09-02 07:45:00",
+    "t_end": "2025-09-02 06:30:00",
     "assets": [
       "M018"
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.744,
+    "rule": "iforest",
+    "confidence": 0.671,
     "evidence": {
       "rules_fired": [
         "iforest",
         "power_identity"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 4.409376172832651,
+        "max_abs_voltage_resid_v": 4.409376172832594,
         "max_abs_identity_resid": 0.06367670185313279,
-        "voltage_slope_v_per_day": 0.04937745100281708,
-        "iforest_score": 0.8133938073837259
+        "voltage_slope_v_per_day": 0.10446977700360899,
+        "iforest_score": 0.8080554531415103
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 4.2848,
-        "rv_sd": 6.6958,
-        "r_id": 1.5448,
-        "r_reg": 2.8364
+        "r_v": 5.8832,
+        "rv_sd": 6.293,
+        "r_id": 3.2737,
+        "r_reg": -0.0475
       },
       "shap_top": {
         "feature": "rv_sd",
-        "value": 2.6148
+        "value": 1.6401
       }
     }
   },
   {
-    "event_id": "AL00981",
+    "event_id": "AL00975",
+    "t_start": "2025-09-02 07:15:00",
+    "t_end": "2025-09-02 07:45:00",
+    "assets": [
+      "M018"
+    ],
+    "verdict": "data_quality",
+    "subtype": "unusual_pattern",
+    "rule": "iforest",
+    "confidence": 0.893,
+    "evidence": {
+      "rules_fired": [
+        "iforest"
+      ],
+      "scores": {
+        "max_abs_voltage_resid_v": 3.1181478093909902,
+        "max_abs_identity_resid": 0.027814532794304125,
+        "voltage_slope_v_per_day": 0.04937745100280998,
+        "iforest_score": 0.7868215218785068
+      },
+      "neighbors_affected": 0.083,
+      "shap": {
+        "r_v": 7.054,
+        "rv_sd": 8.6669,
+        "r_id": -0.3457,
+        "r_reg": -0.5794
+      },
+      "shap_top": {
+        "feature": "rv_sd",
+        "value": 2.5261
+      }
+    }
+  },
+  {
+    "event_id": "AL00976",
     "t_start": "2025-09-02 08:30:00",
     "t_end": "2025-09-02 08:45:00",
     "assets": [
@@ -4917,202 +5291,28 @@
     ],
     "verdict": "data_quality",
     "subtype": "unusual_pattern",
-    "confidence": 0.91,
+    "rule": "iforest",
+    "confidence": 0.893,
     "evidence": {
       "rules_fired": [
         "iforest"
       ],
       "scores": {
-        "max_abs_voltage_resid_v": 3.1896358138936307,
+        "max_abs_voltage_resid_v": 3.1896358138936876,
         "max_abs_identity_resid": 0.014258139009782168,
         "voltage_slope_v_per_day": -0.03414431366710156,
-        "iforest_score": 0.7989668124805613
+        "iforest_score": 0.7909726455371967
       },
       "neighbors_affected": 0.083,
       "shap": {
-        "r_v": 6.5788,
-        "rv_sd": 8.0955,
-        "r_id": 0.7791,
-        "r_reg": -0.4993
+        "r_v": 6.7024,
+        "rv_sd": 8.1039,
+        "r_id": 0.68,
+        "r_reg": -0.5707
       },
       "shap_top": {
         "feature": "rv_sd",
         "value": 1.9642
-      }
-    }
-  },
-  {
-    "event_id": "AL00982",
-    "t_start": "2025-09-02 09:30:00",
-    "t_end": "2025-09-02 12:00:00",
-    "assets": [
-      "M043"
-    ],
-    "verdict": "data_quality",
-    "subtype": "pv_reading_high",
-    "confidence": 0.818,
-    "evidence": {
-      "rules_fired": [
-        "pv_over_report"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 0.6317792440591177,
-        "max_abs_identity_resid": 0.01012064120766211,
-        "voltage_slope_v_per_day": -0.04364243640581962,
-        "iforest_score": 0.479676458771452,
-        "pv_ratio_to_peers": 1.3525239837210836
-      },
-      "neighbors_affected": 0.125
-    }
-  },
-  {
-    "event_id": "AL00983",
-    "t_start": "2025-09-02 10:30:00",
-    "t_end": "2025-09-02 11:15:00",
-    "assets": [
-      "M018"
-    ],
-    "verdict": "data_quality",
-    "subtype": "spike",
-    "confidence": 0.97,
-    "evidence": {
-      "rules_fired": [
-        "power_identity"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 2.9079222079987517,
-        "max_abs_identity_resid": 0.07840954456511459,
-        "voltage_slope_v_per_day": 0.1960586017549094,
-        "iforest_score": 0.7842000603162265,
-        "pv_ratio_to_peers": 0.9956023009653042
-      },
-      "neighbors_affected": 0.083
-    }
-  },
-  {
-    "event_id": "AL00984",
-    "t_start": "2025-09-02 12:15:00",
-    "t_end": "2025-09-02 16:15:00",
-    "assets": [
-      "M018"
-    ],
-    "verdict": "data_quality",
-    "subtype": "unusual_pattern",
-    "confidence": 0.744,
-    "evidence": {
-      "rules_fired": [
-        "iforest",
-        "power_identity",
-        "power_identity_persist"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 4.7286553244468905,
-        "max_abs_identity_resid": 0.13823227878305924,
-        "voltage_slope_v_per_day": 0.1530949737193129,
-        "iforest_score": 0.8175104172650247,
-        "pv_ratio_to_peers": 0.9864784242644271
-      },
-      "neighbors_affected": 0.083,
-      "shap": {
-        "r_v": 5.4694,
-        "rv_sd": 6.5271,
-        "r_id": 3.8589,
-        "r_reg": -0.3786
-      },
-      "shap_top": {
-        "feature": "rv_sd",
-        "value": 2.2572
-      }
-    }
-  },
-  {
-    "event_id": "AL00985",
-    "t_start": "2025-09-02 19:00:00",
-    "t_end": "2025-09-02 21:30:00",
-    "assets": [
-      "M018"
-    ],
-    "verdict": "data_quality",
-    "subtype": "unusual_pattern",
-    "confidence": 0.744,
-    "evidence": {
-      "rules_fired": [
-        "iforest",
-        "power_identity"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 6.079050546381637,
-        "max_abs_identity_resid": 0.06946969920077424,
-        "voltage_slope_v_per_day": 0.09404527306285138,
-        "iforest_score": 0.8212872539406642
-      },
-      "neighbors_affected": 0.083,
-      "shap": {
-        "r_v": 5.2399,
-        "rv_sd": 6.4538,
-        "r_id": 3.9299,
-        "r_reg": -0.0418
-      },
-      "shap_top": {
-        "feature": "rv_sd",
-        "value": 1.9142
-      }
-    }
-  },
-  {
-    "event_id": "AL00986",
-    "t_start": "2025-09-02 21:30:00",
-    "t_end": "2025-09-03 01:30:00",
-    "assets": [
-      "M030"
-    ],
-    "verdict": "data_quality",
-    "subtype": "drift",
-    "confidence": 0.921,
-    "evidence": {
-      "rules_fired": [
-        "voltage_offset"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 2.607150677670205,
-        "max_abs_identity_resid": 0.01286905637989062,
-        "voltage_slope_v_per_day": -0.15850205112730603,
-        "iforest_score": 0.6872565650624202
-      },
-      "neighbors_affected": 0.083
-    }
-  },
-  {
-    "event_id": "AL00987",
-    "t_start": "2025-09-02 22:30:00",
-    "t_end": "2025-09-03 02:30:00",
-    "assets": [
-      "M018"
-    ],
-    "verdict": "data_quality",
-    "subtype": "unusual_pattern",
-    "confidence": 0.744,
-    "evidence": {
-      "rules_fired": [
-        "iforest",
-        "power_identity"
-      ],
-      "scores": {
-        "max_abs_voltage_resid_v": 4.492474059449535,
-        "max_abs_identity_resid": 0.07034081624777702,
-        "voltage_slope_v_per_day": 0.14841663380059963,
-        "iforest_score": 0.831992003224374
-      },
-      "neighbors_affected": 0.125,
-      "shap": {
-        "r_v": 5.4871,
-        "rv_sd": 6.5549,
-        "r_id": 3.8717,
-        "r_reg": -0.037
-      },
-      "shap_top": {
-        "feature": "rv_sd",
-        "value": 3.0949
       }
     }
   }

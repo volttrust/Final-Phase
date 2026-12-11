@@ -1,5 +1,7 @@
 # Governance (Role 3): final check
 
+> **Rerun on 11 December 2026 with the current detector.** Calibration error (ECE), test months: 0.083 at the start and after A4, **0.066 after B2**. Reviews per day 1.97 → 0.93 (−53 %). Sent to a person: 834 of 1,443 alerts (57.8 %) over the year, 301 of 667 (45.1 %) on the test months. The other figures below are from the 24 November run.
+
 Checked on 2026-11-24, branch `governance-b2` (commit `d4bf43b`). No code was changed. Every number below was recomputed in memory from the current code and the committed results.
 
 ## Summary table

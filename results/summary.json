@@ -7,8 +7,8 @@
     "verdict_accuracy_on_detected": 0.988,
     "events_hidden_by_collection_gap": 5,
     "event_recall_observable": 0.977,
-    "alerts": 577,
-    "alert_precision": 0.969,
+    "alerts": 564,
+    "alert_precision": 0.968,
     "false_alerts_per_day": 0.2,
     "false_alerts_per_feeder_per_day": 0.1,
     "median_time_to_detect_h": 0.0,
@@ -29,8 +29,8 @@
     "verdict_accuracy_on_detected": 0.989,
     "events_hidden_by_collection_gap": 4,
     "event_recall_observable": 0.949,
-    "alerts": 659,
-    "alert_precision": 0.977,
+    "alerts": 667,
+    "alert_precision": 0.978,
     "false_alerts_per_day": 0.1,
     "false_alerts_per_feeder_per_day": 0.05,
     "median_time_to_detect_h": 0.0,
@@ -40,24 +40,24 @@
     "events_with_energy_gap_alert": 21,
     "suspect_top3_hit_rate": 0.762,
     "row_precision": 0.97,
-    "row_recall": 0.464,
+    "row_recall": 0.463,
     "row_false_positive_rate": 0.00231
   },
   "confidence": {
     "fitted_on": "data",
     "window": "val: 2025-05-01 to 2025-07-31",
-    "fit_date": "2026-10-14",
+    "fit_date": "2026-12-11",
     "test_months": {
-      "alerts": 659,
-      "share_right": 0.95,
-      "ece_before": 0.149,
-      "ece_after": 0.075
+      "alerts": 667,
+      "share_right": 0.951,
+      "ece_before": 0.152,
+      "ece_after": 0.083
     },
     "val_and_test_months": {
-      "alerts": 1236,
-      "share_right": 0.94,
-      "ece_before": 0.134,
-      "ece_after": 0.059
+      "alerts": 1231,
+      "share_right": 0.939,
+      "ece_before": 0.131,
+      "ece_after": 0.063
     }
   },
   "site": {
@@ -68,7 +68,14 @@
     "transformer_monitor": false,
     "pv_source": "as_data",
     "use_reference_panel": true,
-    "batch_hours": 12
+    "batch_hours": 12,
+    "peers": [],
+    "network_k": 4.0
+  },
+  "isolation_forest": {
+    "used": true,
+    "usable_train_rows": 490351,
+    "rows_needed": 10000
   },
   "param_overrides": {},
   "phase_map": {
@@ -119,11 +126,11 @@
     }
   },
   "latency": {
-    "batch_seconds_for_full_year": 32.7,
-    "ms_per_15min_snapshot_all_assets": 0.933,
-    "load_seconds": 3.27,
-    "shap_forest_alerts": 199,
-    "shap_seconds_total": 64.62,
-    "shap_ms_per_alert": 324.7
+    "batch_seconds_for_full_year": 76.67,
+    "ms_per_15min_snapshot_all_assets": 2.188,
+    "load_seconds": 7.26,
+    "shap_forest_alerts": 192,
+    "shap_seconds_total": 67.68,
+    "shap_ms_per_alert": 352.5
   }
 }

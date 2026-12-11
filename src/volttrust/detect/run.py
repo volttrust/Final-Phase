@@ -2,6 +2,8 @@
 
     python -m volttrust.detect.run --data data --out results
     python -m volttrust.detect.run --head-meter none --phase-source inferred --pv-source estimated
+    python -m volttrust.detect.run --save-models models     # also write the trained models
+    python -m volttrust.detect.run --models models          # reuse them: no refit
 
 The site options say what the neighborhood's equipment provides.
 """
@@ -12,8 +14,10 @@ import json
 import time
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
+import sklearn
 
 from . import calibrate, detectors, evaluate, features
 from .site import HEAD_METERS, Site
@@ -37,7 +41,13 @@ def main(argv=None):
     ap.add_argument("--confidence-table", default=None,
                     help="fitted_models.json whose confidence_by_rule to use (default: fit on this data's May to Jul)")
     ap.add_argument("--params", default="{}", help='detector parameter overrides as JSON, e.g. {"pv_est_trip_run": 2}')
+    ap.add_argument("--save-models", default=None, metavar="DIR",
+                    help="write the trained Isolation Forest and the confidence table to DIR")
+    ap.add_argument("--models", default=None, metavar="DIR",
+                    help="reuse the models in DIR (from --save-models) instead of fitting them on this data")
     a = ap.parse_args(argv)
+    if a.models and (a.confidence_table or a.no_iforest):
+        ap.error("--models already gives the forest and the confidence table")
     if a.head_meter != "network" and (a.peers or a.network_k is not None):
         ap.error("--peers and --network-k only apply with --head-meter network")
     out = Path(a.out)
@@ -52,7 +62,14 @@ def main(argv=None):
     t1 = time.perf_counter()
     R = features.residuals(D)
     P = detectors.Params(**json.loads(a.params))
-    det = detectors.detect(D, R, P, use_iforest=not a.no_iforest)
+    saved = None
+    if a.models:
+        saved = joblib.load(Path(a.models) / "isolation_forest.joblib")
+        if saved["sklearn_version"] != sklearn.__version__:
+            print(f"warning: the forest was saved with scikit-learn {saved['sklearn_version']}, "
+                  f"this is {sklearn.__version__}")
+        a.confidence_table = str(Path(a.models) / "confidence_by_rule.json")
+    det = detectors.detect(D, R, P, use_iforest=not a.no_iforest, saved_forest=saved)
     t2 = time.perf_counter()
 
     events = pd.read_csv(Path(a.data) / "events.csv")
@@ -152,10 +169,25 @@ def main(argv=None):
     recs = detectors.to_verdict_records(det.alerts[det.alerts.t_start >= "2025-08-01"].head(200))
     (out / "verdicts_sample.json").write_text(json.dumps(recs, indent=2, default=float))
     (out / "fitted_models.json").write_text(json.dumps({**R.models, "confidence_by_rule": cal}, indent=1, default=float))
+    if a.save_models:
+        save_models(Path(a.save_models), det.forest, cal, R.models, a.data)
 
     print(json.dumps(summary, indent=2, default=float))
     print(evaluate.per_type(res).to_string(index=False))
     print(evaluate.confusion(res))
+
+
+def save_models(out: Path, forest: dict | None, cal: dict, fitted: dict, data: str) -> None:
+    """The trained models: Isolation Forest (model, alert threshold, SHAP background) as joblib,
+    confidence per rule and the per-meter physics fits as JSON."""
+    out.mkdir(parents=True, exist_ok=True)
+    if forest is not None:
+        joblib.dump({"model": forest["model"], "threshold": forest["threshold"],
+                     "background": forest["background"], "features": list(detectors.IF_FEATURES),
+                     "sklearn_version": sklearn.__version__, "trained_on": str(data)},
+                    out / "isolation_forest.joblib", compress=3)
+    (out / "confidence_by_rule.json").write_text(json.dumps({"confidence_by_rule": cal}, indent=1, default=float))
+    (out / "physics_fits.json").write_text(json.dumps(fitted, indent=1, default=float))
 
 
 if __name__ == "__main__":

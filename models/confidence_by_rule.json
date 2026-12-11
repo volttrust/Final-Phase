@@ -1,0 +1,381 @@
+{
+ "confidence_by_rule": {
+  "method": "per-rule verdict hit rate, pulled toward the hand-set value",
+  "k": 10,
+  "cap": 0.97,
+  "agree_prior_bonus": 0.04,
+  "fit_date": "2026-12-11",
+  "data": "data",
+  "window": "val: 2025-05-01 to 2025-07-31",
+  "table": {
+   "balance_gap_phase": {
+    "hand_set": 0.7,
+    "single": {
+     "n": 12,
+     "correct": 11,
+     "prior": 0.7,
+     "confidence": 0.818
+    },
+    "agree": {
+     "n": 6,
+     "correct": 5,
+     "prior": 0.74,
+     "confidence": 0.775,
+     "fallback_to_single": false
+    }
+   },
+   "balance_gap_phase_slow": {
+    "hand_set": 0.6,
+    "single": {
+     "n": 31,
+     "correct": 29,
+     "prior": 0.6,
+     "confidence": 0.854
+    },
+    "agree": {
+     "n": 18,
+     "correct": 18,
+     "prior": 0.64,
+     "confidence": 0.871,
+     "fallback_to_single": false
+    }
+   },
+   "dropout": {
+    "hand_set": 0.99,
+    "single": {
+     "n": 81,
+     "correct": 81,
+     "prior": 0.97,
+     "confidence": 0.97
+    },
+    "agree": {
+     "n": 22,
+     "correct": 22,
+     "prior": 0.97,
+     "confidence": 0.97,
+     "fallback_to_single": false
+    }
+   },
+   "group_voltage_drop": {
+    "hand_set": 0.75,
+    "single": {
+     "n": 24,
+     "correct": 22,
+     "prior": 0.75,
+     "confidence": 0.868
+    },
+    "agree": {
+     "n": 11,
+     "correct": 5,
+     "prior": 0.79,
+     "confidence": 0.614,
+     "fallback_to_single": false
+    }
+   },
+   "group_voltage_rise": {
+    "hand_set": 0.8,
+    "single": {
+     "n": 1,
+     "correct": 0,
+     "prior": 0.8,
+     "confidence": 0.727
+    },
+    "agree": {
+     "n": 2,
+     "correct": 2,
+     "prior": 0.8400000000000001,
+     "confidence": 0.867,
+     "fallback_to_single": false
+    }
+   },
+   "head_frequency": {
+    "hand_set": 0.9,
+    "single": {
+     "n": 6,
+     "correct": 6,
+     "prior": 0.9,
+     "confidence": 0.938
+    },
+    "agree": {
+     "n": 0,
+     "correct": 0,
+     "prior": 0.9400000000000001,
+     "confidence": 0.938,
+     "fallback_to_single": true
+    }
+   },
+   "head_mv_step": {
+    "hand_set": 0.85,
+    "single": {
+     "n": 15,
+     "correct": 12,
+     "prior": 0.85,
+     "confidence": 0.82
+    },
+    "agree": {
+     "n": 1,
+     "correct": 0,
+     "prior": 0.89,
+     "confidence": 0.809,
+     "fallback_to_single": false
+    }
+   },
+   "head_outage": {
+    "hand_set": 0.95,
+    "single": {
+     "n": 66,
+     "correct": 59,
+     "prior": 0.95,
+     "confidence": 0.901
+    },
+    "agree": {
+     "n": 0,
+     "correct": 0,
+     "prior": 0.97,
+     "confidence": 0.901,
+     "fallback_to_single": true
+    }
+   },
+   "head_phase_loss": {
+    "hand_set": 0.9,
+    "single": {
+     "n": 7,
+     "correct": 7,
+     "prior": 0.9,
+     "confidence": 0.941
+    },
+    "agree": {
+     "n": 0,
+     "correct": 0,
+     "prior": 0.9400000000000001,
+     "confidence": 0.941,
+     "fallback_to_single": true
+    }
+   },
+   "head_sag": {
+    "hand_set": 0.9,
+    "single": {
+     "n": 18,
+     "correct": 18,
+     "prior": 0.9,
+     "confidence": 0.964
+    },
+    "agree": {
+     "n": 1,
+     "correct": 0,
+     "prior": 0.9400000000000001,
+     "confidence": 0.855,
+     "fallback_to_single": false
+    }
+   },
+   "iforest": {
+    "hand_set": 0.5,
+    "single": {
+     "n": 46,
+     "correct": 45,
+     "prior": 0.5,
+     "confidence": 0.893
+    },
+    "agree": {
+     "n": 4,
+     "correct": 4,
+     "prior": 0.54,
+     "confidence": 0.671,
+     "fallback_to_single": false
+    }
+   },
+   "night_leakage": {
+    "hand_set": 0.75,
+    "single": {
+     "n": 1,
+     "correct": 1,
+     "prior": 0.75,
+     "confidence": 0.773
+    },
+    "agree": {
+     "n": 0,
+     "correct": 0,
+     "prior": 0.79,
+     "confidence": 0.773,
+     "fallback_to_single": true
+    }
+   },
+   "power_identity": {
+    "hand_set": 0.85,
+    "single": {
+     "n": 51,
+     "correct": 51,
+     "prior": 0.85,
+     "confidence": 0.97
+    },
+    "agree": {
+     "n": 7,
+     "correct": 7,
+     "prior": 0.89,
+     "confidence": 0.935,
+     "fallback_to_single": false
+    }
+   },
+   "power_identity_persist": {
+    "hand_set": 0.9,
+    "single": {
+     "n": 0,
+     "correct": 0,
+     "prior": 0.9,
+     "confidence": 0.9
+    },
+    "agree": {
+     "n": 21,
+     "correct": 21,
+     "prior": 0.9400000000000001,
+     "confidence": 0.97,
+     "fallback_to_single": false
+    }
+   },
+   "pv_inverter_trip": {
+    "hand_set": 0.85,
+    "single": {
+     "n": 2,
+     "correct": 2,
+     "prior": 0.85,
+     "confidence": 0.875
+    },
+    "agree": {
+     "n": 0,
+     "correct": 0,
+     "prior": 0.89,
+     "confidence": 0.875,
+     "fallback_to_single": true
+    }
+   },
+   "pv_over_report": {
+    "hand_set": 0.8,
+    "single": {
+     "n": 1,
+     "correct": 1,
+     "prior": 0.8,
+     "confidence": 0.818
+    },
+    "agree": {
+     "n": 3,
+     "correct": 3,
+     "prior": 0.8400000000000001,
+     "confidence": 0.877,
+     "fallback_to_single": false
+    }
+   },
+   "pv_reading_stuck": {
+    "hand_set": 0.9,
+    "single": {
+     "n": 2,
+     "correct": 2,
+     "prior": 0.9,
+     "confidence": 0.917
+    },
+    "agree": {
+     "n": 0,
+     "correct": 0,
+     "prior": 0.9400000000000001,
+     "confidence": 0.917,
+     "fallback_to_single": true
+    }
+   },
+   "pv_underperform": {
+    "hand_set": 0.75,
+    "single": {
+     "n": 27,
+     "correct": 13,
+     "prior": 0.75,
+     "confidence": 0.554
+    },
+    "agree": {
+     "n": 6,
+     "correct": 5,
+     "prior": 0.79,
+     "confidence": 0.806,
+     "fallback_to_single": false
+    }
+   },
+   "register_jump": {
+    "hand_set": 0.9,
+    "single": {
+     "n": 12,
+     "correct": 12,
+     "prior": 0.9,
+     "confidence": 0.955
+    },
+    "agree": {
+     "n": 0,
+     "correct": 0,
+     "prior": 0.9400000000000001,
+     "confidence": 0.955,
+     "fallback_to_single": true
+    }
+   },
+   "stuck": {
+    "hand_set": 0.95,
+    "single": {
+     "n": 0,
+     "correct": 0,
+     "prior": 0.95,
+     "confidence": 0.95
+    },
+    "agree": {
+     "n": 8,
+     "correct": 8,
+     "prior": 0.97,
+     "confidence": 0.97,
+     "fallback_to_single": false
+    }
+   },
+   "tamper_alarm": {
+    "hand_set": 0.8,
+    "single": {
+     "n": 0,
+     "correct": 0,
+     "prior": 0.8,
+     "confidence": 0.8
+    },
+    "agree": {
+     "n": 0,
+     "correct": 0,
+     "prior": 0.8400000000000001,
+     "confidence": 0.8,
+     "fallback_to_single": true
+    }
+   },
+   "voltage_offset": {
+    "hand_set": 0.7,
+    "single": {
+     "n": 28,
+     "correct": 28,
+     "prior": 0.7,
+     "confidence": 0.921
+    },
+    "agree": {
+     "n": 12,
+     "correct": 11,
+     "prior": 0.74,
+     "confidence": 0.836,
+     "fallback_to_single": false
+    }
+   },
+   "voltage_spike": {
+    "hand_set": 0.9,
+    "single": {
+     "n": 6,
+     "correct": 6,
+     "prior": 0.9,
+     "confidence": 0.938
+    },
+    "agree": {
+     "n": 5,
+     "correct": 5,
+     "prior": 0.9400000000000001,
+     "confidence": 0.96,
+     "fallback_to_single": false
+    }
+   }
+  }
+ }
+}

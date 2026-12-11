@@ -1,5 +1,7 @@
 # A4: the "I don't know" verdict, results on the test months (Aug to Dec)
 
+> **Rerun on 11 December 2026 with the current detector.** Test months: 667 alerts (652 matched to an event). Coverage **97.2 %**, 52 alerts uncertain (**7.8 %**, still 45 `head_outage` and 7 `group_voltage_drop`), accuracy of the alerts not uncertain 94.6 %. Calibration error (ECE) **0.083**, just over the 0.08 target (0.079 on the alerts not uncertain). Sent to a person: 301 of 667 (45.1 %) on the test months, 834 of 1,443 (57.8 %) over the year, unchanged by A4. The other figures below are from the 24 November run.
+
 Numbers: `results/conformal_report.csv`. Thresholds: `results/conformal_table.json`.
 Per-alert sets: `results/conformal_sets.csv`. Rebuild: `python scripts/conformal_report.py`.
 
