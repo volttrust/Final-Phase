@@ -464,13 +464,15 @@ def head_flags(D: Data, R: Residuals, P: Params) -> dict:
     return f
 
 
-def isolation_forest(D: Data, R: Residuals, P: Params,
-                     seed: int = 0) -> tuple[np.ndarray, np.ndarray, dict | None, dict]:
+def isolation_forest(D: Data, R: Residuals, P: Params, seed: int = 0,
+                     saved: dict | None = None) -> tuple[np.ndarray, np.ndarray, dict | None, dict]:
     """Per-row Isolation Forest on physics residuals and load-shape features. Train split only.
 
     Its threshold, the if_quantile of the training scores, needs at least 1 / (1 - if_quantile)
     training rows that carry every signal; with fewer (meters that send no voltage or current have
-    none) the forest is skipped. The last value returned says whether it ran, and on how many rows."""
+    none) the forest is skipped. The last value returned says whether it ran, and on how many rows.
+    `saved` is a forest this function returned before (model, threshold, background): it is reused
+    as it is, with no refit."""
     Pk = D.m["active_power_kw"]
     hour = D.idx.hour.values
     train = D.split == "train"
@@ -488,6 +490,12 @@ def isolation_forest(D: Data, R: Residuals, P: Params,
     X = feats.reshape(-1, feats.shape[-1])
     ok = np.isfinite(X).all(1)
     tr = np.repeat(train, D.H) & ok
+    if saved is not None:
+        score = np.full(len(X), np.nan)
+        score[ok] = -saved["model"].score_samples(X[ok])
+        score = score.reshape(D.T, D.H)
+        forest = {**saved, "features": feats}
+        return score > saved["threshold"], score, forest, {"used": True, "source": "saved model"}
     status = {"used": False, "usable_train_rows": int(tr.sum()), "rows_needed": round(1 / (1 - P.if_quantile))}
     if status["usable_train_rows"] < status["rows_needed"]:
         status["reason"] = "too few training rows carry every forest signal (voltage, current, power, registers)"
@@ -500,7 +508,7 @@ def isolation_forest(D: Data, R: Residuals, P: Params,
     score[ok] = -model.score_samples(X[ok])
     thr = np.quantile(score[sample], P.if_quantile)
     score = score.reshape(D.T, D.H)
-    forest = {"model": model, "features": feats, "background": X[sample[:1000]]}
+    forest = {"model": model, "threshold": float(thr), "features": feats, "background": X[sample[:1000]]}
     return score > thr, score, forest, status
 
 
@@ -579,6 +587,7 @@ class Detection:
     if_score: np.ndarray
     timing: dict = None
     iforest: dict = None        # whether the Isolation Forest ran, and why not
+    forest: dict = None         # the fitted forest (model, threshold, SHAP background), to save or reuse
 
 
 def _runs(mask: np.ndarray, gap: int) -> list[tuple[int, int]]:
@@ -830,20 +839,21 @@ def _name_replays(al: pd.DataFrame, D: Data, P: Params, site) -> pd.DataFrame:
     return al
 
 
-def detect(D: Data, R: Residuals, P: Params | None = None, use_iforest: bool = True) -> Detection:
+def detect(D: Data, R: Residuals, P: Params | None = None, use_iforest: bool = True,
+           saved_forest: dict | None = None) -> Detection:
     with warnings.catch_warnings():
         # empty windows (nights, lost batches) are expected and give NaN, which every rule treats as "no flag"
         warnings.simplefilter("ignore", RuntimeWarning)
-        return _detect(D, R, P or Params(), use_iforest)
+        return _detect(D, R, P or Params(), use_iforest, saved_forest)
 
 
-def _detect(D: Data, R: Residuals, P: Params, use_iforest: bool) -> Detection:
+def _detect(D: Data, R: Residuals, P: Params, use_iforest: bool, saved_forest: dict | None = None) -> Detection:
     site = D.site
     has_head = site.has_head if site is not None else True
     mf, ev = meter_flags(D, R, P)
     hf = head_flags(D, R, P)
     if use_iforest:
-        mf["iforest"], if_score, forest, iforest = isolation_forest(D, R, P)
+        mf["iforest"], if_score, forest, iforest = isolation_forest(D, R, P, saved=saved_forest)
     else:
         mf["iforest"], if_score, forest = np.zeros((D.T, D.H), bool), np.zeros((D.T, D.H)), None
         iforest = {"used": False, "reason": "turned off"}
@@ -998,7 +1008,7 @@ def _detect(D: Data, R: Residuals, P: Params, use_iforest: bool) -> Detection:
         al = link_rule_alerts(al)
         al = network_evidence(al, D, P)
     flags = {**mf, **hf, **{f"tx_{k}": v for k, v in tx.items()}}
-    return Detection(al, meter_rule, head_rule, tx_flag, flags, ev, if_score, timing, iforest)
+    return Detection(al, meter_rule, head_rule, tx_flag, flags, ev, if_score, timing, iforest, forest)
 
 
 def network_evidence(al: pd.DataFrame, D: Data, P: Params) -> pd.DataFrame:
