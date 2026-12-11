@@ -7,10 +7,10 @@
     "verdict_accuracy_on_detected": 0.988,
     "events_hidden_by_collection_gap": 2,
     "event_recall_observable": 0.965,
-    "alerts": 484,
-    "alert_precision": 0.948,
-    "false_alerts_per_day": 0.27,
-    "false_alerts_per_feeder_per_day": 0.14,
+    "alerts": 488,
+    "alert_precision": 0.953,
+    "false_alerts_per_day": 0.25,
+    "false_alerts_per_feeder_per_day": 0.12,
     "median_time_to_detect_h": 0.0,
     "median_time_to_operator_h": 8.25,
     "median_time_to_operator_h_physical": 7.88,
@@ -18,7 +18,7 @@
     "events_with_energy_gap_alert": 19,
     "suspect_top3_hit_rate": 0.737,
     "row_precision": 0.981,
-    "row_recall": 0.407,
+    "row_recall": 0.408,
     "row_false_positive_rate": 0.00125
   },
   "test": {
@@ -29,10 +29,10 @@
     "verdict_accuracy_on_detected": 0.98,
     "events_hidden_by_collection_gap": 3,
     "event_recall_observable": 0.971,
-    "alerts": 845,
-    "alert_precision": 0.959,
-    "false_alerts_per_day": 0.23,
-    "false_alerts_per_feeder_per_day": 0.11,
+    "alerts": 835,
+    "alert_precision": 0.954,
+    "false_alerts_per_day": 0.25,
+    "false_alerts_per_feeder_per_day": 0.12,
     "median_time_to_detect_h": 0.0,
     "median_time_to_operator_h": 6.5,
     "median_time_to_operator_h_physical": 4.75,
@@ -40,24 +40,24 @@
     "events_with_energy_gap_alert": 25,
     "suspect_top3_hit_rate": 0.76,
     "row_precision": 0.979,
-    "row_recall": 0.45,
-    "row_false_positive_rate": 0.0017
+    "row_recall": 0.451,
+    "row_false_positive_rate": 0.00171
   },
   "confidence": {
     "fitted_on": "data",
     "window": "val: 2025-05-01 to 2025-07-31",
-    "fit_date": "2026-10-14",
+    "fit_date": "2026-12-11",
     "test_months": {
-      "alerts": 845,
-      "share_right": 0.871,
-      "ece_before": 0.149,
-      "ece_after": 0.054
+      "alerts": 835,
+      "share_right": 0.869,
+      "ece_before": 0.147,
+      "ece_after": 0.076
     },
     "val_and_test_months": {
-      "alerts": 1329,
-      "share_right": 0.894,
-      "ece_before": 0.189,
-      "ece_after": 0.038
+      "alerts": 1323,
+      "share_right": 0.895,
+      "ece_before": 0.192,
+      "ece_after": 0.055
     }
   },
   "site": {
@@ -68,7 +68,14 @@
     "transformer_monitor": false,
     "pv_source": "as_data",
     "use_reference_panel": true,
-    "batch_hours": 12
+    "batch_hours": 12,
+    "peers": [],
+    "network_k": 4.0
+  },
+  "isolation_forest": {
+    "used": true,
+    "usable_train_rows": 489299,
+    "rows_needed": 10000
   },
   "param_overrides": {},
   "phase_map": {
@@ -119,11 +126,11 @@
     }
   },
   "latency": {
-    "batch_seconds_for_full_year": 32.43,
-    "ms_per_15min_snapshot_all_assets": 0.925,
-    "load_seconds": 2.87,
-    "shap_forest_alerts": 530,
-    "shap_seconds_total": 171.65,
-    "shap_ms_per_alert": 323.9
+    "batch_seconds_for_full_year": 65.45,
+    "ms_per_15min_snapshot_all_assets": 1.868,
+    "load_seconds": 5.32,
+    "shap_forest_alerts": 532,
+    "shap_seconds_total": 201.68,
+    "shap_ms_per_alert": 379.1
   }
 }

@@ -1,10 +1,11 @@
 true_type,r_id,r_v,rv_sd
-clock_skew,0,0,96
+clock_skew,0,1,97
 coordinated_fdi,0,0,2
 drift_current,0,0,1
-high_resistance_joint,0,2,55
+drift_voltage,0,1,0
+high_resistance_joint,0,2,50
 leakage,0,0,1
-meter_end_of_life,2,0,87
-no event (false alert),0,0,38
-noise_growth,2,0,233
+meter_end_of_life,2,0,90
+no event (false alert),0,2,39
+noise_growth,2,0,231
 replay,0,0,11

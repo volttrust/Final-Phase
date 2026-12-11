@@ -1,5 +1,7 @@
 # B2: confidence learns from operators, simulated on the test months (Aug to Dec)
 
+> **Rerun on 11 December 2026 with the current detector.** Calibration error (ECE) on the test alerts **0.083 → 0.066** (target ≤ 0.08, met only after learning). Incidents sent to a person 143 → 141 of 410, reviews per day 0.93 → 0.92. The simulated operators answered 225 incidents: 254 observations, 234 approvals and 20 overrides. `group_voltage_rise` (single): 28 alerts, really right 0.607, stated confidence 0.690 on average while learning and 0.722 at the end. The other figures below are from the 24 November run.
+
 Numbers: `results/operator_learning_report.csv` (headline, then one row per rule and cell).
 Rebuild: `python scripts/operator_learning.py`. Logic: `escalation/router.py` (section "B2").
 

@@ -4,18 +4,18 @@
  "target_coverage": 0.9,
  "window": "val",
  "min_group": 20,
- "calibration_alerts": 559,
+ "calibration_alerts": 546,
  "alerts_per_rule": {
-  "dropout": 105,
+  "dropout": 103,
   "head_outage": 66,
-  "iforest": 65,
-  "power_identity": 55,
+  "power_identity": 58,
+  "iforest": 50,
   "balance_gap_phase_slow": 47,
   "voltage_offset": 40,
   "group_voltage_drop": 35,
   "power_identity_persist": 21,
+  "head_sag": 19,
   "pv_underperform": 19,
-  "head_sag": 18,
   "head_mv_step": 16,
   "balance_gap_phase": 16,
   "register_jump": 12,
@@ -34,7 +34,7 @@
   "dropout": 0.03,
   "group_voltage_drop": 0.677696,
   "head_outage": 0.912,
-  "iforest": 0.256,
+  "iforest": 0.329,
   "power_identity": 0.065,
   "power_identity_persist": 0.03,
   "voltage_offset": 0.164,
@@ -58,7 +58,9 @@
    "data_quality": 7
   },
   "head_phase_loss": {},
-  "head_sag": {},
+  "head_sag": {
+   "data_quality": 1
+  },
   "iforest": {
    "equipment_fault": 1
   },

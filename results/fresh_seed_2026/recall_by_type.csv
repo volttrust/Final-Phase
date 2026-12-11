@@ -5,7 +5,7 @@ biased_reading,clock_skew,6,1.0,1.0,False,0.0,9.125,0.5
 corrupted_reading,dropout,25,0.92,1.0,False,0.0,4.25,1.0
 corrupted_reading,spike,40,0.925,0.973,False,0.0,6.5,
 degraded_sensor,drift_current,8,0.75,1.0,False,182.875,190.625,0.833
-degraded_sensor,drift_voltage,8,1.0,1.0,False,90.0,98.375,0.833
+degraded_sensor,drift_voltage,8,1.0,1.0,False,86.875,92.375,0.833
 degraded_sensor,noise_growth,6,1.0,1.0,False,0.5,9.0,0.5
 degraded_sensor,pv_reading_stuck,4,1.0,1.0,False,0.0,1.125,
 degraded_sensor,stuck,15,1.0,1.0,False,0.0,8.5,0.5
@@ -18,7 +18,7 @@ equipment_fault,pv_soiling,3,1.0,1.0,False,128.75,140.75,
 equipment_fault,transformer_cooling,2,0.0,,False,,,
 falsified_reading,coordinated_fdi,4,1.0,1.0,True,0.0,3.5,
 falsified_reading,pv_inflated_report,4,1.0,1.0,False,2.875,9.375,
-falsified_reading,replay,4,1.0,1.0,True,8.625,13.0,1.0
+falsified_reading,replay,4,1.0,1.0,True,6.5,11.25,1.0
 falsified_reading,tamper_report,6,1.0,1.0,False,0.0,8.0,1.0
 falsified_reading,theft_bypass,6,1.0,1.0,False,0.0,0.25,0.833
 grid_event,frequency_excursion,2,1.0,1.0,False,0.0,4.875,
