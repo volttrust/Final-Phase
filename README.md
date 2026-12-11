@@ -169,14 +169,6 @@ Each of these closes a gap we found in our own Phase 1 work.
 | **One-command demo** | `python scripts/demo.py` starts everything | | `scripts/demo.py` |
 | *Experimental:* investigation agent | A rule-based pipeline (detect, look up similar cases, explain, propose) with its own API. **Not part of the demo** | | `src/volttrust/agent/` |
 
-## Known limits
-
-- **Four hard triggers wait for detector inputs.** Safety classes, physical actions, novelty and "detectors agree" are in the policy and tested with hand-made inputs, but the detector does not produce their inputs yet.
-- **No human pilot yet.** Over- and under-trust are measured only with simulated, perfect operators. Pilot mode and its scoring script are ready.
-- **Slow faults.** Current-sensor problems keep the power equation intact, so they show only in the phase balance: caught after 128 to 190 h, pointing to a phase rather than a home. A failing transformer cooling system is hard to see without an oil sensor. Voltage drift and solar-reading attacks are caught about 41% of the time within 72 h.
-- **Collection gaps.** About 10% of readings are never collected, as in a real system, and some short events fall entirely inside those gaps. An attacker who makes peak-load batches fail is not caught (documented in the campaign).
-- **Simulated data.** Real labelled fault data is rare, as the brief says. A real deployment would start in shadow mode: verdicts logged, nothing acted on.
-
 ---
 
 # Going deeper
