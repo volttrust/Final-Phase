@@ -22,17 +22,17 @@ The main idea is simple: **the neighbors are witnesses.** When every meter on a 
 
 ## What are the results?
 
-**94% of problems detected, 98% right verdicts, 0.11 false alerts per feeder per day.** Measured on a fresh dataset (seed 2026) that was never used for tuning. An event counts as detected when an alert starts on one of its assets while it is happening.
+**94% of problems detected, 98% right verdicts, 0.12 false alerts per feeder per day.** Measured on a fresh dataset (seed 2026) that was never used for tuning. An event counts as detected when an alert starts on one of its assets while it is happening.
 
 | Measure | Target | Test months, seed 42 | Test months, fresh seed 2026 |
 |---|---|---|---|
 | Problems detected (recall) | ≥ 0.90 | 0.91 | **0.94** |
 | Right verdict, when detected | ≥ 0.85 | 0.99 | **0.98** |
-| False alerts per feeder per day | ≤ 1 | 0.05 | **0.11** |
-| Alert precision | | 0.98 | 0.96 |
+| False alerts per feeder per day | ≤ 1 | 0.05 | **0.12** |
+| Alert precision | | 0.98 | 0.95 |
 | Theft: right home among the 3 to check | ≥ 0.70 | 0.76 | 0.76 |
-| Confidence calibration error | ≤ 0.08 | 0.075 (0.064 after learning from operators) | 0.054 |
-| Processing time | < 1 s | about 1 ms for all 48 meters | |
+| Confidence calibration error | ≤ 0.08 | 0.083, just over the target (0.066 after learning from operators) | 0.076 |
+| Processing time | < 1 s | about 2 ms for all 48 meters | |
 | Time until an operator sees an alert (median) | | 7.75 h | 6.5 h |
 
 The operator sees most alerts hours later because meters report in 12-hour batches, as STEG's meters do. Power-cut and tamper alarms arrive at once.
@@ -77,6 +77,23 @@ python scripts/rebuild_governance.py
 
 To check everything works: `python -m pytest -q`, and in `web/`: `npm run typecheck && npm run lint && npm test && npm run e2e`.
 
+### Trained models
+
+`models/` holds the models trained on seed 42 (January to April for the forest, May to July for the confidence):
+
+| File | Content |
+|---|---|
+| `isolation_forest.joblib` | The Isolation Forest on the physics residuals, its alert threshold and the SHAP background, with the scikit-learn version it was saved with |
+| `confidence_by_rule.json` | The confidence of each rule, measured on the validation months |
+| `physics_fits.json` | Each meter's fitted voltage and load profile, for reference: they describe seed 42's own homes, so every run fits them on its own data |
+
+```bash
+# rebuild them
+PYTHONPATH=src python -m volttrust.detect.run --data data --out results --save-models models
+# reuse the forest and the confidence table on another dataset, with no refit
+PYTHONPATH=src python -m volttrust.detect.run --data data_2026 --out results/fresh_seed_2026 --models models
+```
+
 `python -m volttrust.detect.run --help` lists the equipment options: with or without a substation meter, with STEG's phase map or with phases inferred from the data, with or without a transformer oil sensor.
 
 ---
@@ -101,14 +118,25 @@ Everything in this part is required by the brief. Together it is the working sin
 | Detect equipment faults, degraded sensors, biased, corrupted and falsified readings, natural failures | Physics checks against the neighbors and the substation, a solar reference panel, an Isolation Forest on the physics residuals | Recall 0.94 on the fresh seed (`results/recall_by_type.csv`) |
 | **Tell a genuine grid event from a data-quality problem** | Every alert gets one of three verdicts: grid event, equipment fault, data problem | **98% right verdict** (`results/verdict_confusion.csv`) |
 
+**Why not just an outlier detector?** We scored plain detectors the same way, with the same threshold rule, on the test months of seed 42 (`scripts/baselines.py`, `results/baselines.csv`):
+
+| Detector | Problems detected | Alert precision | False alerts per feeder per day | Verdict |
+|---|---|---|---|---|
+| **Voltrust** (physics rules, solar checks, forest, verdict table) | **0.91** | 0.98 | 0.05 | 99% right |
+| Isolation Forest on the physics residuals, no rules | 0.19 | 1.00 | 0.00 | none |
+| Isolation Forest on the raw readings | 0.03 | 0.09 | 0.10 | none |
+| One-Class SVM on the raw readings | 0.12 | 0.67 | 0.08 | none |
+
+At about the same false-alert rate, the raw-reading detectors find almost nothing: most problems leave each reading looking ordinary on its own, and show only against the neighbors and the physics. The physics residuals make the forest precise, and the rules find most of the problems.
+
 ## Goal 2: confidence and explainability
 
 | The brief asks | What we built | Result |
 |---|---|---|
-| A confidence score | Measured per rule on the validation months, not set by hand | Calibration error 0.075 (target ≤ 0.08) |
+| A confidence score | Measured per rule on the validation months, not set by hand | Calibration error 0.076 on the fresh seed, 0.083 on seed 42 (target ≤ 0.08); 0.066 once it learns from operators |
 | A plain-language explanation | Four lines per alert, in English and French: what we saw, why we think so, what to check, evidence. Built only from logged numbers | `app/templates.yaml`, `app/explain.py` |
 | An auditable decision log | Hash-chained SQLite log with the detector version, the data window and a SHA-256 of the raw readings behind each decision | `escalation/router.py` |
-| Interpretable methods (SHAP, LIME, rule-backed models) | Physics rules, a rule table, SHAP on the Isolation Forest | SHAP names the corrupted signal 94% of the time (`results/explanation_quality.csv`) |
+| Interpretable methods (SHAP, LIME, rule-backed models) | Physics rules, a rule table, SHAP on the Isolation Forest | SHAP names the corrupted signal 95% of the time (`results/explanation_quality.csv`) |
 
 ## Goal 3: human-AI escalation and governance
 
@@ -133,10 +161,10 @@ The brief allows multi-node sharing to stay a design. We built and measured it; 
 
 | The brief asks | Result | Where |
 |---|---|---|
-| Detection precision and recall | 0.96 and 0.94 (fresh seed) | `results/fresh_seed_2026/summary.json` |
-| False-positive rate | 0.11 false alerts per feeder per day | same |
-| Explanation quality | SHAP names the right signal 94% of the time | `results/explanation_quality.csv` |
-| Response latency | About 1 ms per snapshot; median 6.5 to 7.75 h until the operator sees an alert, because of 12-hour batches | `results/summary.json` |
+| Detection precision and recall | 0.95 and 0.94 (fresh seed) | `results/fresh_seed_2026/summary.json` |
+| False-positive rate | 0.12 false alerts per feeder per day | same |
+| Explanation quality | SHAP names the right signal 95% of the time. Fidelity: setting that signal to normal clears the alert 100% of the time (a random other signal: 50%). Stability: the same signal is named 99.6% of the time under small noise, and 97% of alerts of one problem type name the same signal | `results/explanation_quality.csv`, `results/explanation_checks.csv` |
+| Response latency | About 2 ms per snapshot; median 6.5 to 7.75 h until the operator sees an alert, because of 12-hour batches | `results/summary.json` |
 
 ---
 
@@ -149,10 +177,10 @@ Each of these closes a gap we found in our own Phase 1 work.
 | Addition | Gap it closes | Result | Where |
 |---|---|---|---|
 | **Trusted data stream** | The brief defines the trust layer as standing "between raw data and automated action". Phase 1 only labelled readings. Now automatic decisions write a cleaned copy, where suspect values are replaced by the physics estimate | **Voltage error cut by 48%** against the true values. Readings waiting for a person are never touched | [`results/trusted_readings_report.md`](results/trusted_readings_report.md) |
-| **"I'm not sure" verdict** | Over-trust. Split conformal prediction marks an alert uncertain when more than one verdict fits, and sends it to a person | Coverage 97.2% (target 90%), 7.9% of alerts uncertain | [`results/conformal_report.md`](results/conformal_report.md) |
+| **"I'm not sure" verdict** | Over-trust. Split conformal prediction marks an alert uncertain when more than one verdict fits, and sends it to a person | Coverage 97.2% (target 90%), 7.8% of alerts uncertain | [`results/conformal_report.md`](results/conformal_report.md) |
 | **Enforced safety controls** | Thresholds that only lived in the policy file. Now: undo within 15 minutes, a T3 nobody answers falls back to a safe default, a circuit breaker stops automatic actions after 20 and survives a restart | Tested in `escalation/test_router.py` | [`results/governance_check.md`](results/governance_check.md) |
-| **Incident grouping** | Under-trust: 57% of alerts went to a person, mostly one outage counted many times. Alerts from one cause on one feeder are now one incident and one review | **Reviews per day −53%**, no real problem lost | [`results/incidents_report.md`](results/incidents_report.md) |
-| **Confidence that learns from operators** | Overrides fed nothing back. Each approval or override now moves that rule's confidence a little. Two overrides in a row send the next similar alert to a person | Calibration error 0.075 → 0.064 | [`results/operator_learning_report.md`](results/operator_learning_report.md) |
+| **Incident grouping** | Under-trust: 58% of alerts went to a person, mostly one outage counted many times. Alerts from one cause on one feeder are now one incident and one review | **Reviews per day −53%**, no real problem lost | [`results/incidents_report.md`](results/incidents_report.md) |
+| **Confidence that learns from operators** | Overrides fed nothing back. Each approval or override now moves that rule's confidence a little. Two overrides in a row send the next similar alert to a person | Calibration error 0.083 → 0.066 | [`results/operator_learning_report.md`](results/operator_learning_report.md) |
 | **Attack Arena and campaign** | Small samples (4 events per attack). Every attack is injected 200 times at clean moments, with 95% ranges | e.g. coordinated false data 100%, voltage bias 99%, replay 82% on the attacked home | [`results/arena_campaign.md`](results/arena_campaign.md) |
 | **Blind red team** | We tuned the detector, so our own attacks can't fully test it. Five attacks were written by a team that never saw the detector | Found one blind spot (fake power-cut alarms, 0% → 99% after a fix). One is kept as a known limit | [`docs/blind_attacks.md`](docs/blind_attacks.md) |
 | **Breaking point** | "How far can it be fooled?" We increased the number of colluding meters until the system failed | With a substation meter, it never blamed an honest home in 120 runs. Without one, it does once 4 of 8 homes lie | [`results/network/breaking_point.md`](results/network/breaking_point.md) |
@@ -162,12 +190,33 @@ Each of these closes a gap we found in our own Phase 1 work.
 | Addition | What it is | Result | Where |
 |---|---|---|---|
 | **Working multi-node sharing** | Three neighborhoods (seeds 42, 2026, 7). Each shares one number per 15 minutes: the median voltage of its homes relative to normal. No meter number, no reading | Without a substation meter, honest homes blamed in 66 of 120 runs. With the other neighborhoods as witnesses: **7 of 120**, and no attack goes unseen | `src/volttrust/network/witness.py`, [`results/network/`](results/network/) |
-| **Pattern cards** | After an operator confirms an attack, a small signed card (type, shape, size buckets, no readings) goes to the other nodes. The same pattern in 3 neighborhoods alerts a person at STEG | | `src/volttrust/network/cards.py` |
-| **Shared rule track records** | A new neighborhood borrows the others' rule track records, and a lying node is tested | On the test months, calibration error 0.094 with the network against 0.164 alone. In the first four weeks the network does not help yet (0.249 against 0.164) | `scripts/shared_learning.py`, `results/shared_learning.csv`, `results/poisoning.csv` |
+| **Pattern cards** | After an operator confirms an attack, a small card signed with an HMAC key (type, shape, size buckets, no readings) goes to the other nodes. The same pattern in 3 neighborhoods alerts a person at STEG | | `src/volttrust/network/cards.py` |
+| **Shared rule track records** | A new neighborhood borrows the others' rule track records, and a lying node is tested | On the test months, calibration error 0.094 with the network against 0.163 alone. In the first four weeks the network does not help yet (0.239 against 0.166) | `scripts/shared_learning.py`, `results/shared_learning.csv`, `results/poisoning.csv` |
 | **3D digital twin** | Three neighborhoods placed near Tunis. Pick a home, run an attack, read the verdict, and switch on **Show the truth** to see the true value next to the reported one | | `web/` |
 | **Live attacks** | Any data attack on any home of Neighborhood 1 runs through the real detector in a few seconds | | `src/volttrust/arena.py`, `scripts/arena_server.py` |
 | **One-command demo** | `python scripts/demo.py` starts everything | | `scripts/demo.py` |
 | *Experimental:* investigation agent | A rule-based pipeline (detect, look up similar cases, explain, propose) with its own API. **Not part of the demo** | | `src/volttrust/agent/` |
+
+## Business scope
+
+VoltTrust is offered to STEG as a yearly subscription per smart meter, after a paid 6-month pilot in one zone that starts in shadow mode. All figures are estimates; the full analysis is in the project report, section 15.
+
+| The bonus asks | Our plan |
+|---|---|
+| **Budget** | 6-month pilot for one substation: 13,500 to 37,000 TND (integration with STEG's systems 10,000 to 25,000, server 1,500 to 6,000, field visits 1,000 to 3,000, operator training 1,000 to 3,000), up to 44,500 TND with optional sensors. Funding needed for 2027 and 2028: about 217 k TND. Price: 1 to 3 TND per meter per year (1.7 TND on average), repaid by recovering 3.7 to 6.6 kWh per meter a year |
+| **Implementation** | Agreement, connection, 2 months in shadow mode, then 2 months live: 6 to 8 months with 2 engineers, a part-time STEG grid engineer and 1 to 2 operators |
+| **Production** | Containers inside STEG's data center with a versioned policy file; the data never leaves. Alarms are handled in minutes, other checks on each 12-hour batch. If VoltTrust stops, STEG's systems carry on unchanged |
+| **Continuous training** | Monthly refit, calibration reviewed every quarter. Labels come from operator approvals, overrides and field checks; each new model is shadow-tested and approved first. About 0.25 to 0.5 data engineer per district |
+| **Integration** | Reads the head-end, the meter data system (MDMS) and GIS. Writes suspect-reading flags and work orders. An add-on, not a replacement; the main risk is data access |
+| **Deployment cost** | Pilot 13.5 to 44.5 k TND. After that, software set-up per substation is almost free; the cost drivers are integration, optional retrofit hardware (0 to 7,500 TND per substation) and support staff. Compute stays small: a full year for 48 meters is checked in under a minute on a laptop |
+
+| Year | Stage | Meters | Revenue | Costs | Result |
+|---|---|---|---|---|---|
+| 2027 | Pilot and first zone | ≈ 5,000 | 25 k TND | 135 k TND | −110 k TND |
+| 2028 | Pilot zones | ≈ 75,000 | 128 k TND | 235 k TND | −107 k TND |
+| 2029 | All first-phase zones | ≈ 340,000 | 578 k TND | 280 k TND | +298 k TND |
+
+Break-even at about 140,000 meters (2029).
 
 ## Known limits
 
@@ -252,6 +301,8 @@ The other results:
 | Result | Command |
 |---|---|
 | Arena campaign | `PYTHONPATH=src python scripts/arena_campaign.py --runs 200` |
+| Plain detectors (baselines) | `python scripts/baselines.py` |
+| Explanation fidelity and stability | `python scripts/explanation_checks.py` |
 | Breaking point | `PYTHONPATH=src python scripts/breaking_point.py` |
 | Three neighborhoods, full year | `PYTHONPATH=src python scripts/network_year_eval.py` |
 | Shared rule track records | `python scripts/shared_learning.py --nodes seed42=results seed2026=results/fresh_seed_2026 --split-by-feeder` |
