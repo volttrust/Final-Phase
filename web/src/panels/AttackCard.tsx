@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Zap } from 'lucide-react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Button } from '@astryxdesign/core/Button'
-import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { StatusDot } from '@astryxdesign/core/StatusDot'
 import { Text } from '@astryxdesign/core/Text'
 import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton'
@@ -12,6 +11,7 @@ import { useTwin } from '../store'
 import { ATTACK_GROUPS, S } from '../strings.en'
 import { REDUCED_MOTION } from '../theme'
 import type { Neighborhood } from '../types'
+import { ArcLoader } from './ArcLoader'
 
 const LIVE_POLL_MS = 3000
 
@@ -154,7 +154,7 @@ export function AttackCard({ nb }: { nb: Neighborhood }) {
       {/* one status region only (no Button isLoading): the e2e suite reads it with getByRole('status') */}
       {running && (
         <div role="status">
-          <ProgressBar isIndeterminate label={liveRunning ? S.attack.computing : S.attack.running} />
+          <ArcLoader label={liveRunning ? S.attack.computing : S.attack.running} />
         </div>
       )}
       {error && (

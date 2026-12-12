@@ -3,7 +3,6 @@ import { motion } from 'motion/react'
 import { Inbox } from 'lucide-react'
 import { Button } from '@astryxdesign/core/Button'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
-import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { cn } from '@/lib/utils'
 import { getOpsStatus, getQueue } from '../../api'
 import { splitAtMoment } from '../../lib/ops'
@@ -13,6 +12,7 @@ import { EASE } from '../../theme'
 import type { Neighborhood, OpsQueue, OpsStatus } from '../../types'
 import { IncidentView } from './IncidentView'
 import { Queue } from './Queue'
+import { ArcLoader } from '../ArcLoader'
 
 const STATUS_POLL_MS = 3000
 
@@ -136,7 +136,7 @@ function DeskMessage({
     <div className="grid h-full place-items-center p-8">
       <div role={alert ? 'alert' : undefined} className="flex w-full max-w-sm flex-col gap-3">
         <EmptyState title={text} isCompact />
-        {busy && <ProgressBar isIndeterminate isLabelHidden label={S.ops.busy} />}
+        {busy && <ArcLoader isLabelHidden label={S.ops.busy} />}
       </div>
     </div>
   )

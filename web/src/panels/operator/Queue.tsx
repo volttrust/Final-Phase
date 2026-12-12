@@ -2,7 +2,6 @@ import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Heading } from '@astryxdesign/core/Heading'
-import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Switch } from '@astryxdesign/core/Switch'
 import { Text } from '@astryxdesign/core/Text'
 import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton'
@@ -23,6 +22,7 @@ import {
 import { S } from '../../strings.en'
 import type { IncidentRow, Neighborhood, OpsQueue, Verdict } from '../../types'
 import { Confidence } from './Confidence'
+import { ArcLoader } from '../ArcLoader'
 
 const rowId = (id: string) => `incident-${id}`
 
@@ -121,7 +121,7 @@ export function Queue({
         )}
         {!queue && !error && (
           <div className="p-3">
-            <ProgressBar isIndeterminate label={S.ops.loadingQueue} />
+            <ArcLoader label={S.ops.loadingQueue} />
           </div>
         )}
         {open.length > 0 && <Section title={S.ops.openNow}>{rowsOf(open)}</Section>}

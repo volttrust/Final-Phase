@@ -4,7 +4,6 @@ import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { Heading } from '@astryxdesign/core/Heading'
-import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Text } from '@astryxdesign/core/Text'
 import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton'
 import { cn } from '@/lib/utils'
@@ -19,6 +18,7 @@ import { Confidence } from './Confidence'
 import { DecisionCard } from './DecisionCard'
 import { VerdictTag } from './Queue'
 import { SignalChart } from './SignalChart'
+import { ArcLoader } from '../ArcLoader'
 
 const METER = /^M\d+$/
 // opening an incident routes and logs it: walking the queue with the arrow keys must not open every row it passes
@@ -71,7 +71,7 @@ export function IncidentView({ nid, incidentId }: { nid: string; incidentId: str
   if (!detail) {
     return (
       <div className="p-6">
-        <ProgressBar isIndeterminate label={S.ops.loadingIncident} />
+        <ArcLoader label={S.ops.loadingIncident} />
       </div>
     )
   }

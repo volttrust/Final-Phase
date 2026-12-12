@@ -15,6 +15,7 @@ import { useTwin } from './store'
 import { DASHBOARD_URL, S } from './strings.en'
 import type { Neighborhood, TunisCity, UpstreamEvent } from './types'
 import { useRunsData } from './useRunsData'
+import { ArcLoader } from './panels/ArcLoader'
 
 function hasWebgl(): boolean {
   try {
@@ -71,7 +72,7 @@ export default function App() {
   if (!neighborhoods) {
     return (
       <Centered>
-        <p>{S.loading}</p>
+        <ArcLoader size="large" label={S.loading} />
       </Centered>
     )
   }

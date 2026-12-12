@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { Heading } from '@astryxdesign/core/Heading'
-import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { getRun } from '../api'
 import { VOTE } from '../lib/vote'
 import { useTwin } from '../store'
 import { S } from '../strings.en'
 import { REDUCED_MOTION } from '../theme'
 import type { Neighborhood } from '../types'
+import { ArcLoader } from './ArcLoader'
 
 export function VoteCard({ nb, neighborhoods }: { nb: Neighborhood; neighborhoods: Neighborhood[] }) {
   const vote = useTwin((s) => s.vote)
@@ -53,7 +53,7 @@ export function VoteCard({ nb, neighborhoods }: { nb: Neighborhood; neighborhood
         )}
         {(loading || vote === 'asking') && (
           <div role="status">
-            <ProgressBar isIndeterminate label={loading ? S.attack.running : S.vote.asking} />
+            <ArcLoader label={loading ? S.attack.running : S.vote.asking} />
           </div>
         )}
         {error && (
