@@ -37,7 +37,7 @@ PILOT_ITEMS = ROOT / "app" / "pilot_alerts.csv"   # item, set, alert_id only (ne
 PILOT_ANSWERS = Path(os.environ.get("VOLTTRUST_PILOT_ANSWERS", STATE / "pilot_answers.csv"))
 PILOT_COLUMNS = ["participant", "group", "lang", "item", "explanation_shown", "call", "action", "seconds", "clarity"]
 
-st.set_page_config(page_title="VoltTrust", page_icon="⚡", layout="wide")
+st.set_page_config(page_title="Voltrust", page_icon="⚡", layout="wide")
 
 
 @st.cache_data

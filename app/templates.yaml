@@ -5,7 +5,7 @@
 # a value that can't be computed shows as "n/a".
 
 ui:
-  title: {en: "VoltTrust: alerts to review", fr: "VoltTrust : alertes à examiner"}
+  title: {en: "Voltrust: alerts to review", fr: "Voltrust : alertes à examiner"}
   language: {en: "Language", fr: "Langue"}
   operator: {en: "Operator ID", fr: "Identifiant opérateur"}
   data_source: {en: "Results", fr: "Résultats"}
@@ -88,7 +88,7 @@ ui:
   pilot_mode: {en: "Pilot mode", fr: "Mode pilote"}
   pilot_group: {en: "Group", fr: "Groupe"}
   pilot_participant: {en: "Participant ID", fr: "Identifiant du participant"}
-  pilot_title: {en: "VoltTrust: what really happened?", fr: "VoltTrust : que s'est-il vraiment passé ?"}
+  pilot_title: {en: "Voltrust: what really happened?", fr: "Voltrust : que s'est-il vraiment passé ?"}
   pilot_need_id: {en: "Enter your participant ID in the sidebar to start.", fr: "Saisissez votre identifiant dans la barre latérale pour commencer."}
   pilot_item: {en: "Item {i} of {n}", fr: "Cas {i} sur {n}"}
   pilot_system_says: {en: "The system says", fr: "Le système indique"}

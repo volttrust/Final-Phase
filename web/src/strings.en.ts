@@ -4,7 +4,7 @@ import type { SizeUnit, Verdict } from './types'
 export const DASHBOARD_URL = 'http://localhost:8501'
 
 export const S = {
-  appTitle: 'VoltTrust twin',
+  appTitle: 'Voltrust twin',
   neighborhoods: 'Neighborhoods',
   loading: 'Loading the neighborhoods…',
   noWebgl: 'This screen needs WebGL, which this browser does not provide.',
@@ -123,7 +123,7 @@ export const S = {
       `Today about ${kwh.toFixed(1)} kWh, ${pct} % of what the sun allowed (simulated)`,
     panelOk: 'Panels OK',
     panelAlert: (subtype: string) => `Panel alert: ${subtype.replaceAll('_', ' ')}`,
-    noReadings: "This home's readings never arrived. VoltTrust treats that as a collection gap, not a fault.",
+    noReadings: "This home's readings never arrived. Voltrust treats that as a collection gap, not a fault.",
     alertRunning: 'Another alert is already open on this home at this moment.',
     selectPhase: (f: string, phase: string) => `Select all of ${f}-${phase}`,
     pole: (f: string, pole: number) => `Pole ${pole} on feeder ${f.slice(1)}`,
@@ -152,7 +152,7 @@ export const S = {
     skip: 'Click or scroll to fly to Tunis · Esc to skip',
     map: 'Map',
     credit: 'Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), contains modified Copernicus Sentinel data',
-    kicker: 'VoltTrust · Phase 2 · Digital twin',
+    kicker: 'Voltrust · Phase 2 · Digital twin',
     headline: 'Can you trust what the meter says?',
     lede: (meters: number, neighborhoods: number) =>
       `${meters} smart meters in ${neighborhoods} simulated neighborhoods near Tunis. Some of them lie. Watch the grid catch them.`,
@@ -173,7 +173,7 @@ export const S = {
   },
   result: {
     confidence: 'Confidence',
-    noAlert: 'No new alert: VoltTrust saw nothing it could separate from normal.',
+    noAlert: 'No new alert: Voltrust saw nothing it could separate from normal.',
     readingToCheck: 'reading to check',
     readingsToCheck: (n: number) => (n === 1 ? '1 reading to check' : `${n} readings to check`),
     whoDecides: 'Who decides',
@@ -183,7 +183,7 @@ export const S = {
     chartTitle: 'Voltage at the attacked home',
     legendTrue: 'True (simulator)',
     legendReported: 'Reported by the meter',
-    legendCleaned: 'Cleaned by VoltTrust',
+    legendCleaned: 'Cleaned by Voltrust',
   },
   truth: {
     title: 'Truth (simulator)',

@@ -69,7 +69,7 @@ test('approving a grid event confirms no attack and sends no pattern', async ({ 
   test.skip(!gridStep, 'neighborhood 1 has no supply step run in the fixtures')
   await page.goto('/')
   await skipIntro(page)
-  await expect(page).toHaveTitle('VoltTrust twin')
+  await expect(page).toHaveTitle('Voltrust twin')
   await page.getByRole('button', { name: new RegExp(`^${n1.label}`) }).click()
   await openHome(page, gridStep!.meter)
   await injectAndWait(page, /^Supply step/, headlineOf(gridStep!.file))
@@ -116,7 +116,7 @@ test('reduced motion still completes the path', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' })
   const page = await context.newPage()
   await page.goto('/')
-  await expect(page.getByText('VoltTrust twin')).toBeVisible()
+  await expect(page.getByText('Voltrust twin')).toBeVisible()
   await expect(page.getByText(INTRO)).toBeHidden() // reduced motion never plays the intro
   await page.getByRole('button', { name: new RegExp(`^${n1.label}`) }).click()
   await openHome(page, bias!.meter)

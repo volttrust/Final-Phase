@@ -48,8 +48,8 @@ def show_card(card, seen_at):
                 text=f"Seen at {seen_at} other neighborhood(s). {COORDINATED_MIN} or more flags a possible coordinated attack.")
 
 
-st.set_page_config(page_title="VoltTrust", layout="centered")
-st.title("VoltTrust: investigation assistant")
+st.set_page_config(page_title="Voltrust", layout="centered")
+st.title("Voltrust: investigation assistant")
 alerts = call("/alerts")
 aid = st.selectbox("Alert", [a["alert_id"] for a in alerts])
 if st.button("Investigate", type="primary"):

@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test'
 export const INTRO = 'Simulated neighborhoods, placed near Tunis'
 
 export async function skipIntro(page: Page) {
-  await expect(page.getByText('VoltTrust twin')).toBeVisible()
+  await expect(page.getByText('Voltrust twin')).toBeVisible()
   const label = page.getByText(INTRO)
   if (await label.isVisible()) {
     await page.keyboard.press('Escape')

@@ -22,7 +22,7 @@ const VERDICT_STATUS: Record<Verdict, 'info' | 'warning' | 'error'> = {
   data_quality: 'error',
 }
 
-/** Step 3: what VoltTrust decided, revealed in reading order. */
+/** Step 3: what Voltrust decided, revealed in reading order. */
 export function ResultCard({ nb, run }: { nb: Neighborhood; run: Run | null }) {
   const state = useTwin((s) => s.runs[nb.id] ?? null)
   const truth = useTwin((s) => s.truth)
@@ -92,7 +92,7 @@ export function ResultCard({ nb, run }: { nb: Neighborhood; run: Run | null }) {
   )
 }
 
-/** How sure VoltTrust is, as a bar that fills when the verdict arrives. */
+/** How sure Voltrust is, as a bar that fills when the verdict arrives. */
 function ConfidenceMeter({ confidence }: { confidence: number }) {
   const shown = useArrive(confidence * 100)
   return (
