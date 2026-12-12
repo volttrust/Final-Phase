@@ -1,7 +1,7 @@
-# VoltTrust twin (web)
+# Voltrust twin (web)
 
 The 3D twin of three neighborhoods. It only draws: every verdict, confidence, tier and sentence comes from
-the files in `public/fixtures/`, written by `scripts/export_twin_fixtures.py` from the real VoltTrust code.
+the files in `public/fixtures/`, written by `scripts/export_twin_fixtures.py` from the real Voltrust code.
 
 ## Run it (offline)
 

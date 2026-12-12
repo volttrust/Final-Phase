@@ -6,7 +6,7 @@
 
 Voltrust is an AI trust layer for smart-grid data.
 
-Smart meters are arriving in Tunisian homes, and utilities will soon act on their readings automatically. But a reading can be wrong: a sensor drifts, a meter is tampered with, a reading never arrives, or someone injects false data. VoltTrust sits between the raw data and any automatic action. For every alert it answers three questions:
+Smart meters are arriving in Tunisian homes, and utilities will soon act on their readings automatically. But a reading can be wrong: a sensor drifts, a meter is tampered with, a reading never arrives, or someone injects false data. Voltrust sits between the raw data and any automatic action. For every alert it answers three questions:
 
 1. **What happened?** A real grid event, an equipment fault, or a data problem.
 2. **How sure are we?** A confidence score measured from past results, with a short explanation in English or French.
@@ -75,7 +75,7 @@ PYTHONPATH=src python -m volttrust.detect.run --data data --out results
 python scripts/rebuild_governance.py
 ```
 
-To check everything works: `python -m pytest -q`, and in `web/`: `npm run typecheck && npm run lint && npm test && npm run e2e`.
+To check everything works: `pip install -r requirements-agent.txt` (the tests also cover the experimental agent), then `python -m pytest -q`, and in `web/`: `npm run typecheck && npm run lint && npm test && npm run e2e`.
 
 ### Trained models
 
@@ -199,16 +199,16 @@ Each of these closes a gap we found in our own Phase 1 work.
 
 ## Business scope
 
-VoltTrust is offered to STEG as a yearly subscription per smart meter, after a paid 6-month pilot in one zone that starts in shadow mode. All figures are estimates; the full analysis is in the project report, section 15.
+Voltrust is offered to STEG as a yearly subscription per smart meter, after a paid 6-month pilot in one zone that starts in shadow mode. All figures are estimates; the full analysis is in the project report, section 15.
 
 | The bonus asks | Our plan |
 |---|---|
 | **Budget** | 6-month pilot for one substation: 13,500 to 37,000 TND (integration with STEG's systems 10,000 to 25,000, server 1,500 to 6,000, field visits 1,000 to 3,000, operator training 1,000 to 3,000), up to 44,500 TND with optional sensors. Funding needed for 2027 and 2028: about 217 k TND. Price: 1 to 3 TND per meter per year (1.7 TND on average), repaid by recovering 3.7 to 6.6 kWh per meter a year |
 | **Implementation** | Agreement, connection, 2 months in shadow mode, then 2 months live: 6 to 8 months with 2 engineers, a part-time STEG grid engineer and 1 to 2 operators |
-| **Production** | Containers inside STEG's data center with a versioned policy file; the data never leaves. Alarms are handled in minutes, other checks on each 12-hour batch. If VoltTrust stops, STEG's systems carry on unchanged |
+| **Production** | Containers inside STEG's data center with a versioned policy file; the data never leaves. Alarms are handled in minutes, other checks on each 12-hour batch. If Voltrust stops, STEG's systems carry on unchanged |
 | **Continuous training** | Monthly refit, calibration reviewed every quarter. Labels come from operator approvals, overrides and field checks; each new model is shadow-tested and approved first. About 0.25 to 0.5 data engineer per district |
 | **Integration** | Reads the head-end, the meter data system (MDMS) and GIS. Writes suspect-reading flags and work orders. An add-on, not a replacement; the main risk is data access |
-| **Deployment cost** | Pilot 13.5 to 44.5 k TND. After that, software set-up per substation is almost free; the cost drivers are integration, optional retrofit hardware (0 to 7,500 TND per substation) and support staff. Compute stays small: a full year for 48 meters is checked in under a minute on a laptop |
+| **Deployment cost** | Pilot 13.5 to 44.5 k TND. After that, software set-up per substation is almost free; the cost drivers are integration, optional retrofit hardware (0 to 7,500 TND per substation) and support staff. Compute stays small: a full year for 48 meters is checked in about a minute on a laptop, before the SHAP explanations |
 
 | Year | Stage | Meters | Revenue | Costs | Result |
 |---|---|---|---|---|---|
