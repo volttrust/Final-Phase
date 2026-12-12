@@ -17,3 +17,5 @@ results/upstream_*/
 data_net/
 results/network/year/
 results/network/tune/
+.claude/
+docs/superpowers/
